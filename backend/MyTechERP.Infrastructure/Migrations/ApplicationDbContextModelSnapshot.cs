@@ -2209,6 +2209,13 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<int?>("OpportunityId")
                         .HasColumnType("int");
 
+                    b.Property<string>("ProjectCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("QuoteHeadline")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("QuoteMode")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -2219,6 +2226,9 @@ namespace MyTechERP.Infrastructure.Migrations
 
                     b.Property<string>("ReviewerComments")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RevisionNumber")
+                        .HasColumnType("int");
 
                     b.Property<int?>("SiteId")
                         .HasColumnType("int");
