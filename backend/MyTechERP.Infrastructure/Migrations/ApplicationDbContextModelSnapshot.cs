@@ -1148,6 +1148,9 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -1213,6 +1216,43 @@ namespace MyTechERP.Infrastructure.Migrations
                             PlanFeatures = 0,
                             StripePriceId = "price_1TCVwwGv46lRNfrQV7KVxwoZ"
                         });
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.System.QuotationSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("CostFactorPct")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("DefaultExchangeRate")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("ImportationPct")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("ProfitPct")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TransportationPct")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("QuotationSettings");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.System.SyncConflict", b =>
@@ -2169,6 +2209,10 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<int?>("OpportunityId")
                         .HasColumnType("int");
 
+                    b.Property<string>("QuoteMode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("QuoteNumber")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -2184,6 +2228,10 @@ namespace MyTechERP.Infrastructure.Migrations
 
                     b.Property<decimal>("SubTotal")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("SupplyColumnMode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -2213,6 +2261,9 @@ namespace MyTechERP.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CalculationBreakdown")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -2220,10 +2271,16 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<int>("ItemType")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("LineTotal")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("MarginPercentage")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("OriginalPrice")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("ProductId")
@@ -2234,6 +2291,9 @@ namespace MyTechERP.Infrastructure.Migrations
 
                     b.Property<int>("QuotationId")
                         .HasColumnType("int");
+
+                    b.Property<string>("ServiceName")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
