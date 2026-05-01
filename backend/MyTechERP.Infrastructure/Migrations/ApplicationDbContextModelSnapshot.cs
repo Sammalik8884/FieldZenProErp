@@ -799,6 +799,10 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<string>("DirectorName")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("EmployeeEmail")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("EmployeeName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
