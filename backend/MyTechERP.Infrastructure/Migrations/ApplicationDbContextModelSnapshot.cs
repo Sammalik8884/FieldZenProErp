@@ -1960,6 +1960,9 @@ namespace MyTechERP.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AssignedEstimatorId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("BOQFileUrl")
                         .HasColumnType("nvarchar(max)");
 
@@ -2009,6 +2012,8 @@ namespace MyTechERP.Infrastructure.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssignedEstimatorId");
 
                     b.HasIndex("CustomerId");
 
@@ -3023,6 +3028,10 @@ namespace MyTechERP.Infrastructure.Migrations
 
             modelBuilder.Entity("MytechERP.domain.Entities.sales.SalesLead", b =>
                 {
+                    b.HasOne("MytechERP.domain.Entities.AppUser", "AssignedEstimator")
+                        .WithMany()
+                        .HasForeignKey("AssignedEstimatorId");
+
                     b.HasOne("MytechERP.domain.Entities.CRM.Customer", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
@@ -3044,6 +3053,8 @@ namespace MyTechERP.Infrastructure.Migrations
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("AssignedEstimator");
 
                     b.Navigation("Customer");
 
