@@ -643,6 +643,53 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.ToTable("Sites");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.SiteDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FileUrl")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("SecondaryCustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SiteId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UploadedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("SecondaryCustomerId");
+
+                    b.HasIndex("SiteId");
+
+                    b.ToTable("SiteDocuments");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -2909,6 +2956,29 @@ namespace MyTechERP.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.SiteDocument", b =>
+                {
+                    b.HasOne("MytechERP.domain.Entities.CRM.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId");
+
+                    b.HasOne("MytechERP.domain.Entities.CRM.Customer", "SecondaryCustomer")
+                        .WithMany()
+                        .HasForeignKey("SecondaryCustomerId");
+
+                    b.HasOne("MytechERP.domain.Entities.CRM.Site", "Site")
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("SecondaryCustomer");
+
+                    b.Navigation("Site");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.ChecklistQuestion", b =>
