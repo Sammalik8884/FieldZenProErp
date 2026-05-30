@@ -1220,6 +1220,75 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.ToTable("MomMeetings");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectTechnicalHandover", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("SecondaryCustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SiteId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("SecondaryCustomerId");
+
+                    b.HasIndex("SiteId");
+
+                    b.ToTable("ProjectTechnicalHandovers");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectTechnicalHandoverAttachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FileUrl")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ProjectTechnicalHandoverId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectTechnicalHandoverId");
+
+                    b.ToTable("ProjectTechnicalHandoverAttachments");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.CRM.Room", b =>
                 {
                     b.Property<int>("Id")
@@ -3819,6 +3888,48 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectTechnicalHandover", b =>
+                {
+                    b.HasOne("MytechERP.domain.Entities.AppUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MytechERP.domain.Entities.CRM.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId");
+
+                    b.HasOne("MytechERP.domain.Entities.CRM.Customer", "SecondaryCustomer")
+                        .WithMany()
+                        .HasForeignKey("SecondaryCustomerId");
+
+                    b.HasOne("MytechERP.domain.Entities.CRM.Site", "Site")
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("SecondaryCustomer");
+
+                    b.Navigation("Site");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectTechnicalHandoverAttachment", b =>
+                {
+                    b.HasOne("MytechERP.domain.Entities.CRM.ProjectTechnicalHandover", "ProjectTechnicalHandover")
+                        .WithMany("Attachments")
+                        .HasForeignKey("ProjectTechnicalHandoverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProjectTechnicalHandover");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.CRM.Room", b =>
                 {
                     b.HasOne("MytechERP.domain.Entities.CRM.Floor", "Floor")
@@ -4316,6 +4427,11 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Navigation("Attachments");
 
                     b.Navigation("Attendees");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectTechnicalHandover", b =>
+                {
+                    b.Navigation("Attachments");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.CRM.Site", b =>
