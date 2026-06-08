@@ -1220,7 +1220,7 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.ToTable("MomMeetings");
                 });
 
-            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectSpotCheck", b =>
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectSpotCheckSite", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1233,7 +1233,7 @@ namespace MyTechERP.Infrastructure.Migrations
 
                     b.Property<string>("CreatedByUserId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -1252,14 +1252,12 @@ namespace MyTechERP.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CreatedByUserId");
-
                     b.HasIndex("SiteId");
 
-                    b.ToTable("ProjectSpotChecks");
+                    b.ToTable("ProjectSpotCheckSites");
                 });
 
-            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectSpotCheckItem", b =>
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectSpotCheckSiteItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1268,6 +1266,12 @@ namespace MyTechERP.Infrastructure.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Comments")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -1277,9 +1281,6 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<bool>("IsNA")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("IsNo")
-                        .HasColumnType("bit");
-
                     b.Property<bool>("IsYes")
                         .HasColumnType("bit");
 
@@ -1287,7 +1288,7 @@ namespace MyTechERP.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("ProjectSpotCheckId")
+                    b.Property<int>("ProjectSpotCheckSiteId")
                         .HasColumnType("int");
 
                     b.Property<int>("TenantId")
@@ -1298,9 +1299,9 @@ namespace MyTechERP.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProjectSpotCheckId");
+                    b.HasIndex("ProjectSpotCheckSiteId");
 
-                    b.ToTable("ProjectSpotCheckItems");
+                    b.ToTable("ProjectSpotCheckSiteItems");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectTechnicalHandover", b =>
@@ -4180,34 +4181,26 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Navigation("Tenant");
                 });
 
-            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectSpotCheck", b =>
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectSpotCheckSite", b =>
                 {
-                    b.HasOne("MytechERP.domain.Entities.AppUser", "CreatedByUser")
-                        .WithMany()
-                        .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("MytechERP.domain.Entities.CRM.Site", "Site")
                         .WithMany()
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("CreatedByUser");
-
                     b.Navigation("Site");
                 });
 
-            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectSpotCheckItem", b =>
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectSpotCheckSiteItem", b =>
                 {
-                    b.HasOne("MytechERP.domain.Entities.CRM.ProjectSpotCheck", "ProjectSpotCheck")
+                    b.HasOne("MytechERP.domain.Entities.CRM.ProjectSpotCheckSite", "ProjectSpotCheckSite")
                         .WithMany("Items")
-                        .HasForeignKey("ProjectSpotCheckId")
+                        .HasForeignKey("ProjectSpotCheckSiteId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("ProjectSpotCheck");
+                    b.Navigation("ProjectSpotCheckSite");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectTechnicalHandover", b =>
@@ -4784,7 +4777,7 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Navigation("Attendees");
                 });
 
-            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectSpotCheck", b =>
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectSpotCheckSite", b =>
                 {
                     b.Navigation("Items");
                 });
