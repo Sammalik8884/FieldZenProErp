@@ -1419,6 +1419,113 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.ToTable("SiteDocuments");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ToolBoxTalk", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DocumentNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FormNo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("JobSupervisorName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ProjectManagerName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("QehsName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SelectedTopics")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SiteId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TbtPerformedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Time")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteId");
+
+                    b.ToTable("ToolBoxTalks");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ToolBoxTalkAttendee", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EmployeeName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ToolBoxTalkId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ToolBoxTalkId");
+
+                    b.ToTable("ToolBoxTalkAttendees");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -3975,6 +4082,28 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Navigation("Site");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ToolBoxTalk", b =>
+                {
+                    b.HasOne("MytechERP.domain.Entities.CRM.Site", "Site")
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Site");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ToolBoxTalkAttendee", b =>
+                {
+                    b.HasOne("MytechERP.domain.Entities.CRM.ToolBoxTalk", "ToolBoxTalk")
+                        .WithMany("Attendees")
+                        .HasForeignKey("ToolBoxTalkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ToolBoxTalk");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.ChecklistQuestion", b =>
                 {
                     b.HasOne("MytechERP.domain.Entities.Category", "Category")
@@ -4439,6 +4568,11 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Navigation("Buildings");
 
                     b.Navigation("Quotations");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.ToolBoxTalk", b =>
+                {
+                    b.Navigation("Attendees");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.Category", b =>
