@@ -1526,6 +1526,108 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.ToTable("ToolBoxTalkAttendees");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.TrainingDetail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FromTime")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ToTime")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TrainerName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TrainingType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TrainingDetails");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.TrainingDetailParticipant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContactDetails")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Designation")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EmployeeId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EmployeeStatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ParticipantName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TrainingDetailId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TrainingDetailId");
+
+                    b.ToTable("TrainingDetailParticipants");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -4104,6 +4206,17 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Navigation("ToolBoxTalk");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.TrainingDetailParticipant", b =>
+                {
+                    b.HasOne("MytechERP.domain.Entities.CRM.TrainingDetail", "TrainingDetail")
+                        .WithMany("Participants")
+                        .HasForeignKey("TrainingDetailId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TrainingDetail");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.ChecklistQuestion", b =>
                 {
                     b.HasOne("MytechERP.domain.Entities.Category", "Category")
@@ -4573,6 +4686,11 @@ namespace MyTechERP.Infrastructure.Migrations
             modelBuilder.Entity("MytechERP.domain.Entities.CRM.ToolBoxTalk", b =>
                 {
                     b.Navigation("Attendees");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.TrainingDetail", b =>
+                {
+                    b.Navigation("Participants");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.Category", b =>
