@@ -1302,6 +1302,41 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.ToTable("MomMeetings");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.Office", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("OfficeName");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Offices");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.CRM.ProjectSpotCheckSite", b =>
                 {
                     b.Property<int>("Id")
@@ -1969,6 +2004,9 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("OfficeId")
+                        .HasColumnType("int");
+
                     b.Property<string>("PurposeOfAdvance")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -1987,6 +2025,8 @@ namespace MyTechERP.Infrastructure.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OfficeId");
 
                     b.HasIndex("SiteId");
 
@@ -2090,17 +2130,14 @@ namespace MyTechERP.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<bool>("IsAllocatedExcess")
-                        .HasColumnType("bit");
-
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<int>("SiteId")
+                    b.Property<int?>("OfficeId")
                         .HasColumnType("int");
 
-                    b.Property<string>("SourceArfNumber")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int?>("SiteId")
+                        .HasColumnType("int");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -2111,6 +2148,8 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AmountRequestFormId");
+
+                    b.HasIndex("OfficeId");
 
                     b.HasIndex("SiteId");
 
@@ -2157,6 +2196,9 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<string>("FileUrl")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsExcessItem")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Remarks")
                         .IsRequired()
@@ -4440,9 +4482,15 @@ namespace MyTechERP.Infrastructure.Migrations
 
             modelBuilder.Entity("MytechERP.domain.Entities.Finance.AmountRequestForm", b =>
                 {
+                    b.HasOne("MytechERP.domain.Entities.CRM.Office", "Office")
+                        .WithMany()
+                        .HasForeignKey("OfficeId");
+
                     b.HasOne("MytechERP.domain.Entities.CRM.Site", "Site")
                         .WithMany()
                         .HasForeignKey("SiteId");
+
+                    b.Navigation("Office");
 
                     b.Navigation("Site");
                 });
@@ -4464,13 +4512,17 @@ namespace MyTechERP.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("AmountRequestFormId");
 
+                    b.HasOne("MytechERP.domain.Entities.CRM.Office", "Office")
+                        .WithMany()
+                        .HasForeignKey("OfficeId");
+
                     b.HasOne("MytechERP.domain.Entities.CRM.Site", "Site")
                         .WithMany()
-                        .HasForeignKey("SiteId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("SiteId");
 
                     b.Navigation("AmountRequestForm");
+
+                    b.Navigation("Office");
 
                     b.Navigation("Site");
                 });
