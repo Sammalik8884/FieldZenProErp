@@ -2482,6 +2482,108 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.ToTable("ApplicationFormAttachments");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.HR.EmployeeInfo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccountBranchCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DateOfBirth")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DateOfIssue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Designation")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EmailAddress")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EmployeeCnicNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EmployeeName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EmployeeNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EmploymentType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ExpiryDate")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FatherHusbandName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Gender")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("GrossSalary")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("KinCnicNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("KinFullName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("KinMobileNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("KinRelationship")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MailingAddress")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MobileNetwork")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MobileNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MothersMaidenName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OfficePhoneNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PaDistrictCity")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PermanentAddress")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PlaceOfBirth")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PresentAddress")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EmployeeInfos");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.HR.EmployeePayrollProfile", b =>
                 {
                     b.Property<int>("Id")
