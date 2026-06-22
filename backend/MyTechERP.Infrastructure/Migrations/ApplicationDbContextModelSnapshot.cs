@@ -2986,7 +2986,8 @@ namespace MyTechERP.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("Quantity")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<string>("Reason")
                         .HasMaxLength(500)
@@ -3064,6 +3065,91 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.HasIndex("CategoryId");
 
                     b.ToTable("Products");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.StoreDailyLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SiteId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("TimeIn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("TimeOut")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SiteId");
+
+                    b.ToTable("StoreDailyLogs");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.StoreDailyLogItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CustomDescription")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("QuantityIn")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityOut")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StoreDailyLogId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StoreToolId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StoreDailyLogId");
+
+                    b.HasIndex("StoreToolId");
+
+                    b.ToTable("StoreDailyLogItems");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.StoreTool", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CurrentQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TotalQuantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("StoreTools");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.SubscriptionPlan", b =>
@@ -5063,6 +5149,36 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.StoreDailyLog", b =>
+                {
+                    b.HasOne("MytechERP.domain.Entities.CRM.Site", "Site")
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Site");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.StoreDailyLogItem", b =>
+                {
+                    b.HasOne("MytechERP.domain.Entities.StoreDailyLog", "StoreDailyLog")
+                        .WithMany("Items")
+                        .HasForeignKey("StoreDailyLogId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MytechERP.domain.Entities.StoreTool", "StoreTool")
+                        .WithMany()
+                        .HasForeignKey("StoreToolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("StoreDailyLog");
+
+                    b.Navigation("StoreTool");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.System.TimeLog", b =>
                 {
                     b.HasOne("MytechERP.domain.Entities.WorkOrder", null)
@@ -5477,6 +5593,11 @@ namespace MyTechERP.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.Procurement.ProcurementRequest", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.StoreDailyLog", b =>
                 {
                     b.Navigation("Items");
                 });
