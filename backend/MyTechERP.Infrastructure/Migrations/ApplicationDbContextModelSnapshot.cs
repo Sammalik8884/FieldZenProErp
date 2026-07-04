@@ -2898,6 +2898,100 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.ToTable("Notifications");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.Procurement.ProcurementQuote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccountNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("BankAccountName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("BankName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CityName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ContactNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ContactPerson")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsSelected")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ProcurementRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("VendorName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProcurementRequestId");
+
+                    b.ToTable("ProcurementQuotes");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.Procurement.ProcurementQuoteItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("LineTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("ProcurementRequestItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuoteId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitRate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProcurementRequestItemId");
+
+                    b.HasIndex("QuoteId");
+
+                    b.ToTable("ProcurementQuoteItems");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.Procurement.ProcurementRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -2944,6 +3038,15 @@ namespace MyTechERP.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("RegionalHeadApprovalDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RegionalHeadEmail")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RegionalHeadRemarks")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("SiteId")
                         .HasColumnType("int");
@@ -5205,6 +5308,36 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.Procurement.ProcurementQuote", b =>
+                {
+                    b.HasOne("MytechERP.domain.Entities.Procurement.ProcurementRequest", "ProcurementRequest")
+                        .WithMany()
+                        .HasForeignKey("ProcurementRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProcurementRequest");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.Procurement.ProcurementQuoteItem", b =>
+                {
+                    b.HasOne("MytechERP.domain.Entities.Procurement.ProcurementRequestItem", "RequestItem")
+                        .WithMany()
+                        .HasForeignKey("ProcurementRequestItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MytechERP.domain.Entities.Procurement.ProcurementQuote", "Quote")
+                        .WithMany("QuoteItems")
+                        .HasForeignKey("QuoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Quote");
+
+                    b.Navigation("RequestItem");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.Procurement.ProcurementRequest", b =>
                 {
                     b.HasOne("MytechERP.domain.Entities.Finance.AmountRequestForm", "AmountRequestForm")
@@ -5708,6 +5841,11 @@ namespace MyTechERP.Infrastructure.Migrations
             modelBuilder.Entity("MytechERP.domain.Entities.HR.VehicleTravelForm", b =>
                 {
                     b.Navigation("Attachments");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.Procurement.ProcurementQuote", b =>
+                {
+                    b.Navigation("QuoteItems");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.Procurement.ProcurementRequest", b =>
