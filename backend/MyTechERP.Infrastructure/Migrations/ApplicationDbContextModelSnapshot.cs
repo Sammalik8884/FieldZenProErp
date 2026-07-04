@@ -211,6 +211,9 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Region")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
@@ -3437,6 +3440,26 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("SystemFailures");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.System.SystemRegion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SystemRegions");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.System.TermsAndConditionsTemplate", b =>
