@@ -2056,6 +2056,9 @@ namespace MyTechERP.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PaymentSlipUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ReceivedBy")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
