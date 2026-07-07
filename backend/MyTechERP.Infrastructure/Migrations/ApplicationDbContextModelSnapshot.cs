@@ -4554,7 +4554,7 @@ namespace MyTechERP.Infrastructure.Migrations
 
                     b.Property<string>("QuoteNumber")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("ReviewerComments")
                         .HasColumnType("nvarchar(max)");
@@ -4596,6 +4596,9 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.HasIndex("ParentQuoteId");
 
                     b.HasIndex("SiteId");
+
+                    b.HasIndex("TenantId", "QuoteNumber")
+                        .IsUnique();
 
                     b.ToTable("Quotations");
                 });
