@@ -3981,6 +3981,9 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<string>("DrawingsFileUrl")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("DrawingsFileUrlsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ExtraFileUrlsJson")
                         .HasColumnType("nvarchar(max)");
 
