@@ -4478,6 +4478,9 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<int?>("AssetId")
                         .HasColumnType("int");
 
+                    b.Property<string>("BoqReferenceNumber")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
