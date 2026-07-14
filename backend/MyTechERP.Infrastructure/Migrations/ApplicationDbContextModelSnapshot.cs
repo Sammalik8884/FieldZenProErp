@@ -4648,6 +4648,9 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<int>("QuotationId")
                         .HasColumnType("int");
 
+                    b.Property<string>("ReferenceNumber")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ServiceName")
                         .HasColumnType("nvarchar(max)");
 
