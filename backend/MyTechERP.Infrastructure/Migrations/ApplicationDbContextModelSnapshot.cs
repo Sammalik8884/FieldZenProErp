@@ -1523,6 +1523,45 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.ToTable("Rooms");
                 });
 
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.SalesMeetingReminder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsNotified")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPopupAcknowledged")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsTimeIncluded")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("MeetingDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SalesmanUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("SiteName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SalesmanUserId");
+
+                    b.ToTable("SalesMeetingReminders");
+                });
+
             modelBuilder.Entity("MytechERP.domain.Entities.CRM.Site", b =>
                 {
                     b.Property<int>("Id")
@@ -5189,6 +5228,17 @@ namespace MyTechERP.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Floor");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.CRM.SalesMeetingReminder", b =>
+                {
+                    b.HasOne("MytechERP.domain.Entities.AppUser", "SalesmanUser")
+                        .WithMany()
+                        .HasForeignKey("SalesmanUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SalesmanUser");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.CRM.Site", b =>
