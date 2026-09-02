@@ -2180,6 +2180,9 @@ namespace MyTechERP.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsDebt")
+                        .HasColumnType("bit");
+
                     b.Property<decimal>("ReturnAmount")
                         .HasColumnType("decimal(18,2)");
 
@@ -4687,6 +4690,9 @@ namespace MyTechERP.Infrastructure.Migrations
 
                     b.Property<int>("RevisionNumber")
                         .HasColumnType("int");
+
+                    b.Property<bool>("ShowStamp")
+                        .HasColumnType("bit");
 
                     b.Property<int?>("SiteId")
                         .HasColumnType("int");
