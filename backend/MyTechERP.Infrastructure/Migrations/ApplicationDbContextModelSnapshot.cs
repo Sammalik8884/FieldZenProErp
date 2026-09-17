@@ -2094,6 +2094,9 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Property<int>("AmountRequestFormId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ChequeId")
+                        .HasColumnType("int");
+
                     b.Property<string>("ModeOfPayment")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -2121,6 +2124,8 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AmountRequestFormId");
+
+                    b.HasIndex("ChequeId");
 
                     b.ToTable("AmountRequestPayments");
                 });
@@ -2241,6 +2246,46 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("BankAccounts");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.Finance.Cheque", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ChequeNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("InitialAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PictureUrl")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Cheques");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.Finance.Expense", b =>
@@ -5699,7 +5744,14 @@ namespace MyTechERP.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("MytechERP.domain.Entities.Finance.Cheque", "Cheque")
+                        .WithMany("Payments")
+                        .HasForeignKey("ChequeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("AmountRequestForm");
+
+                    b.Navigation("Cheque");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.Finance.ArfReturn", b =>
@@ -6359,6 +6411,11 @@ namespace MyTechERP.Infrastructure.Migrations
                     b.Navigation("Payments");
 
                     b.Navigation("Returns");
+                });
+
+            modelBuilder.Entity("MytechERP.domain.Entities.Finance.Cheque", b =>
+                {
+                    b.Navigation("Payments");
                 });
 
             modelBuilder.Entity("MytechERP.domain.Entities.Finance.Expense", b =>
