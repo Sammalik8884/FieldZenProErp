@@ -63,11 +63,10 @@ export const ExpensesPage = () => {
     const loadExpenses = async () => {
         try {
             setLoading(true);
-            const [expRes, arfsRes] = await Promise.all([
+            const [data, arfsRes] = await Promise.all([
                 expenseApi.getAll(),
                 amountRequestApi.getAll()
             ]);
-            const data = expRes.data;
             setExpenses(data);
             
             // Calculate totals per ARF
