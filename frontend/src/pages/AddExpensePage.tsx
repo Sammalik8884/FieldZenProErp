@@ -538,10 +538,14 @@ export const AddExpensePage = () => {
                         <label className="text-sm font-medium">Select site or office for expense *</label>
                         <SearchableObjectSelect
                             options={[
-                                ...sites.map((s: any) => ({ label: `Site: ${s.name} (${s.customerName || "No Client"})`, value: `site_${s.id}` })),
-                                ...offices.map((o: any) => ({ label: `Office: ${o.name}`, value: `office_${o.id}` })),
-                                ...customSitesFromArfs.map((name: string) => ({ label: `Custom Site: ${name}`, value: `custom_${name}` }))
-                            ]}
+                                ...sites.map((s: any) => ({ label: `Site: ${s.name} (${s.customerName || "No Client"})`, value: `site_${s.id}`, type: 'site' })),
+                                ...offices.map((o: any) => ({ label: `Office: ${o.name}`, value: `office_${o.id}`, type: 'office' })),
+                                ...customSitesFromArfs.map((name: string) => ({ label: `Custom Site: ${name}`, value: `custom_${name}`, type: 'custom' }))
+                            ].sort((a, b) => {
+                                if (a.type === 'office' && b.type !== 'office') return -1;
+                                if (a.type !== 'office' && b.type === 'office') return 1;
+                                return a.label.localeCompare(b.label);
+                            })}
                             value={selectedSiteId ? `site_${selectedSiteId}` : (selectedOfficeId ? `office_${selectedOfficeId}` : (customSiteName ? `custom_${customSiteName}` : ""))}
                             onChange={(val) => {
                                 const valStr = String(val);

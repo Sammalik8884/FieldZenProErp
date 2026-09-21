@@ -694,9 +694,11 @@ export const ExpenseAuditorPage = () => {
                                     </div>
                                     <div className="bg-muted/10 p-4 rounded-xl border border-border/50">
                                         <p className="text-xs text-muted-foreground mb-1">Released Amount</p>
-                                        <p className="font-bold text-blue-600 text-lg">
-                                            {(selectedRecord.arf.accountsReleasedAmount || selectedRecord.arf.advanceRequested || 0).toLocaleString()}
-                                        </p>
+                                        <p className="font-bold text-lg text-primary">{selectedRecord.arf.accountsReleasedAmount?.toLocaleString() || "0"}</p>
+                                    </div>
+                                    <div className="bg-muted/10 p-4 rounded-xl border border-border/50">
+                                        <p className="text-xs text-muted-foreground mb-1">Released Date</p>
+                                        <p className="font-medium text-sm">{selectedRecord.arf.accountsDateOfFundReleased ? new Date(selectedRecord.arf.accountsDateOfFundReleased).toLocaleDateString() : "Not Released"}</p>
                                     </div>
                                 </div>
                             </section>
@@ -733,7 +735,8 @@ export const ExpenseAuditorPage = () => {
                                                         </p>
                                                         <p className="text-xs text-muted-foreground ml-6">
                                                             Created by: {expense.createdByEmail} • 
-                                                            <span className="ml-1 font-medium">{expense.siteName || expense.officeName || "N/A"}</span>
+                                                            <span className="ml-1 font-medium">{expense.siteName || expense.officeName || "N/A"}</span> • 
+                                                            <span className="ml-1">{new Date(expense.createdAt).toLocaleDateString()}</span>
                                                         </p>
                                                     </div>
                                                     <div className="text-right">

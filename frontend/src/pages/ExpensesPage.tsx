@@ -39,7 +39,7 @@ export const ExpensesPage = () => {
 
     const currentUserRoles = user?.roles || [];
     const isAdmin = currentUserRoles.includes("Admin") || currentUserRoles.includes("CEO") || user?.email === "munawar.hasan@mytecheng.com";
-    const canReview = isAdmin || currentUserRoles.includes("Accounts Assistant") || currentUserRoles.includes("Accounts Head") || currentUserRoles.includes("Accounts") || user?.email === "asma@mytecheng.com" || user?.email === "shahbaz.ali@mytecheng.com" || user?.email === "faisal.ghani@mytecheng.com" || user?.email === "abdul.majeed@mytecheng.com";
+    const canReview = isAdmin || currentUserRoles.includes("Accounts Assistant") || currentUserRoles.includes("Accounts Head") || currentUserRoles.includes("Accounts") || user?.email === "asma@mytecheng.com" || user?.email === "faisal.ghani@mytecheng.com" || user?.email === "abdul.majeed@mytecheng.com";
 
     useEffect(() => {
         loadExpenses();
@@ -63,10 +63,11 @@ export const ExpensesPage = () => {
     const loadExpenses = async () => {
         try {
             setLoading(true);
-            const [data, arfsRes] = await Promise.all([
+            const [expRes, arfsRes] = await Promise.all([
                 expenseApi.getAll(),
                 amountRequestApi.getAll()
             ]);
+            const data = expRes.data;
             setExpenses(data);
             
             // Calculate totals per ARF
@@ -171,7 +172,9 @@ export const ExpensesPage = () => {
                 return group.expenses.some(exp => 
                     `exp-${exp.id.toString().padStart(4, '0')}`.includes(query) ||
                     exp.id.toString() === query ||
-                    (exp.arfNumber && exp.arfNumber.toLowerCase().includes(query))
+                    (exp.arfNumber && exp.arfNumber.toLowerCase().includes(query)) ||
+                    (exp.createdByEmail && exp.createdByEmail.toLowerCase().includes(query)) ||
+                    (exp.items && exp.items.some((i: any) => i.employeeName && i.employeeName.toLowerCase().includes(query)))
                 );
             });
         }

@@ -229,7 +229,7 @@ export const ApplicationFormsPage = () => {
                             )}
 
                             {/* Approval/Rejection Actions based on Role */}
-                            {selectedForm.status === 'Pending' && (isDirector || isCeo) && (
+                            {selectedForm.status === 'Pending' && isDirector && (
                                 <div className="pt-6 border-t border-gray-100">
                                     <label className="block text-sm font-medium text-gray-700 mb-2">Add Remarks (Required for Rejection)</label>
                                     <textarea
