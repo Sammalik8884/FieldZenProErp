@@ -85,16 +85,18 @@ export function SalesInvoiceList() {
                                 <td className="px-6 py-4">{inv.customerName}</td>
                                 <td className="px-6 py-4">{inv.projectName}</td>
                                 <td className="px-6 py-4 font-bold">Rs {inv.grandTotal?.toLocaleString()}</td>
-                                <td className="px-6 py-4 space-x-2">
-                                    <Link to={`/sales-invoices/edit/${inv.id}`} className="text-primary hover:text-primary/80" title="Edit">
-                                        <Edit className="w-5 h-5" />
-                                    </Link>
-                                    <button onClick={() => downloadPdf(inv.id)} className="text-red-500 hover:text-red-700" title="PDF">
-                                        <Download className="w-5 h-5" />
-                                    </button>
-                                    <button onClick={() => deleteInvoice(inv.id)} className="text-gray-500 hover:text-gray-700" title="Delete">
-                                        <Trash2 className="w-5 h-5" />
-                                    </button>
+                                <td className="px-6 py-4">
+                                    <div className="flex items-center space-x-3">
+                                        <Link to={`/sales-invoices/edit/${inv.id}`} className="text-primary hover:text-primary/80" title="Edit">
+                                            <Edit className="w-5 h-5" />
+                                        </Link>
+                                        <button onClick={() => downloadPdf(inv.id)} className="text-red-500 hover:text-red-700" title="PDF">
+                                            <Download className="w-5 h-5" />
+                                        </button>
+                                        <button onClick={() => deleteInvoice(inv.id)} className="text-gray-500 hover:text-gray-700" title="Delete">
+                                            <Trash2 className="w-5 h-5" />
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         ))}
