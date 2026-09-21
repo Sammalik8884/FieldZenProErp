@@ -13,6 +13,7 @@ import { ConfirmModal } from "../components/common/ConfirmModal";
 export const ExpensesPage = () => {
     const { user } = useAuth();
     const [expenses, setExpenses] = useState<ExpenseDto[]>([]);
+    const [allArfs, setAllArfs] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [arfTotals, setArfTotals] = useState<Record<number, number>>({});
     const [arfEffectiveReleased, setArfEffectiveReleased] = useState<Record<number, number>>({});
@@ -63,11 +64,13 @@ export const ExpensesPage = () => {
     const loadExpenses = async () => {
         try {
             setLoading(true);
-            const [data, arfsRes] = await Promise.all([
+            const [expRes, arfsRes] = await Promise.all([
                 expenseApi.getAll(),
                 amountRequestApi.getAll()
             ]);
+            const data = expRes.data;
             setExpenses(data);
+            setAllArfs(arfsRes.data);
             
             // Calculate totals per ARF
             const totals: Record<number, number> = {};
@@ -170,13 +173,32 @@ export const ExpensesPage = () => {
             const normalizedQuery = query.replace(/[^a-z0-9]/gi, '');
             const queryDigits = query.replace(/[^0-9]/g, '').replace(/^0+/, '');
             
+            const matchingExcessExpenseIds = new Set<number>();
+            if (queryDigits || normalizedQuery) {
+                allArfs.forEach(a => {
+                    const aDigits = a.arfNumber ? a.arfNumber.replace(/[^0-9]/g, '').replace(/^0+/, '') : '';
+                    const normA = a.arfNumber ? a.arfNumber.replace(/[^a-z0-9]/gi, '').toLowerCase() : '';
+                    const matches = (normA && normA.includes(normalizedQuery)) || 
+                                    (queryDigits && aDigits && aDigits === queryDigits) || 
+                                    (queryDigits && a.id?.toString() === queryDigits);
+                    if (matches) {
+                        const expenseIdMatch = a.purposeOfAdvance?.match(/\[ExpenseId:\s*(\d+)\]/i);
+                        if (expenseIdMatch) {
+                            matchingExcessExpenseIds.add(Number(expenseIdMatch[1]));
+                        }
+                    }
+                });
+            }
+
             result = result.filter(group => {
                 return group.expenses.some(exp => {
                     const normalizedArf = exp.arfNumber ? exp.arfNumber.replace(/[^a-z0-9]/gi, '').toLowerCase() : '';
                     const arfDigits = exp.arfNumber ? exp.arfNumber.replace(/[^0-9]/g, '').replace(/^0+/, '') : '';
+                    const isExcessMatch = matchingExcessExpenseIds.has(exp.id);
                     const isArfMatch = (normalizedArf && normalizedArf.includes(normalizedQuery)) || 
                                        (queryDigits && arfDigits && arfDigits === queryDigits) ||
-                                       (queryDigits && exp.amountRequestFormId?.toString() === queryDigits);
+                                       (queryDigits && exp.amountRequestFormId?.toString() === queryDigits) ||
+                                       isExcessMatch;
                     
                     return `exp-${exp.id.toString().padStart(4, '0')}`.includes(query) ||
                         exp.id.toString() === query ||
@@ -192,7 +214,7 @@ export const ExpensesPage = () => {
             });
         }
         return result;
-    }, [groupedExpenses, searchQuery, selectedCategory]);
+    }, [groupedExpenses, searchQuery, selectedCategory, allArfs]);
 
     const paginatedGroups = useMemo(() => {
         const startIndex = (currentPage - 1) * pageSize;
