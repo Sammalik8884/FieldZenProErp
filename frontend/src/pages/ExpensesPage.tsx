@@ -168,12 +168,19 @@ export const ExpensesPage = () => {
         if (searchQuery.trim()) {
             const query = searchQuery.toLowerCase();
             const normalizedQuery = query.replace(/[^a-z0-9]/gi, '');
+            const queryDigits = query.replace(/[^0-9]/g, '').replace(/^0+/, '');
+            
             result = result.filter(group => {
                 return group.expenses.some(exp => {
                     const normalizedArf = exp.arfNumber ? exp.arfNumber.replace(/[^a-z0-9]/gi, '').toLowerCase() : '';
+                    const arfDigits = exp.arfNumber ? exp.arfNumber.replace(/[^0-9]/g, '').replace(/^0+/, '') : '';
+                    const isArfMatch = (normalizedArf && normalizedArf.includes(normalizedQuery)) || 
+                                       (queryDigits && arfDigits && arfDigits === queryDigits) ||
+                                       (queryDigits && exp.amountRequestFormId?.toString() === queryDigits);
+                    
                     return `exp-${exp.id.toString().padStart(4, '0')}`.includes(query) ||
                         exp.id.toString() === query ||
-                        (normalizedArf && normalizedArf.includes(normalizedQuery)) ||
+                        isArfMatch ||
                         (exp.createdByEmail && exp.createdByEmail.toLowerCase().includes(query)) ||
                         (exp.items && exp.items.some((i: any) => i.employeeName && i.employeeName.toLowerCase().includes(query)));
                 });
