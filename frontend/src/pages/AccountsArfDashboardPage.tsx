@@ -118,6 +118,16 @@ const AccountsArfDashboardPage = () => {
     };
 
     const [selectedForm, setSelectedForm] = useState<AmountRequestFormDto | null>(null);
+
+    // Auto-select first available cheque when a form is opened
+    useEffect(() => {
+        if (selectedForm && availableCheques.length > 0) {
+            setSelectedChequeId(availableCheques[0].id);
+        } else {
+            setSelectedChequeId('');
+        }
+    }, [selectedForm?.id]);
+
     const [isReleasingAmount, setIsReleasingAmount] = useState(false);
 
     const [releasedAmountInput, setReleasedAmountInput] = useState<number | ''>('');
