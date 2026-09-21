@@ -61,6 +61,50 @@ namespace MyTechERP.Infrastructure.Services
             return await GetInvoiceByIdAsync(invoice.Id);
         }
 
+        public async Task<SalesInvoiceDto> UpdateInvoiceAsync(int id, CreateSalesInvoiceDto dto, string userId)
+        {
+            var invoice = await _context.SalesInvoices
+                .Include(x => x.Items)
+                .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+
+            if (invoice == null) throw new Exception("Invoice not found.");
+
+            invoice.InvoiceNumber = dto.InvoiceNumber;
+            invoice.InvoiceDate = dto.InvoiceDate;
+            invoice.InvoiceType = dto.InvoiceType;
+            invoice.CustomerName = dto.CustomerName;
+            invoice.ContactPerson = dto.ContactPerson;
+            invoice.SiteName = dto.SiteName;
+            invoice.SiteNtn = dto.SiteNtn;
+            invoice.ProjectName = dto.ProjectName;
+            invoice.ScopeOfWork = dto.ScopeOfWork;
+            invoice.PoRef = dto.PoRef;
+            invoice.SesRef = dto.SesRef;
+            invoice.MyTechNtnRef = dto.MyTechNtnRef;
+            invoice.SubTotal = dto.SubTotal;
+            invoice.GstPercentage = dto.GstPercentage;
+            invoice.GstAmount = dto.GstAmount;
+            invoice.GrandTotal = dto.GrandTotal;
+            invoice.AmountInWords = dto.AmountInWords;
+
+            _context.SalesInvoiceItems.RemoveRange(invoice.Items);
+            
+            invoice.Items = dto.Items.Select(i => new SalesInvoiceItem
+            {
+                SNo = i.SNo,
+                Description = i.Description,
+                ItemReferenceNumber = i.ItemReferenceNumber,
+                Quantity = i.Quantity,
+                Unit = i.Unit,
+                Rate = i.Rate,
+                Amount = i.Amount
+            }).ToList();
+
+            await _context.SaveChangesAsync();
+
+            return await GetInvoiceByIdAsync(invoice.Id);
+        }
+
         public async Task<SalesInvoiceDto> GetInvoiceByIdAsync(int id)
         {
             var invoice = await _context.SalesInvoices

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MytechERP.Application.DTOs.SalesInvoices;
 using MytechERP.Application.Interfaces;
@@ -24,6 +24,14 @@ namespace MytechERP.API.Controllers
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var invoice = await _invoiceService.CreateInvoiceAsync(dto, userId);
+            return Ok(invoice);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(int id, [FromBody] CreateSalesInvoiceDto dto)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var invoice = await _invoiceService.UpdateInvoiceAsync(id, dto, userId);
             return Ok(invoice);
         }
 
