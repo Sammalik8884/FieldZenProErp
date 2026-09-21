@@ -61,6 +61,7 @@ export function SalesInvoiceList() {
                         <tr>
                             <th className="px-6 py-3">Invoice Number</th>
                             <th className="px-6 py-3">Date</th>
+                            <th className="px-6 py-3">Type</th>
                             <th className="px-6 py-3">Customer</th>
                             <th className="px-6 py-3">Project</th>
                             <th className="px-6 py-3">Grand Total</th>
@@ -68,14 +69,23 @@ export function SalesInvoiceList() {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                        {invoices.map(inv => (
+                        {invoices.map((inv) => (
                             <tr key={inv.id} className="hover:bg-gray-50">
-                                <td className="px-6 py-4">{inv.invoiceNumber}</td>
+                                <td className="px-6 py-4 font-medium">{inv.invoiceNumber}</td>
                                 <td className="px-6 py-4">{new Date(inv.invoiceDate).toLocaleDateString()}</td>
+                                <td className="px-6 py-4">
+                                    <span className={`px-2 py-1 text-xs rounded-full font-medium ${
+                                        inv.invoiceType === 'Service Tax Invoice' 
+                                            ? 'bg-purple-100 text-purple-800' 
+                                            : 'bg-blue-100 text-blue-800'
+                                    }`}>
+                                        {inv.invoiceType || 'Sales Tax Invoice'}
+                                    </span>
+                                </td>
                                 <td className="px-6 py-4">{inv.customerName}</td>
                                 <td className="px-6 py-4">{inv.projectName}</td>
-                                <td className="px-6 py-4">{inv.grandTotal?.toFixed(2)}</td>
-                                <td className="px-6 py-4 flex gap-2">
+                                <td className="px-6 py-4 font-bold">Rs {inv.grandTotal?.toLocaleString()}</td>
+                                <td className="px-6 py-4 space-x-2">
                                     <Link to={`/sales-invoices/edit/${inv.id}`} className="text-primary hover:text-primary/80" title="Edit">
                                         <Edit className="w-5 h-5" />
                                     </Link>

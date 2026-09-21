@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace MytechERP.Application.DTOs.SalesInvoices
@@ -8,6 +8,7 @@ namespace MytechERP.Application.DTOs.SalesInvoices
         public int Id { get; set; }
         public int SNo { get; set; }
         public string Description { get; set; } = string.Empty;
+        public string ItemReferenceNumber { get; set; } = string.Empty;
         public decimal Quantity { get; set; }
         public string Unit { get; set; } = string.Empty;
         public decimal Rate { get; set; }
@@ -19,6 +20,7 @@ namespace MytechERP.Application.DTOs.SalesInvoices
         public int Id { get; set; }
         public string InvoiceNumber { get; set; } = string.Empty;
         public DateTime InvoiceDate { get; set; }
+        public string InvoiceType { get; set; } = "Sales Tax Invoice";
         public string CustomerName { get; set; } = string.Empty;
         public string ContactPerson { get; set; } = string.Empty;
         public string SiteName { get; set; } = string.Empty;
@@ -43,6 +45,7 @@ namespace MytechERP.Application.DTOs.SalesInvoices
     {
         public int SNo { get; set; }
         public string Description { get; set; } = string.Empty;
+        public string ItemReferenceNumber { get; set; } = string.Empty;
         public decimal Quantity { get; set; }
         public string Unit { get; set; } = string.Empty;
         public decimal Rate { get; set; }
@@ -53,6 +56,7 @@ namespace MytechERP.Application.DTOs.SalesInvoices
     {
         public string InvoiceNumber { get; set; } = string.Empty;
         public DateTime InvoiceDate { get; set; }
+        public string InvoiceType { get; set; } = "Sales Tax Invoice";
         public string CustomerName { get; set; } = string.Empty;
         public string ContactPerson { get; set; } = string.Empty;
         public string SiteName { get; set; } = string.Empty;

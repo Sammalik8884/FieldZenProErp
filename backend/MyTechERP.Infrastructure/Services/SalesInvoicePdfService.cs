@@ -63,9 +63,9 @@ namespace MyTechERP.Infrastructure.Services
         {
             container.PaddingTop(15).Column(col =>
             {
-                // Sales Tax Invoice Title
+                // Invoice Title
                 col.Item().Border(1).BorderColor(Colors.Black).AlignCenter().Padding(4)
-                    .Text("Sales Tax Invoice").Bold().FontSize(14);
+                    .Text(invoice.InvoiceType).Bold().FontSize(14);
 
                 // Meta Info Box (Table)
                 col.Item().Table(table =>
@@ -118,8 +118,9 @@ namespace MyTechERP.Infrastructure.Services
                     {
                         cd.ConstantColumn(40);  // S.Num
                         cd.RelativeColumn();    // Item Description
+                        cd.ConstantColumn(80);  // Item Reference Number
                         cd.ConstantColumn(40);  // QTY
-                        cd.ConstantColumn(50);  // UNIT
+                        cd.ConstantColumn(40);  // UNIT
                         cd.ConstantColumn(80);  // Rate
                         cd.ConstantColumn(90);  // Amount
                     });
@@ -131,6 +132,7 @@ namespace MyTechERP.Infrastructure.Services
 
                     table.Cell().Element(c => HCell(c, "S.Num"));
                     table.Cell().Element(c => HCell(c, "Item Description"));
+                    table.Cell().Element(c => HCell(c, "Item Reference\nNumber"));
                     table.Cell().Element(c => HCell(c, "QTY"));
                     table.Cell().Element(c => HCell(c, "UNIT"));
                     table.Cell().Element(c => HCell(c, "Rate"));
@@ -138,17 +140,19 @@ namespace MyTechERP.Infrastructure.Services
 
                     foreach (var item in invoice.Items)
                     {
-                        void DCell(IContainer c, string text, bool alignRight = false)
+                        void DCell(IContainer c, string text, bool alignRight = false, bool alignCenter = false)
                         {
                             var cell = c.BorderVertical(1).BorderBottom(1).BorderColor(Colors.Black).PaddingHorizontal(4).PaddingVertical(3);
                             if (alignRight) cell.AlignRight().Text(text);
+                            else if (alignCenter) cell.AlignCenter().Text(text);
                             else cell.Text(text);
                         }
 
-                        table.Cell().Element(c => { DCell(c, item.SNo.ToString()); });
+                        table.Cell().Element(c => { DCell(c, item.SNo.ToString(), false, true); });
                         table.Cell().Element(c => { DCell(c, item.Description); });
-                        table.Cell().Element(c => { DCell(c, item.Quantity.ToString("0.##")); });
-                        table.Cell().Element(c => { DCell(c, item.Unit); });
+                        table.Cell().Element(c => { DCell(c, item.ItemReferenceNumber, false, true); });
+                        table.Cell().Element(c => { DCell(c, item.Quantity.ToString("0.##"), false, true); });
+                        table.Cell().Element(c => { DCell(c, item.Unit, false, true); });
                         table.Cell().Element(c => { DCell(c, item.Rate.ToString("N2"), true); });
                         table.Cell().Element(c => { DCell(c, item.Amount.ToString("N2"), true); });
                     }
@@ -161,13 +165,14 @@ namespace MyTechERP.Infrastructure.Services
                         else cell.AlignCenter().Text(text).Bold();
                     }
 
-                    table.Cell().ColumnSpan(4).Element(c => FCell(c, "Sub Total"));
+                    table.Cell().ColumnSpan(5).Element(c => FCell(c, "Sub Total"));
                     table.Cell().ColumnSpan(2).Element(c => FCell(c, invoice.SubTotal.ToString("N2"), true));
 
-                    table.Cell().ColumnSpan(4).Element(c => FCell(c, $"Add GST {invoice.GstPercentage:0.##}%"));
+                    string taxLabel = invoice.InvoiceType == "Service Tax Invoice" ? "Add SST" : "Add GST";
+                    table.Cell().ColumnSpan(5).Element(c => FCell(c, $"{taxLabel} {invoice.GstPercentage:0.##}%"));
                     table.Cell().ColumnSpan(2).Element(c => FCell(c, invoice.GstAmount.ToString("N2"), true));
 
-                    table.Cell().ColumnSpan(4).Element(c => FCell(c, "Grand Total", false, true));
+                    table.Cell().ColumnSpan(5).Element(c => FCell(c, "Grand Total", false, true));
                     table.Cell().ColumnSpan(2).Element(c => FCell(c, invoice.GrandTotal.ToString("N2"), true, true));
                 });
 

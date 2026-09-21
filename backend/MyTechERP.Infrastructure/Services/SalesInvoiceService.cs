@@ -27,6 +27,7 @@ namespace MyTechERP.Infrastructure.Services
             {
                 InvoiceNumber = dto.InvoiceNumber,
                 InvoiceDate = dto.InvoiceDate,
+                InvoiceType = dto.InvoiceType,
                 CustomerName = dto.CustomerName,
                 ContactPerson = dto.ContactPerson,
                 SiteName = dto.SiteName,
@@ -46,6 +47,7 @@ namespace MyTechERP.Infrastructure.Services
                 {
                     SNo = i.SNo,
                     Description = i.Description,
+                    ItemReferenceNumber = i.ItemReferenceNumber,
                     Quantity = i.Quantity,
                     Unit = i.Unit,
                     Rate = i.Rate,
@@ -104,6 +106,7 @@ namespace MyTechERP.Infrastructure.Services
                 Id = invoice.Id,
                 InvoiceNumber = invoice.InvoiceNumber,
                 InvoiceDate = invoice.InvoiceDate,
+                InvoiceType = invoice.InvoiceType,
                 CustomerName = invoice.CustomerName,
                 ContactPerson = invoice.ContactPerson,
                 SiteName = invoice.SiteName,
@@ -124,6 +127,7 @@ namespace MyTechERP.Infrastructure.Services
                     Id = i.Id,
                     SNo = i.SNo,
                     Description = i.Description,
+                    ItemReferenceNumber = i.ItemReferenceNumber,
                     Quantity = i.Quantity,
                     Unit = i.Unit,
                     Rate = i.Rate,

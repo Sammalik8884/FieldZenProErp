@@ -27,6 +27,7 @@ export function SalesInvoiceForm() {
     
     const [invoiceNumber, setInvoiceNumber] = useState("MTG-");
     const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().substring(0, 10));
+    const [invoiceType, setInvoiceType] = useState("Sales Tax Invoice");
     const [customerName, setCustomerName] = useState("");
     const [contactPerson, setContactPerson] = useState("");
     const [siteName, setSiteName] = useState("");
@@ -37,10 +38,10 @@ export function SalesInvoiceForm() {
     const [sesRef, setSesRef] = useState("");
     const [myTechNtnRef, setMyTechNtnRef] = useState("7600035-3");
     
-    const [items, setItems] = useState<any[]>([{ sNo: 1, description: "", quantity: 1, unit: "", rate: 0, amount: 0 }]);
+    const [items, setItems] = useState<any[]>([{ sNo: 1, description: "", itemReferenceNumber: "", quantity: 1, unit: "", rate: 0, amount: 0 }]);
 
     const [subTotal, setSubTotal] = useState(0);
-    const [gstPercentage, setGstPercentage] = useState(0);
+    const [gstPercentage, setGstPercentage] = useState(18);
     const [gstAmount, setGstAmount] = useState(0);
     const [grandTotal, setGrandTotal] = useState(0);
     const [amountInWords, setAmountInWords] = useState("");
@@ -59,6 +60,7 @@ export function SalesInvoiceForm() {
             const d = res.data;
             setInvoiceNumber(d.invoiceNumber || "MTG-");
             setInvoiceDate(d.invoiceDate ? new Date(d.invoiceDate).toISOString().substring(0, 10) : new Date().toISOString().substring(0, 10));
+            setInvoiceType(d.invoiceType || "Sales Tax Invoice");
             setCustomerName(d.customerName || "");
             setContactPerson(d.contactPerson || "");
             setSiteName(d.siteName || "");
@@ -94,7 +96,7 @@ export function SalesInvoiceForm() {
     }, [items, gstPercentage]);
 
     const addItem = () => {
-        setItems([...items, { sNo: items.length + 1, description: "", quantity: 1, unit: "", rate: 0, amount: 0 }]);
+        setItems([...items, { sNo: items.length + 1, description: "", itemReferenceNumber: "", quantity: 1, unit: "", rate: 0, amount: 0 }]);
     };
 
     const removeItem = (idx: number) => {
@@ -119,6 +121,7 @@ export function SalesInvoiceForm() {
         const payload = {
             invoiceNumber,
             invoiceDate,
+            invoiceType,
             customerName,
             contactPerson,
             siteName,
@@ -195,6 +198,20 @@ export function SalesInvoiceForm() {
                             <input type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} className="w-full border rounded p-2" />
                         </div>
                         <div>
+                            <label className="block text-sm font-medium mb-1">Invoice Type</label>
+                            <select value={invoiceType} onChange={e => {
+                                setInvoiceType(e.target.value);
+                                if (e.target.value === "Sales Tax Invoice") {
+                                    setGstPercentage(18);
+                                } else if (e.target.value === "Service Tax Invoice") {
+                                    setGstPercentage(15);
+                                }
+                            }} className="w-full border rounded p-2">
+                                <option value="Sales Tax Invoice">Sales Tax Invoice (18% GST)</option>
+                                <option value="Service Tax Invoice">Service Tax Invoice (15% SST)</option>
+                            </select>
+                        </div>
+                        <div>
                             <label className="block text-sm font-medium mb-1">Project Name</label>
                             <input type="text" value={projectName} onChange={e => setProjectName(e.target.value)} className="w-full border rounded p-2" />
                         </div>
@@ -228,6 +245,7 @@ export function SalesInvoiceForm() {
                                 <tr>
                                     <th className="p-2 border-r text-center w-12">S.NO</th>
                                     <th className="p-2 border-r text-left">DESCRIPTION</th>
+                                    <th className="p-2 border-r text-center w-32">ITEM REF NUMBER</th>
                                     <th className="p-2 border-r text-center w-24">QTY</th>
                                     <th className="p-2 border-r text-center w-24">UNIT</th>
                                     <th className="p-2 border-r text-center w-32">RATE</th>
@@ -247,6 +265,9 @@ export function SalesInvoiceForm() {
                                                 className="w-full bg-transparent outline-none resize-y min-h-[38px] p-1 border border-transparent hover:border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary rounded" 
                                                 placeholder="Description" 
                                             />
+                                        </td>
+                                        <td className="p-2 border-r align-top">
+                                            <input type="text" value={item.itemReferenceNumber || ''} onChange={e => updateItem(idx, 'itemReferenceNumber', e.target.value)} className="w-full text-center bg-transparent outline-none p-1" placeholder="Ref" />
                                         </td>
                                         <td className="p-2 border-r align-top">
                                             <input type="number" value={item.quantity} onChange={e => updateItem(idx, 'quantity', parseFloat(e.target.value) || 0)} className="w-full text-center bg-transparent outline-none p-1" />
@@ -281,7 +302,7 @@ export function SalesInvoiceForm() {
                         </div>
                         <div className="flex justify-between items-center text-sm">
                             <div className="flex items-center space-x-2">
-                                <span className="font-medium text-gray-600">GST (%)</span>
+                                <span className="font-medium text-gray-600">{invoiceType === "Service Tax Invoice" ? "SST" : "GST"} (%)</span>
                                 <input type="number" value={gstPercentage} onChange={e => setGstPercentage(parseFloat(e.target.value) || 0)} className="w-16 border rounded p-1 text-center" />
                             </div>
                             <span className="font-bold">{gstAmount.toFixed(2)}</span>

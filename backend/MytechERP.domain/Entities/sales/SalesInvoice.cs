@@ -1,4 +1,4 @@
-﻿using MytechERP.domain.Common;
+using MytechERP.domain.Common;
 using MytechERP.domain.Interfaces;
 using System;
 using System.Collections.Generic;
@@ -13,6 +13,8 @@ namespace MytechERP.domain.Entities.sales
         
         public string InvoiceNumber { get; set; } = string.Empty;
         public DateTime InvoiceDate { get; set; }
+        
+        public string InvoiceType { get; set; } = "Sales Tax Invoice";
         
         public string CustomerName { get; set; } = string.Empty;
         public string ContactPerson { get; set; } = string.Empty;
