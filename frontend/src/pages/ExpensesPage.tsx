@@ -184,6 +184,18 @@ export const ExpensesPage = () => {
                         const expenseIdMatch = a.purposeOfAdvance?.match(/\[ExpenseId:\s*(\d+)\]/i);
                         if (expenseIdMatch) {
                             matchingExcessExpenseIds.add(Number(expenseIdMatch[1]));
+                        } else {
+                            const oldMatch = a.purposeOfAdvance?.match(/from\s+(ARF-?\d+)(?:\s+for|$)/i);
+                            if (oldMatch) {
+                                const originalArfNumber = oldMatch[1];
+                                const originalArf = allArfs.find(ar => ar.arfNumber === originalArfNumber);
+                                if (originalArf) {
+                                    const possibleExpense = expenses.find(e => e.amountRequestFormId === originalArf.id && e.items?.some((i: any) => i.isExcessItem));
+                                    if (possibleExpense) {
+                                        matchingExcessExpenseIds.add(possibleExpense.id);
+                                    }
+                                }
+                            }
                         }
                     }
                 });
