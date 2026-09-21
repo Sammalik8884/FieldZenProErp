@@ -167,14 +167,16 @@ export const ExpensesPage = () => {
         let result = groupedExpenses;
         if (searchQuery.trim()) {
             const query = searchQuery.toLowerCase();
+            const normalizedQuery = query.replace(/[^a-z0-9]/gi, '');
             result = result.filter(group => {
-                return group.expenses.some(exp => 
-                    `exp-${exp.id.toString().padStart(4, '0')}`.includes(query) ||
-                    exp.id.toString() === query ||
-                    (exp.arfNumber && exp.arfNumber.toLowerCase().includes(query)) ||
-                    (exp.createdByEmail && exp.createdByEmail.toLowerCase().includes(query)) ||
-                    (exp.items && exp.items.some((i: any) => i.employeeName && i.employeeName.toLowerCase().includes(query)))
-                );
+                return group.expenses.some(exp => {
+                    const normalizedArf = exp.arfNumber ? exp.arfNumber.replace(/[^a-z0-9]/gi, '').toLowerCase() : '';
+                    return `exp-${exp.id.toString().padStart(4, '0')}`.includes(query) ||
+                        exp.id.toString() === query ||
+                        (normalizedArf && normalizedArf.includes(normalizedQuery)) ||
+                        (exp.createdByEmail && exp.createdByEmail.toLowerCase().includes(query)) ||
+                        (exp.items && exp.items.some((i: any) => i.employeeName && i.employeeName.toLowerCase().includes(query)));
+                });
             });
         }
         if (selectedCategory) {

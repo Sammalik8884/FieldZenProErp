@@ -544,7 +544,7 @@ export const AddExpensePage = () => {
                             ].sort((a, b) => {
                                 if (a.type === 'office' && b.type !== 'office') return -1;
                                 if (a.type !== 'office' && b.type === 'office') return 1;
-                                return a.label.localeCompare(b.label);
+                                return a.label.toLowerCase() < b.label.toLowerCase() ? -1 : (a.label.toLowerCase() > b.label.toLowerCase() ? 1 : 0);
                             })}
                             value={selectedSiteId ? `site_${selectedSiteId}` : (selectedOfficeId ? `office_${selectedOfficeId}` : (customSiteName ? `custom_${customSiteName}` : ""))}
                             onChange={(val) => {
