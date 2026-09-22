@@ -38,6 +38,12 @@ export const PendingArfExpensesPage = () => {
                         if (a.status !== "Released") return false;
                         if (a.employeeEmail?.toLowerCase() !== user?.email?.toLowerCase()) return false;
                         
+                        // Ignore ARFs that are generated to cover excess/already incurred expenses
+                        const purpose = (a.purposeOfAdvance || "").toLowerCase();
+                        if (purpose.includes("excess amount") || purpose.includes("this expense has been done")) {
+                            return false;
+                        }
+                        
                         const released = Number(a.accountsReleasedAmount) || 0;
                         const consumed = consumedMap[a.id] || 0;
                         return released > consumed;
