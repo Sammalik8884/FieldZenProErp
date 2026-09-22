@@ -619,17 +619,12 @@ export const AddExpensePage = () => {
                             <div className={`relative rounded-md transition-colors ${arfBoxClass}`}>
                                 <SearchableObjectSelect
                                     options={allArfs.filter(a => {
-                                        const isNoLocation = !a.siteId && !a.officeId && (!a.customSiteName || a.customSiteName.trim().toLowerCase() === 'n/a' || a.customSiteName.trim() === '');
-                                        
+                                        // When N/A is selected, show ALL user ARFs - backend already limits to the logged-in user
                                         if (locationType === 'na') {
-                                            return isNoLocation;
-                                        }
-
-                                        // Always allow ARFs that have NO location assigned (Global/General ARFs)
-                                        if (isNoLocation) {
                                             return true;
                                         }
 
+                                        // For other location types, filter by match
                                         if (locationType === 'site' && selectedSiteId) {
                                             const site = sites.find(s => s.id === selectedSiteId);
                                             return a.siteId === selectedSiteId || (site && a.customSiteName?.toLowerCase() === site.name?.toLowerCase());
