@@ -6,7 +6,7 @@ import { expenseApi, ExpenseDto, CreateExpenseDto, ExpenseItemDto } from "../api
 import { arfReturnApi } from "../api/arfReturnApi";
 import { officeApi, OfficeDto } from "../api/officeApi";
 import { SiteDto } from "../types/site";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import toast from "react-hot-toast";
 import { Check, Plus, Trash2, X, AlertCircle, Info, ExternalLink, Paperclip, Download } from "lucide-react";
@@ -16,6 +16,7 @@ import { FormPrompt } from "../components/common/FormPrompt";
 
 export const AddExpensePage = () => {
     const { id } = useParams<{ id: string }>();
+    const [searchParams] = useSearchParams();
     const isEditMode = !!id;
     const navigate = useNavigate();
     const [expenseStatus, setExpenseStatus] = useState<string | null>(null);
@@ -114,6 +115,31 @@ export const AddExpensePage = () => {
                     .map((a: any) => a.customSiteName)
             )) as string[];
             setCustomSitesFromArfs(customSites);
+            
+            // Check for auto-select from URL
+            const urlArfId = searchParams.get("arfId");
+            if (!isEditMode && urlArfId) {
+                const autoArf = arfData.find((a: any) => String(a.id) === urlArfId);
+                if (autoArf) {
+                    if (autoArf.officeId) {
+                        setLocationType('office');
+                        setSelectedOfficeId(autoArf.officeId);
+                    } else if (autoArf.siteId) {
+                        setLocationType('site');
+                        setSelectedSiteId(autoArf.siteId);
+                    } else if (autoArf.customSiteName) {
+                        setLocationType('custom');
+                        setCustomSiteName(autoArf.customSiteName);
+                    } else {
+                        // Global/General ARF, just clear location selections
+                        setLocationType('site');
+                        setSelectedSiteId("");
+                        setSelectedOfficeId("");
+                        setCustomSiteName("");
+                    }
+                    setSelectedArfId(Number(urlArfId));
+                }
+            }
 
             if (isEditMode && id) {
                 const expense = await expenseApi.getById(Number(id));
