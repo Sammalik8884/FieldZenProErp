@@ -316,6 +316,14 @@ namespace MyTechERP.Infrastructure.Services
 
                 foreach (var oldArf in oldArfs)
                 {
+                    // Ignore ARFs generated to cover excess/already incurred expenses
+                    if (!string.IsNullOrEmpty(oldArf.PurposeOfAdvance) && 
+                        (oldArf.PurposeOfAdvance.ToLower().Contains("excess amount") || 
+                         oldArf.PurposeOfAdvance.ToLower().Contains("this expense has been done")))
+                    {
+                        continue;
+                    }
+
                     var hasExpenses = await _context.Expenses
                         .AnyAsync(e => e.AmountRequestFormId == oldArf.Id && !e.IsDeleted && e.Status != "Rejected");
                     if (!hasExpenses)
