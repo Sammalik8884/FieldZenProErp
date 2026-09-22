@@ -5,7 +5,7 @@ import {
     Building2,
     ShieldAlert, X, Box, DollarSign, FileSignature, ClipboardList,
     Activity, Lock, Target, Car, Wallet, Calculator, CheckSquare, Warehouse,
-    ShoppingCart, Wrench, Briefcase, RefreshCw, CreditCard, Calendar
+    ShoppingCart, Wrench, Briefcase, RefreshCw, CreditCard, Calendar, AlertCircle
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { PlanFeature } from "../types/auth";
@@ -36,6 +36,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
     { label: "Amount Request Form", href: "/amount-request", icon: DollarSign },
 
     { label: "Expenses", href: "/expenses", icon: Receipt },
+    { label: "Pending Expense Uploads", href: "/expenses/pending-arf", paths: ["/expenses/pending-arf"], icon: AlertCircle },
     { label: "Offices", href: "/offices", icon: Building2, allowedRoles: ["CEO", "Project Director"] },
     { label: "Projects", href: "/projects", icon: FolderTree, allowedRoles: ["CEO", "Project Director"] },
     { 

@@ -64,6 +64,7 @@ import { ProjectDetailsPage } from "./pages/ProjectDetailsPage";
 import { OfficesListPage } from "./pages/OfficesListPage";
 import { OfficeDetailsPage } from "./pages/OfficeDetailsPage";
 import { ExpensesPage } from "./pages/ExpensesPage";
+import { PendingArfExpensesPage } from "./pages/PendingArfExpensesPage";
 import { AddExpensePage } from "./pages/AddExpensePage";
 import { ApplicationFormsPage } from "./pages/ApplicationFormsPage";
 import { NewApplicationFormPage } from "./pages/NewApplicationFormPage";
@@ -198,6 +199,7 @@ const router = createBrowserRouter(
                             <Route path="/expenses" element={<ExpensesPage />} />
                             <Route path="/expenses/new" element={<AddExpensePage />} />
                             <Route path="/expenses/edit/:id" element={<AddExpensePage />} />
+                            <Route path="/expenses/pending-arf" element={<PendingArfExpensesPage />} />
                             <Route path="/application-forms" element={<ApplicationFormsPage />} />
                             <Route path="/application-forms/new" element={<NewApplicationFormPage />} />
                             <Route path="/vehicle-travel-forms" element={<VehicleTravelFormsPage />} />
