@@ -624,6 +624,10 @@ export const AddExpensePage = () => {
                                             return true;
                                         }
 
+                                        // For specific location types, also always show ARFs with no location (global ARFs)
+                                        const hasNoLocation = !a.siteId && !a.officeId && (!a.customSiteName || a.customSiteName.trim() === '');
+                                        if (hasNoLocation) return true;
+
                                         // For other location types, filter by match
                                         if (locationType === 'site' && selectedSiteId) {
                                             const site = sites.find(s => s.id === selectedSiteId);
