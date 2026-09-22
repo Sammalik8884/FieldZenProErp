@@ -541,15 +541,18 @@ export const AddExpensePage = () => {
                         <label className="text-sm font-medium">Select site or office for expense *</label>
                         <SearchableObjectSelect
                             options={[
+                                { label: "N/A (General Expense)", value: "na", type: "na" },
                                 ...sites.map((s: any) => ({ label: `Site: ${s.name} (${s.customerName || "No Client"})`, value: `site_${s.id}`, type: 'site' })),
                                 ...offices.map((o: any) => ({ label: `Office: ${o.name}`, value: `office_${o.id}`, type: 'office' })),
                                 ...customSitesFromArfs.map((name: string) => ({ label: `Custom Site: ${name}`, value: `custom_${name}`, type: 'custom' }))
                             ].sort((a, b) => {
+                                if (a.type === 'na') return -1;
+                                if (b.type === 'na') return 1;
                                 if (a.type === 'office' && b.type !== 'office') return -1;
                                 if (a.type !== 'office' && b.type === 'office') return 1;
                                 return a.label.toLowerCase() < b.label.toLowerCase() ? -1 : (a.label.toLowerCase() > b.label.toLowerCase() ? 1 : 0);
                             })}
-                            value={selectedSiteId ? `site_${selectedSiteId}` : (selectedOfficeId ? `office_${selectedOfficeId}` : (customSiteName ? `custom_${customSiteName}` : ""))}
+                            value={locationType === 'na' ? "na" : (selectedSiteId ? `site_${selectedSiteId}` : (selectedOfficeId ? `office_${selectedOfficeId}` : (customSiteName ? `custom_${customSiteName}` : "")))}
                             onChange={(val) => {
                                 const valStr = String(val);
                                 if (valStr.startsWith("site_")) {
@@ -567,8 +570,13 @@ export const AddExpensePage = () => {
                                     setSelectedSiteId("");
                                     setSelectedOfficeId("");
                                     setCustomSiteName(valStr.substring(7));
+                                } else if (valStr === "na") {
+                                    setLocationType('na');
+                                    setSelectedSiteId("");
+                                    setSelectedOfficeId("");
+                                    setCustomSiteName("");
                                 } else {
-                                    setLocationType('site');
+                                    setLocationType('na');
                                     setSelectedSiteId("");
                                     setSelectedOfficeId("");
                                     setCustomSiteName("");
@@ -607,17 +615,25 @@ export const AddExpensePage = () => {
                             <div className={`relative rounded-md transition-colors ${arfBoxClass}`}>
                                 <SearchableObjectSelect
                                     options={allArfs.filter(a => {
+                                        if (locationType === 'na') {
+                                            return !a.siteId && !a.officeId && !a.customSiteName;
+                                        }
+
                                         // Always allow ARFs that have NO location assigned (Global/General ARFs)
                                         if (!a.siteId && !a.officeId && !a.customSiteName) {
                                             return true;
                                         }
 
                                         if (locationType === 'site' && selectedSiteId) {
-                                            return a.siteId === selectedSiteId;
+                                            const site = sites.find(s => s.id === selectedSiteId);
+                                            return a.siteId === selectedSiteId || (site && a.customSiteName?.toLowerCase() === site.name?.toLowerCase());
                                         } else if (locationType === 'office' && selectedOfficeId) {
-                                            return a.officeId === selectedOfficeId;
+                                            const office = offices.find(o => o.id === selectedOfficeId);
+                                            return a.officeId === selectedOfficeId || (office && a.customSiteName?.toLowerCase() === office.name?.toLowerCase());
                                         } else if (locationType === 'custom' && customSiteName) {
-                                            return a.customSiteName === customSiteName;
+                                            const office = offices.find(o => o.name?.toLowerCase() === customSiteName.toLowerCase());
+                                            const site = sites.find(s => s.name?.toLowerCase() === customSiteName.toLowerCase());
+                                            return a.customSiteName === customSiteName || (office && a.officeId === office.id) || (site && a.siteId === site.id);
                                         }
                                         return false;
                                     }).map(a => {
