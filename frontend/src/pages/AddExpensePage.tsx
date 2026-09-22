@@ -50,7 +50,7 @@ export const AddExpensePage = () => {
     const [allArfs, setAllArfs] = useState<AmountRequestFormDto[]>([]);
     const [customSitesFromArfs, setCustomSitesFromArfs] = useState<string[]>([]);
     
-    const [locationType, setLocationType] = useState<'site' | 'office' | 'custom' | 'na'>('na');
+    const [locationType, setLocationType] = useState<'site' | 'office' | 'custom'>('site');
     const [selectedSiteId, setSelectedSiteId] = useState<number | "">("");
     const [selectedOfficeId, setSelectedOfficeId] = useState<number | "">("");
     const [customSiteName, setCustomSiteName] = useState<string>("");
@@ -88,11 +88,7 @@ export const AddExpensePage = () => {
                 expenseApi.getAll(),
                 arfReturnApi.getDebtBalance()
             ]);
-            // amountRequestApi.getAll() returns an Axios response object, so we need .data
-            // But defensively handle both cases
-            const arfData: any[] = Array.isArray(arfDataResp)
-                ? arfDataResp
-                : (arfDataResp as any)?.data ?? [];
+            const arfData = arfDataResp.data;
             setDebtBalance(debtResp.data);
             setAllExpenses(expenseData);
             
@@ -114,7 +110,7 @@ export const AddExpensePage = () => {
             
             const customSites = Array.from(new Set(
                 arfData
-                    .filter((a: any) => a.customSiteName && !a.siteId && !a.officeId && a.customSiteName.trim().toLowerCase() !== 'n/a')
+                    .filter((a: any) => a.customSiteName && !a.siteId && !a.officeId)
                     .map((a: any) => a.customSiteName)
             )) as string[];
             setCustomSitesFromArfs(customSites);
@@ -132,10 +128,8 @@ export const AddExpensePage = () => {
                     setLocationType('custom');
                     setCustomSiteName(expense.siteName);
                 } else {
-                    setLocationType('na');
+                    setLocationType('site');
                     setSelectedSiteId("");
-                    setSelectedOfficeId("");
-                    setCustomSiteName("");
                 }
                 setSelectedArfId(expense.amountRequestFormId ?? "");
                 setIsPaidByDebt(expense.isPaidByDebt || false);
@@ -286,18 +280,17 @@ export const AddExpensePage = () => {
             let currentExcessToSplit = excessAmount;
             const itemsToSubmit: any[] = [];
             
-            // Mark which items are excess
-            validRows.forEach((r, idx) => {
-                const amount = Number(r.amount);
-                if (excessItemIndices.includes(idx)) {
-                    if (currentExcessToSplit > 0 && currentExcessToSplit < amount) {
+            validRows.forEach((r, i) => {
+                if (excessItemIndices.includes(i)) {
+                    const amount = Number(r.amount) || 0;
+                    if (currentExcessToSplit >= amount) {
+                        itemsToSubmit.push({ ...r, isExcessItem: true });
+                        currentExcessToSplit -= amount;
+                    } else if (currentExcessToSplit > 0) {
                         // Split the item into excess and normal portions
                         itemsToSubmit.push({ ...r, amount: currentExcessToSplit, isExcessItem: true });
                         itemsToSubmit.push({ ...r, amount: amount - currentExcessToSplit, isExcessItem: false });
                         currentExcessToSplit = 0;
-                    } else if (currentExcessToSplit >= amount) {
-                        itemsToSubmit.push({ ...r, isExcessItem: true });
-                        currentExcessToSplit -= amount;
                     } else {
                         itemsToSubmit.push({ ...r, isExcessItem: false });
                     }
@@ -545,18 +538,15 @@ export const AddExpensePage = () => {
                         <label className="text-sm font-medium">Select site or office for expense *</label>
                         <SearchableObjectSelect
                             options={[
-                                { label: "N/A (General Expense)", value: "na", type: "na" },
                                 ...sites.map((s: any) => ({ label: `Site: ${s.name} (${s.customerName || "No Client"})`, value: `site_${s.id}`, type: 'site' })),
                                 ...offices.map((o: any) => ({ label: `Office: ${o.name}`, value: `office_${o.id}`, type: 'office' })),
                                 ...customSitesFromArfs.map((name: string) => ({ label: `Custom Site: ${name}`, value: `custom_${name}`, type: 'custom' }))
                             ].sort((a, b) => {
-                                if (a.type === 'na') return -1;
-                                if (b.type === 'na') return 1;
                                 if (a.type === 'office' && b.type !== 'office') return -1;
                                 if (a.type !== 'office' && b.type === 'office') return 1;
                                 return a.label.toLowerCase() < b.label.toLowerCase() ? -1 : (a.label.toLowerCase() > b.label.toLowerCase() ? 1 : 0);
                             })}
-                            value={locationType === 'na' ? "na" : (selectedSiteId ? `site_${selectedSiteId}` : (selectedOfficeId ? `office_${selectedOfficeId}` : (customSiteName ? `custom_${customSiteName}` : "")))}
+                            value={selectedSiteId ? `site_${selectedSiteId}` : (selectedOfficeId ? `office_${selectedOfficeId}` : (customSiteName ? `custom_${customSiteName}` : ""))}
                             onChange={(val) => {
                                 const valStr = String(val);
                                 if (valStr.startsWith("site_")) {
@@ -574,13 +564,8 @@ export const AddExpensePage = () => {
                                     setSelectedSiteId("");
                                     setSelectedOfficeId("");
                                     setCustomSiteName(valStr.substring(7));
-                                } else if (valStr === "na") {
-                                    setLocationType('na');
-                                    setSelectedSiteId("");
-                                    setSelectedOfficeId("");
-                                    setCustomSiteName("");
                                 } else {
-                                    setLocationType('na');
+                                    setLocationType('site');
                                     setSelectedSiteId("");
                                     setSelectedOfficeId("");
                                     setCustomSiteName("");
@@ -619,26 +604,17 @@ export const AddExpensePage = () => {
                             <div className={`relative rounded-md transition-colors ${arfBoxClass}`}>
                                 <SearchableObjectSelect
                                     options={allArfs.filter(a => {
-                                        // When N/A is selected, show ALL user ARFs - backend already limits to the logged-in user
-                                        if (locationType === 'na') {
+                                        // Always allow ARFs that have NO location assigned (Global/General ARFs)
+                                        if (!a.siteId && !a.officeId && !a.customSiteName) {
                                             return true;
                                         }
 
-                                        // For specific location types, also always show ARFs with no location (global ARFs)
-                                        const hasNoLocation = !a.siteId && !a.officeId && (!a.customSiteName || a.customSiteName.trim() === '');
-                                        if (hasNoLocation) return true;
-
-                                        // For other location types, filter by match
                                         if (locationType === 'site' && selectedSiteId) {
-                                            const site = sites.find(s => s.id === selectedSiteId);
-                                            return a.siteId === selectedSiteId || (site && a.customSiteName?.toLowerCase() === site.name?.toLowerCase());
+                                            return a.siteId === selectedSiteId;
                                         } else if (locationType === 'office' && selectedOfficeId) {
-                                            const office = offices.find(o => o.id === selectedOfficeId);
-                                            return a.officeId === selectedOfficeId || (office && a.customSiteName?.toLowerCase() === office.name?.toLowerCase());
+                                            return a.officeId === selectedOfficeId;
                                         } else if (locationType === 'custom' && customSiteName) {
-                                            const office = offices.find(o => o.name?.toLowerCase() === customSiteName.toLowerCase());
-                                            const site = sites.find(s => s.name?.toLowerCase() === customSiteName.toLowerCase());
-                                            return a.customSiteName === customSiteName || (office && a.officeId === office.id) || (site && a.siteId === site.id);
+                                            return a.customSiteName === customSiteName;
                                         }
                                         return false;
                                     }).map(a => {
@@ -652,7 +628,7 @@ export const AddExpensePage = () => {
                                     value={selectedArfId}
                                     onChange={(val) => handleArfSelect(String(val))}
                                     placeholder="-- Select an ARF --"
-                                    disabled={isLocked || (isAmountEqual && selectedArfId !== "") || (locationType !== 'na' && !selectedSiteId && !selectedOfficeId && !customSiteName)}
+                                    disabled={isLocked || (isAmountEqual && selectedArfId !== "") || (!selectedSiteId && !selectedOfficeId && !customSiteName)}
                                 />
                                 <div className="absolute right-8 top-2.5 pointer-events-none z-10">
                                     {selectedArfId ? (
@@ -881,7 +857,7 @@ export const AddExpensePage = () => {
                         <button
                             className={`px-6 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg font-medium disabled:opacity-50`}
                             onClick={handleSubmit}
-                            disabled={submitting || (locationType !== 'na' && !selectedSiteId && !selectedOfficeId && !customSiteName) || (!selectedArfId && !isPaidByDebt)}
+                            disabled={submitting || (!selectedSiteId && !selectedOfficeId && !customSiteName) || (!selectedArfId && !isPaidByDebt)}
                         >
                             {submitting ? (isEditMode && isMunawar ? "Updating..." : "Submitting...") : isEditMode ? (isMunawar ? "Update Expense" : "Resubmit Expense") : "Submit Expense"}
                         </button>
