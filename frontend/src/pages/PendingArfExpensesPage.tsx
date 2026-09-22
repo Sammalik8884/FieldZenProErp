@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { amountRequestApi } from "../api/amountRequestApi";
 import { expenseApi } from "../api/expenseApi";
+import { useAuth } from "../auth/AuthContext";
 import { AlertCircle, CheckCircle, PlusCircle, FileText } from "lucide-react";
 
 export const PendingArfExpensesPage = () => {
     const navigate = useNavigate();
+    const { user } = useAuth();
     const [loading, setLoading] = useState(true);
     const [pendingArfs, setPendingArfs] = useState<any[]>([]);
 
@@ -30,10 +32,12 @@ export const PendingArfExpensesPage = () => {
                     }
                 });
 
-                // Only show Released ARFs that still have unaccounted funds
+                // Only show Released ARFs that still have unaccounted funds, and belong to the current user
                 const pending = arfs
                     .filter((a: any) => {
                         if (a.status !== "Released") return false;
+                        if (a.employeeEmail?.toLowerCase() !== user?.email?.toLowerCase()) return false;
+                        
                         const released = Number(a.accountsReleasedAmount) || 0;
                         const consumed = consumedMap[a.id] || 0;
                         return released > consumed;
