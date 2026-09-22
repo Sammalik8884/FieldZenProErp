@@ -50,7 +50,7 @@ export const AddExpensePage = () => {
     const [allArfs, setAllArfs] = useState<AmountRequestFormDto[]>([]);
     const [customSitesFromArfs, setCustomSitesFromArfs] = useState<string[]>([]);
     
-    const [locationType, setLocationType] = useState<'site' | 'office' | 'custom'>('site');
+    const [locationType, setLocationType] = useState<'site' | 'office' | 'custom' | 'na'>('na');
     const [selectedSiteId, setSelectedSiteId] = useState<number | "">("");
     const [selectedOfficeId, setSelectedOfficeId] = useState<number | "">("");
     const [customSiteName, setCustomSiteName] = useState<string>("");
@@ -128,8 +128,10 @@ export const AddExpensePage = () => {
                     setLocationType('custom');
                     setCustomSiteName(expense.siteName);
                 } else {
-                    setLocationType('site');
+                    setLocationType('na');
                     setSelectedSiteId("");
+                    setSelectedOfficeId("");
+                    setCustomSiteName("");
                 }
                 setSelectedArfId(expense.amountRequestFormId ?? "");
                 setIsPaidByDebt(expense.isPaidByDebt || false);
@@ -280,17 +282,18 @@ export const AddExpensePage = () => {
             let currentExcessToSplit = excessAmount;
             const itemsToSubmit: any[] = [];
             
-            validRows.forEach((r, i) => {
-                if (excessItemIndices.includes(i)) {
-                    const amount = Number(r.amount) || 0;
-                    if (currentExcessToSplit >= amount) {
-                        itemsToSubmit.push({ ...r, isExcessItem: true });
-                        currentExcessToSplit -= amount;
-                    } else if (currentExcessToSplit > 0) {
+            // Mark which items are excess
+            validRows.forEach((r, idx) => {
+                const amount = Number(r.amount);
+                if (excessItemIndices.includes(idx)) {
+                    if (currentExcessToSplit > 0 && currentExcessToSplit < amount) {
                         // Split the item into excess and normal portions
                         itemsToSubmit.push({ ...r, amount: currentExcessToSplit, isExcessItem: true });
                         itemsToSubmit.push({ ...r, amount: amount - currentExcessToSplit, isExcessItem: false });
                         currentExcessToSplit = 0;
+                    } else if (currentExcessToSplit >= amount) {
+                        itemsToSubmit.push({ ...r, isExcessItem: true });
+                        currentExcessToSplit -= amount;
                     } else {
                         itemsToSubmit.push({ ...r, isExcessItem: false });
                     }
