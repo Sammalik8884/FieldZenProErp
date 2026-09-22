@@ -88,7 +88,11 @@ export const AddExpensePage = () => {
                 expenseApi.getAll(),
                 arfReturnApi.getDebtBalance()
             ]);
-            const arfData = arfDataResp.data;
+            // amountRequestApi.getAll() returns an Axios response object, so we need .data
+            // But defensively handle both cases
+            const arfData: any[] = Array.isArray(arfDataResp)
+                ? arfDataResp
+                : (arfDataResp as any)?.data ?? [];
             setDebtBalance(debtResp.data);
             setAllExpenses(expenseData);
             
@@ -110,7 +114,7 @@ export const AddExpensePage = () => {
             
             const customSites = Array.from(new Set(
                 arfData
-                    .filter((a: any) => a.customSiteName && !a.siteId && !a.officeId)
+                    .filter((a: any) => a.customSiteName && !a.siteId && !a.officeId && a.customSiteName.trim().toLowerCase() !== 'n/a')
                     .map((a: any) => a.customSiteName)
             )) as string[];
             setCustomSitesFromArfs(customSites);
@@ -615,12 +619,14 @@ export const AddExpensePage = () => {
                             <div className={`relative rounded-md transition-colors ${arfBoxClass}`}>
                                 <SearchableObjectSelect
                                     options={allArfs.filter(a => {
+                                        const isNoLocation = !a.siteId && !a.officeId && (!a.customSiteName || a.customSiteName.trim().toLowerCase() === 'n/a' || a.customSiteName.trim() === '');
+                                        
                                         if (locationType === 'na') {
-                                            return !a.siteId && !a.officeId && !a.customSiteName;
+                                            return isNoLocation;
                                         }
 
                                         // Always allow ARFs that have NO location assigned (Global/General ARFs)
-                                        if (!a.siteId && !a.officeId && !a.customSiteName) {
+                                        if (isNoLocation) {
                                             return true;
                                         }
 
