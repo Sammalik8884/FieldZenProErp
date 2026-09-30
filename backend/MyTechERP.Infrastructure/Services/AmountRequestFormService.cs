@@ -178,11 +178,11 @@ namespace MyTechERP.Infrastructure.Services
                 .Include(a => a.Site)
                 .Include(a => a.Office)
                 .Include(a => a.Payments)
-                .Where(a => a.Status.Contains("Approved"))
+                .Where(a => a.Status.Contains("Approved") || a.Status == "PendingAccounts")
                 .AsQueryable();
 
             var entities = await query
-                .OrderByDescending(a => a.CreatedAt)
+                .OrderByDescending(a => a.UpdatedAt)
                 .ToListAsync();
 
             return entities.Select(MapToDto).ToList();
@@ -669,12 +669,13 @@ namespace MyTechERP.Infrastructure.Services
                 form.AccountsReleasedAmount = (form.AccountsReleasedAmount ?? 0) - payment.ReleasedAmount;
                 if (form.AccountsReleasedAmount <= 0) {
                     form.AccountsReleasedAmount = 0;
-                    form.Status = "PendingAccounts"; 
+                    form.Status = "Approved - Ready for Accounts"; 
                 } else if (form.AccountsReleasedAmount < form.AdvanceRequested) {
                     form.Status = "Partially Paid";
                 } else {
                     form.Status = "Released";
                 }
+                form.UpdatedAt = DateTime.UtcNow;
             }
 
             _context.AmountRequestPayments.Remove(payment);
@@ -707,12 +708,13 @@ namespace MyTechERP.Infrastructure.Services
                 form.AccountsReleasedAmount = (form.AccountsReleasedAmount ?? 0) - payment.ReleasedAmount + dto.ReleasedAmount;
                 if (form.AccountsReleasedAmount <= 0) {
                     form.AccountsReleasedAmount = 0;
-                    form.Status = "PendingAccounts"; 
+                    form.Status = "Approved - Ready for Accounts"; 
                 } else if (form.AccountsReleasedAmount < form.AdvanceRequested) {
                     form.Status = "Partially Paid";
                 } else {
                     form.Status = "Released";
                 }
+                form.UpdatedAt = DateTime.UtcNow;
             }
 
             payment.ReleasedDate = dto.ReleasedDate;
