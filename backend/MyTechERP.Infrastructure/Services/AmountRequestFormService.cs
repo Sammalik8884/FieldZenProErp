@@ -669,7 +669,7 @@ namespace MyTechERP.Infrastructure.Services
                 form.AccountsReleasedAmount = (form.AccountsReleasedAmount ?? 0) - payment.ReleasedAmount;
                 if (form.AccountsReleasedAmount <= 0) {
                     form.AccountsReleasedAmount = 0;
-                    form.Status = "Approved - Ready for Accounts"; 
+                    form.Status = "Approved - Ready for Accounts (Returned)"; 
                 } else if (form.AccountsReleasedAmount < form.AdvanceRequested) {
                     form.Status = "Partially Paid";
                 } else {
@@ -708,7 +708,7 @@ namespace MyTechERP.Infrastructure.Services
                 form.AccountsReleasedAmount = (form.AccountsReleasedAmount ?? 0) - payment.ReleasedAmount + dto.ReleasedAmount;
                 if (form.AccountsReleasedAmount <= 0) {
                     form.AccountsReleasedAmount = 0;
-                    form.Status = "Approved - Ready for Accounts"; 
+                    form.Status = "Approved - Ready for Accounts (Returned)"; 
                 } else if (form.AccountsReleasedAmount < form.AdvanceRequested) {
                     form.Status = "Partially Paid";
                 } else {

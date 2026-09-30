@@ -618,7 +618,7 @@ const AmountRequestFormPage = () => {
                                             <td className="p-4 text-sm">{form.dateOfFundRequired ? new Date(form.dateOfFundRequired).toLocaleDateString() : '-'}</td>
                                             <td className="p-4">
                                                 <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
-                                                    form.status.includes('Approved') ? 'bg-green-500/10 text-green-600 border-green-500/20' :
+                                                    form.status === 'Approved - Ready for Accounts (Returned)' ? 'bg-purple-500/10 text-purple-600 border-purple-500/20' : form.status.includes('Approved') ? 'bg-green-500/10 text-green-600 border-green-500/20' :
                                                     form.status.includes('Rejected') ? 'bg-red-500/10 text-red-600 border-red-500/20' :
                                                     form.status.includes('Released') ? 'bg-blue-500/10 text-blue-600 border-blue-500/20' :
                                                     'bg-amber-500/10 text-amber-600 border-amber-500/20'

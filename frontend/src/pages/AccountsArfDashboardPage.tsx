@@ -522,7 +522,7 @@ const AccountsArfDashboardPage = () => {
                                             <td className="p-4 font-medium text-primary">{form.advanceRequested?.toLocaleString()}</td>
                                             <td className="p-4">{form.dateOfFundRequired ? new Date(form.dateOfFundRequired).toLocaleDateString() : '-'}</td>
                                             <td className="p-4">
-                                                <span className="px-3 py-1 rounded-full text-xs font-medium border bg-amber-500/10 text-amber-600 border-amber-500/20">
+                                                <span className={`px-3 py-1 rounded-full text-xs font-medium border ${form.status === 'Approved - Ready for Accounts (Returned)' ? 'bg-purple-500/10 text-purple-600 border-purple-500/20' : form.status.includes('Approved') ? 'bg-green-500/10 text-green-600 border-green-500/20' : 'bg-amber-500/10 text-amber-600 border-amber-500/20'}`}>
                                                     {form.status}
                                                 </span>
                                             </td>
