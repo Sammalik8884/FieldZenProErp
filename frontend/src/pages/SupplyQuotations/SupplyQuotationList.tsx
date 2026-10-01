@@ -19,23 +19,25 @@ export function SupplyQuotationList() {
         }
     };
 
-    const downloadPdf = async (id: number) => {
+    const downloadPdf = async (id: number, quoteNumber: string) => {
         const response = await api.get(`/supplyquotation/${id}/pdf`, { responseType: "blob" });
         const url = window.URL.createObjectURL(new Blob([response.data]));
         const link = document.createElement("a");
         link.href = url;
-        link.setAttribute("download", `SupplyQuotation_${id}.pdf`);
+        const safeName = quoteNumber ? quoteNumber.replace(/[/\\]/g, "-").replace(/\s+/g, "_") : `SupplyQuotation_${id}`;
+        link.setAttribute("download", `${safeName}.pdf`);
         document.body.appendChild(link);
         link.click();
         link.remove();
     };
 
-    const downloadExcel = async (id: number) => {
+    const downloadExcel = async (id: number, quoteNumber: string) => {
         const response = await api.get(`/supplyquotation/${id}/excel`, { responseType: "blob" });
         const url = window.URL.createObjectURL(new Blob([response.data]));
         const link = document.createElement("a");
         link.href = url;
-        link.setAttribute("download", `SupplyQuotation_${id}.xlsx`);
+        const safeName = quoteNumber ? quoteNumber.replace(/[/\\]/g, "-").replace(/\s+/g, "_") : `SupplyQuotation_${id}`;
+        link.setAttribute("download", `${safeName}.xlsx`);
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -82,10 +84,10 @@ export function SupplyQuotationList() {
                                     <Link to={`/supply-quotations/edit/${q.id}`} className="text-primary hover:text-primary/80" title="Edit">
                                         <Edit className="w-5 h-5" />
                                     </Link>
-                                    <button onClick={() => downloadPdf(q.id)} className="text-red-500 hover:text-red-700" title="PDF">
+                                    <button onClick={() => downloadPdf(q.id, q.quoteNumber)} className="text-red-500 hover:text-red-700" title="PDF">
                                         <Download className="w-5 h-5" />
                                     </button>
-                                    <button onClick={() => downloadExcel(q.id)} className="text-green-500 hover:text-green-700" title="Excel">
+                                    <button onClick={() => downloadExcel(q.id, q.quoteNumber)} className="text-green-500 hover:text-green-700" title="Excel">
                                         <Download className="w-5 h-5" />
                                     </button>
                                     <button onClick={() => deleteQuotation(q.id)} className="text-gray-500 hover:text-gray-700" title="Delete">
