@@ -82,16 +82,26 @@ namespace MytechERP.API.Controllers
         public async Task<IActionResult> GeneratePdf(int id)
         {
             if (!IsAuthorized()) return Forbid();
+            var quote = await _service.GetSupplyQuotationByIdAsync(id);
+            if (quote == null) return NotFound();
             var pdfBytes = await _service.GeneratePdfAsync(id);
-            return File(pdfBytes, "application/pdf", $"SupplyQuotation_{id}.pdf");
+            var safeName = string.IsNullOrWhiteSpace(quote.QuoteNumber)
+                ? $"SupplyQuotation_{id}"
+                : quote.QuoteNumber.Replace("/", "-").Replace("\\", "-").Replace(" ", "_");
+            return File(pdfBytes, "application/pdf", $"{safeName}.pdf");
         }
 
         [HttpGet("{id}/excel")]
         public async Task<IActionResult> GenerateExcel(int id)
         {
             if (!IsAuthorized()) return Forbid();
+            var quote = await _service.GetSupplyQuotationByIdAsync(id);
+            if (quote == null) return NotFound();
             var excelBytes = await _service.GenerateExcelAsync(id);
-            return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"SupplyQuotation_{id}.xlsx");
+            var safeName = string.IsNullOrWhiteSpace(quote.QuoteNumber)
+                ? $"SupplyQuotation_{id}"
+                : quote.QuoteNumber.Replace("/", "-").Replace("\\", "-").Replace(" ", "_");
+            return File(excelBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"{safeName}.xlsx");
         }
     }
 }
