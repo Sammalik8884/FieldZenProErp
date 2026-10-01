@@ -19,13 +19,14 @@ export function SalesInvoiceList() {
         }
     };
 
-    const downloadPdf = async (id: number) => {
+    const downloadPdf = async (id: number, invoiceNumber: string) => {
         try {
             const response = await api.get(`/salesinvoice/${id}/pdf`, { responseType: "blob" });
             const url = window.URL.createObjectURL(new Blob([response.data]));
             const link = document.createElement("a");
             link.href = url;
-            link.setAttribute("download", `SalesInvoice_${id}.pdf`);
+            const safeName = invoiceNumber ? invoiceNumber.replace(/[/\\]/g, "-").replace(/\s+/g, "_") : `SalesInvoice_${id}`;
+            link.setAttribute("download", `${safeName}.pdf`);
             document.body.appendChild(link);
             link.click();
             link.remove();
@@ -90,7 +91,7 @@ export function SalesInvoiceList() {
                                         <Link to={`/sales-invoices/edit/${inv.id}`} className="text-primary hover:text-primary/80" title="Edit">
                                             <Edit className="w-5 h-5" />
                                         </Link>
-                                        <button onClick={() => downloadPdf(inv.id)} className="text-red-500 hover:text-red-700" title="PDF">
+                                        <button onClick={() => downloadPdf(inv.id, inv.invoiceNumber)} className="text-red-500 hover:text-red-700" title="PDF">
                                             <Download className="w-5 h-5" />
                                         </button>
                                         <button onClick={() => deleteInvoice(inv.id)} className="text-gray-500 hover:text-gray-700" title="Delete">
