@@ -95,7 +95,7 @@ export const AddExpensePage = () => {
             
             const consumedMap: Record<number, number> = {};
             expenseData.forEach((e: any) => {
-                if (e.amountRequestFormId) {
+                if (e.amountRequestFormId && e.status !== "Rejected") {
                     if (isEditMode && String(e.id) === String(id)) return;
                     consumedMap[e.amountRequestFormId] = (consumedMap[e.amountRequestFormId] || 0) + e.totalExpenseAmount;
                 }
