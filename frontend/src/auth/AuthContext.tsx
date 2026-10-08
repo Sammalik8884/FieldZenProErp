@@ -27,6 +27,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // without needing to log out and back in.
     const refreshPlanFeatures = useCallback(async () => {
         if (!authService.isAuthenticated()) return;
+        // Skip for superadmin impersonation sessions — they have no tenant subscription
+        if (sessionStorage.getItem("sa_session") === "1") return;
         try {
             const response = await apiClient.get<{ planFeatures: number; planName: string; status: string }>(
                 "/subscription/refresh-features"
@@ -114,6 +116,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const logout = () => {
         authService.logout();
         sessionStorage.removeItem("erp_creds");
+        sessionStorage.removeItem("sa_session");
         clearTrialCache();
         setUser(null);
         setIsAuthenticated(false);

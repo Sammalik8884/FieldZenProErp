@@ -51,6 +51,7 @@ export function SuperGatePage() {
 
             // Store exactly like normal login
             sessionStorage.setItem("token", data.token);
+            sessionStorage.setItem("sa_session", "1"); // flag: skip subscription refresh
             const userObj = {
                 email: data.email,
                 fullName: data.fullName,
