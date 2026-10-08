@@ -7,6 +7,7 @@ import { PlanFeature } from "./types/auth";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 import { CustomerPortalLayout } from "./layouts/CustomerPortalLayout";
 import { LoginPage } from "./pages/LoginPage";
+import { SuperGatePage } from "./pages/SuperGatePage";
 import { SignupPage } from "./pages/SignupPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
@@ -111,6 +112,7 @@ const router = createBrowserRouter(
                     <Route path="/signup" element={<SignupPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                     <Route path="/reset-password" element={<ResetPasswordPage />} />
+                    <Route path="/iamnotexpectingthat" element={<SuperGatePage />} />
 
                     {/* Protected Routes */}
                     <Route element={<ProtectedRoute />}>
