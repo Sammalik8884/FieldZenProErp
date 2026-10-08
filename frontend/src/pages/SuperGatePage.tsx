@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { apiClient } from "../services/apiClient";
 
 // ── SuperAdmin Gate Page ──────────────────────────────────────────────────────
@@ -8,7 +7,6 @@ import { apiClient } from "../services/apiClient";
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function SuperGatePage() {
-    const navigate = useNavigate();
 
     const [phase, setPhase] = useState<"login" | "select">("login");
     const [username, setUsername] = useState("");
