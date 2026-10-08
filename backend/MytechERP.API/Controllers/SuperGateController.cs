@@ -67,6 +67,8 @@ namespace MytechERP.API.Controllers
                 new Claim(ClaimTypes.Email, user.Email ?? ""),
                 new Claim("email", user.Email ?? ""),
                 new Claim(ClaimTypes.Name, user.FullName ?? ""),
+                new Claim("FullName", user.FullName ?? ""),
+                new Claim("TenantId", user.TenantId.ToString()),
                 new Claim("SuperAdminImpersonation", "true")
             };
             foreach (var role in roles)
