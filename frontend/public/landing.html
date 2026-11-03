@@ -10,24 +10,24 @@
 <meta property="og:type" content="website" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700&display=swap" rel="stylesheet" />
 
 <style>
 /* ================================================================
-   RESET & SYSTEM TOKENS
+   RESET
    ================================================================ */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
+/* ================================================================
+   DESIGN SYSTEM TOKENS — Exact Orderful spec
+   ================================================================ */
 :root {
-  /* Design System Colors — Orderful Industrial Command Deck */
+  /* Colors */
   --color-vermillion-signal: #e42b0c;
-  --gradient-sunset: linear-gradient(94deg, rgb(255,2,1) -33.85%, rgb(255,120,2) -1.54%, rgb(255,2,1) 73.55%);
-  --gradient-sunset-hover: linear-gradient(94deg, rgb(220,0,0) -33.85%, rgb(230,100,0) -1.54%, rgb(220,0,0) 73.55%);
+  --gradient-vermillion-signal: linear-gradient(94deg, rgb(255,2,1) -33.85%, rgb(255,120,2) -1.54%, rgb(255,2,1) 73.55%);
   --color-ink-black: #000000;
   --color-carbon: #1f1f1f;
-  --color-carbon-light: #2a2a2a;
   --color-slate-900: #101828;
-  --color-slate-800: #1d2939;
   --color-slate-700: #364153;
   --color-slate-600: #4a5565;
   --color-steel: #676767;
@@ -37,98 +37,113 @@
   --color-frost: #e5e7eb;
   --color-paper: #ffffff;
   --color-vellum: #f5f5f5;
-  --color-vellum-dark: #efefef;
 
-  /* Typography */
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Typography — telegraf substituted by Inter */
+  --font-telegraf: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  /* Spacing — 8px Base Unit */
-  --sp-1: 8px;
-  --sp-2: 16px;
-  --sp-3: 24px;
-  --sp-4: 32px;
-  --sp-5: 40px;
-  --sp-6: 48px;
-  --sp-8: 64px;
-  --sp-10: 80px;
-  --sp-12: 96px;
+  /* Type scale */
+  --text-micro: 12px;   --leading-micro: 1.5;    --tracking-micro: 0.3px;
+  --text-caption: 14px; --leading-caption: 1.43;
+  --text-body-sm: 16px; --leading-body-sm: 1.5;
+  --text-body: 18px;    --leading-body: 1.5;
+  --text-heading-sm: 30px; --leading-heading-sm: 1.33;
+  --text-heading: 48px; --leading-heading: 1.2;  --tracking-heading: -1.2px;
+  --text-heading-lg: 60px; --leading-heading-lg: 1; --tracking-heading-lg: -1.5px;
+  --text-display: 72px; --leading-display: 1;    --tracking-display: -2.16px;
+
+  /* Weights */
+  --fw-light: 300;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  /* Spacing — 8px base */
+  --sp-8:  8px;
+  --sp-16: 16px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+  --sp-40: 40px;
+  --sp-48: 48px;
+  --sp-64: 64px;
+  --sp-80: 80px;
+  --sp-96: 96px;
 
   /* Layout */
   --max-w: 1200px;
+
+  /* ONE border-radius — spec: 8px universally */
   --radius: 8px;
 
-  /* Shadows */
-  --shadow-sm: rgba(0,0,0,0.08) 0px 1px 3px 0px, rgba(0,0,0,0.05) 0px 1px 2px -1px;
-  --shadow-md: rgba(0,0,0,0.10) 0px 4px 16px 0px, rgba(0,0,0,0.06) 0px 1px 4px 0px;
-  --shadow-lg: rgba(0,0,0,0.12) 0px 8px 32px 0px, rgba(0,0,0,0.08) 0px 2px 8px 0px;
-  --shadow-red: rgba(228,43,12,0.25) 0px 4px 20px 0px;
+  /* ONE shadow stack — spec: never exceed 3px offset */
+  --shadow-subtle: rgba(0,0,0,0.1) 0px 1px 3px 0px, rgba(0,0,0,0.1) 0px 1px 2px -1px;
+
+  /* Surfaces */
+  --surface-vellum:  #f5f5f5;
+  --surface-paper:   #ffffff;
+  --surface-carbon:  #1f1f1f;
 }
 
-html {
-  scroll-behavior: smooth;
-  -webkit-text-size-adjust: 100%;
-  font-size: 16px;
-}
-
+/* ================================================================
+   BASE
+   ================================================================ */
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
-  font-family: var(--font-sans);
-  background-color: var(--color-vellum);
+  font-family: var(--font-telegraf);
+  background: var(--surface-vellum);
   color: var(--color-slate-900);
   line-height: 1.5;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "case" on;
 }
-
 a { text-decoration: none; color: inherit; }
-img { display: block; max-width: 100%; }
-button { font-family: inherit; cursor: pointer; }
 ul { list-style: none; }
+button { font-family: inherit; cursor: pointer; border: none; }
 
 /* ================================================================
-   SCROLL ANIMATIONS
+   SCROLL REVEAL — calm, restrained
    ================================================================ */
 .reveal {
   opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(20px);
+  transition: opacity 0.6s cubic-bezier(0.16,1,0.3,1), transform 0.6s cubic-bezier(0.16,1,0.3,1);
 }
 .reveal.visible { opacity: 1; transform: translateY(0); }
-.reveal-delay-1 { transition-delay: 0.08s; }
-.reveal-delay-2 { transition-delay: 0.16s; }
-.reveal-delay-3 { transition-delay: 0.24s; }
-.reveal-delay-4 { transition-delay: 0.32s; }
-.reveal-delay-5 { transition-delay: 0.40s; }
-.reveal-delay-6 { transition-delay: 0.48s; }
+.reveal-d1 { transition-delay: 0.08s; }
+.reveal-d2 { transition-delay: 0.16s; }
+.reveal-d3 { transition-delay: 0.24s; }
+.reveal-d4 { transition-delay: 0.32s; }
+.reveal-d5 { transition-delay: 0.40s; }
+.reveal-d6 { transition-delay: 0.48s; }
 
 /* ================================================================
-   NAVIGATION
+   NAVIGATION — white bg, 1px frost bottom, 64px height
    ================================================================ */
 .nav {
   position: fixed;
   top: 0; left: 0; right: 0;
   z-index: 1000;
   height: 64px;
-  background: rgba(255,255,255,0.90);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(255,255,255,0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--color-frost);
-  transition: background 0.3s ease, box-shadow 0.3s ease;
+  transition: box-shadow 0.25s ease;
 }
-.nav.scrolled {
-  background: rgba(255,255,255,0.97);
-  box-shadow: var(--shadow-sm);
-}
+.nav.scrolled { box-shadow: var(--shadow-subtle); }
+
 .nav-inner {
   max-width: var(--max-w);
   height: 100%;
   margin: 0 auto;
-  padding: 0 var(--sp-3);
+  padding: 0 var(--sp-24);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-3);
+  gap: var(--sp-24);
 }
+
+/* Wordmark: "FieldZenPro*" weight 600, #000 */
 .nav-brand {
   display: flex;
   align-items: center;
@@ -136,1422 +151,1112 @@ ul { list-style: none; }
   flex-shrink: 0;
 }
 .nav-brand-mark {
-  width: 32px;
-  height: 32px;
+  width: 28px; height: 28px;
   border-radius: var(--radius);
-  background: var(--gradient-sunset);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: -0.5px;
-  flex-shrink: 0;
-  box-shadow: var(--shadow-red);
+  background: var(--gradient-vermillion-signal);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff;
+  letter-spacing: -0.3px; flex-shrink: 0;
 }
 .nav-brand-name {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: var(--fw-semibold);
   color: var(--color-ink-black);
   letter-spacing: -0.5px;
 }
-.nav-brand-name sup {
+.nav-brand-name .asterisk {
   color: var(--color-vermillion-signal);
-  font-size: 11px;
-  font-weight: 800;
-  vertical-align: super;
+  font-weight: 700;
   margin-left: 1px;
 }
+
+/* Center nav links: 14px weight 500 uppercase 0.3px tracking #364153 */
 .nav-links {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
+  display: flex; align-items: center; gap: var(--sp-32);
 }
 .nav-links a {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--text-caption);
+  font-weight: var(--fw-medium);
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   color: var(--color-slate-700);
-  transition: color 0.15s ease;
-  white-space: nowrap;
+  transition: color 0.15s;
 }
 .nav-links a:hover { color: var(--color-ink-black); }
 
+/* Nav pill eyebrow — 1px #d4d4d4 border, transparent bg */
 .nav-pill {
   border: 1px solid var(--color-cloud);
   background: transparent;
   border-radius: var(--radius);
-  padding: 3px 10px;
-  font-size: 11px;
-  font-weight: 600;
+  padding: 4px 12px;
+  font-size: var(--text-micro);
+  font-weight: var(--fw-medium);
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: var(--tracking-micro);
   color: var(--color-slate-600);
 }
 
 .nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
 }
+
+/* Login ghost button */
 .btn-login {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--text-caption);
+  font-weight: var(--fw-medium);
   color: var(--color-slate-700);
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: var(--radius);
   border: 1px solid var(--color-cloud);
   background: transparent;
-  transition: all 0.2s ease;
-  white-space: nowrap;
+  transition: all 0.15s;
 }
 .btn-login:hover {
   border-color: var(--color-slate-900);
   color: var(--color-slate-900);
-  background: var(--color-paper);
 }
-.btn-cta-nav {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+
+/* Nav CTA — Sunset Flux gradient ONLY here (nav-exclusive per spec) */
+.btn-nav {
+  background: var(--gradient-vermillion-signal);
   color: #fff;
-  padding: 10px 18px;
+  font-size: var(--text-caption);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  padding: 10px 20px;
   border-radius: var(--radius);
-  background: var(--gradient-sunset);
   border: none;
-  box-shadow: var(--shadow-red);
-  transition: all 0.2s ease;
+  transition: filter 0.2s, transform 0.2s;
   white-space: nowrap;
 }
-.btn-cta-nav:hover {
-  transform: translateY(-1px);
-  box-shadow: rgba(228,43,12,0.4) 0px 6px 20px 0px;
-  filter: brightness(1.05);
-}
+.btn-nav:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
 /* Hamburger */
 .hamburger {
   display: none;
-  flex-direction: column;
-  gap: 5px;
-  cursor: pointer;
-  padding: 8px;
-  border-radius: var(--radius);
+  flex-direction: column; gap: 5px;
+  padding: 8px; cursor: pointer;
   border: 1px solid var(--color-frost);
   background: var(--color-paper);
-  transition: all 0.2s;
+  border-radius: var(--radius);
 }
 .hamburger span {
-  display: block;
-  width: 20px;
-  height: 2px;
+  display: block; width: 20px; height: 2px;
   background: var(--color-slate-900);
   border-radius: 2px;
-  transition: all 0.25s ease;
+  transition: all 0.25s;
 }
 .hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
 .hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
 .hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
 
-/* Mobile Drawer */
+/* Mobile drawer */
 .mobile-drawer {
   display: none;
-  position: fixed;
-  top: 64px; left: 0; right: 0;
-  z-index: 999;
+  position: fixed; top: 64px; left: 0; right: 0; z-index: 999;
   background: rgba(255,255,255,0.98);
-  backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--color-frost);
-  box-shadow: var(--shadow-md);
-  padding: var(--sp-2) var(--sp-3) var(--sp-3);
-  flex-direction: column;
-  gap: 4px;
+  box-shadow: var(--shadow-subtle);
+  padding: var(--sp-16) var(--sp-24) var(--sp-24);
+  flex-direction: column; gap: 2px;
 }
 .mobile-drawer.open { display: flex; }
 .mobile-drawer a {
   padding: 10px 12px;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--text-caption);
+  font-weight: var(--fw-medium);
   color: var(--color-slate-700);
   border-radius: var(--radius);
   transition: all 0.15s;
 }
 .mobile-drawer a:hover { background: var(--color-vellum); color: var(--color-ink-black); }
-.mobile-drawer-divider { height: 1px; background: var(--color-frost); margin: 6px 0; }
-.mobile-drawer .btn-cta-full {
-  margin-top: 4px;
-  padding: 12px 20px;
+.drawer-sep { height: 1px; background: var(--color-frost); margin: 6px 0; }
+.drawer-cta {
+  display: block; text-align: center;
+  margin-top: 4px; padding: 12px 20px;
   border-radius: var(--radius);
-  background: var(--gradient-sunset);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  text-align: center;
-  display: block;
+  background: var(--gradient-vermillion-signal);
+  color: #fff; font-size: var(--text-caption);
+  font-weight: var(--fw-semibold); text-transform: uppercase; letter-spacing: 0.025em;
 }
 
 /* ================================================================
-   HERO SECTION
+   HERO — split layout INSIDE a single white card on vellum canvas
+   (Spec: "Hero is a split layout inside a single white card on a
+   Vellum #f5f5f5 canvas")
    ================================================================ */
-.hero {
-  padding: 140px var(--sp-3) var(--sp-10);
+.hero-section {
+  padding: var(--sp-80) var(--sp-24) var(--sp-64);
+  /* vellum canvas is the page body bg */
+}
+.hero-card {
+  /* THE white card the spec describes */
+  background: var(--surface-paper);
+  border: 1px solid var(--color-frost);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-subtle);
   max-width: var(--max-w);
   margin: 0 auto;
-}
-.hero-layout {
+  padding: var(--sp-64) var(--sp-64);
   display: grid;
-  grid-template-columns: 46% 54%;
-  gap: 56px;
+  grid-template-columns: 45% 55%;
+  gap: var(--sp-64);
   align-items: center;
-}
-.hero-left {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
 }
 
-/* Eyebrow Badge */
-.eyebrow-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.hero-left { display: flex; flex-direction: column; align-items: flex-start; }
+
+/* Eyebrow badge — 1px #d4d4d4 border, transparent, 8px radius, 12px weight 500 uppercase 0.3px */
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
   border: 1px solid var(--color-cloud);
-  background: var(--color-paper);
+  background: transparent;
   border-radius: var(--radius);
-  padding: 5px 14px;
-  font-size: 11px;
-  font-weight: 600;
+  padding: 4px 12px;
+  font-size: var(--text-micro);
+  font-weight: var(--fw-medium);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--tracking-micro);
   color: var(--color-slate-600);
-  margin-bottom: var(--sp-3);
-  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--sp-24);
 }
 .eyebrow-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+  width: 7px; height: 7px; border-radius: 50%;
   background: var(--color-vermillion-signal);
-  animation: pulse-dot 2s infinite;
+  animation: pulse 2s infinite;
   flex-shrink: 0;
 }
-@keyframes pulse-dot {
-  0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 rgba(228,43,12,0.4); }
-  50% { transform: scale(1.1); opacity: 0.9; box-shadow: 0 0 0 5px rgba(228,43,12,0); }
+@keyframes pulse {
+  0%,100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(228,43,12,0.35); }
+  60%      { transform: scale(1.1); box-shadow: 0 0 0 5px rgba(228,43,12,0); }
 }
 
-/* Hero Headline */
+/* Hero headline: 72px weight 300, #101828, -2.16px tracking, line-height 1.0 */
+/* Spec says NEVER weight 700 in display text */
 .hero-h1 {
-  font-size: clamp(2.6rem, 4.2vw, 4.5rem);
-  font-weight: 300;
-  line-height: 1.07;
-  letter-spacing: -2px;
+  font-size: var(--text-display);
+  font-weight: var(--fw-light);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
   color: var(--color-slate-900);
-  margin-bottom: var(--sp-3);
+  margin-bottom: var(--sp-24);
+  font-feature-settings: "case" on, "dlig" on;
 }
-.hero-h1 strong {
-  font-weight: 700;
-  background: var(--gradient-sunset);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+/* One span can be weight 500 (not 700) for emphasis — per spec "weights 300–500 carry personality" */
+.hero-h1 em {
+  font-style: normal;
+  font-weight: var(--fw-medium);
 }
 
+/* Hero subtext: 18px weight 400, #4a5565, max-width 480px */
 .hero-sub {
-  font-size: 1.1rem;
-  line-height: 1.65;
+  font-size: var(--text-body);
+  font-weight: var(--fw-regular);
+  line-height: var(--leading-body);
   color: var(--color-slate-600);
   max-width: 480px;
-  margin-bottom: var(--sp-4);
-  font-weight: 400;
+  margin-bottom: var(--sp-32);
 }
 
-/* Hero CTA Cluster */
-.hero-cta-cluster {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.hero-ctas {
+  display: flex; align-items: center; gap: var(--sp-16);
   flex-wrap: wrap;
-  margin-bottom: var(--sp-3);
+  margin-bottom: var(--sp-24);
 }
+
+/* Primary CTA — solid #e42b0c (NOT gradient — gradient is nav only per spec) */
+/* Spec: "Background #e42b0c, white text, 8px radius, padding 16px 24px, weight 500 uppercase 0.025em" */
 .btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 26px;
-  border-radius: var(--radius);
-  background: var(--gradient-sunset);
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--color-vermillion-signal);
   color: #fff;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-caption);
+  font-weight: var(--fw-medium);
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.025em;
+  padding: 16px 24px;
+  border-radius: var(--radius);
   border: none;
-  box-shadow: var(--shadow-red);
-  transition: all 0.22s ease;
-  white-space: nowrap;
+  box-shadow: var(--shadow-subtle);
+  transition: background 0.2s, transform 0.2s;
 }
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: rgba(228,43,12,0.45) 0px 8px 28px 0px;
-  filter: brightness(1.05);
-}
-.btn-primary .btn-arrow {
-  transition: transform 0.2s ease;
-}
+.btn-primary:hover { background: #cf2609; transform: translateY(-1px); }
+.btn-arrow { transition: transform 0.2s; }
 .btn-primary:hover .btn-arrow { transform: translateX(3px); }
 
+/* Secondary — Carbon dark button per spec: "#1f1f1f, white text, 8px radius, 16px 24px" */
 .btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 13px 22px;
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--color-carbon);
+  color: #fff;
+  font-size: var(--text-caption);
+  font-weight: var(--fw-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  padding: 16px 24px;
   border-radius: var(--radius);
-  background: var(--color-paper);
+  border: none;
+  transition: background 0.2s, transform 0.2s;
+}
+.btn-secondary:hover { background: #111; transform: translateY(-1px); }
+
+/* Ghost / outline variant */
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: transparent;
   color: var(--color-slate-900);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--text-caption);
+  font-weight: var(--fw-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  padding: 15px 23px;
+  border-radius: var(--radius);
   border: 1px solid var(--color-cloud);
-  transition: all 0.2s ease;
-  white-space: nowrap;
+  transition: border-color 0.2s;
 }
-.btn-secondary:hover {
-  border-color: var(--color-slate-900);
-  background: var(--color-vellum);
-}
+.btn-ghost:hover { border-color: var(--color-slate-900); }
 
 .hero-trust-note {
-  font-size: 12.5px;
+  font-size: var(--text-micro);
   color: var(--color-iron);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  letter-spacing: var(--tracking-micro);
 }
-.hero-trust-note strong { color: var(--color-slate-700); font-weight: 600; }
-.trust-sep {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--color-cloud);
-  flex-shrink: 0;
-}
+.trust-sep { color: var(--color-cloud); }
 
 /* ================================================================
-   HERO RIGHT — COMMAND DECK MOCKUP
+   HERO RIGHT — Product visual tile (spec: white bg, 1px #e5e7eb,
+   #1f1f1f inner panels, vermillion connectors)
    ================================================================ */
 .hero-right { position: relative; }
 
-.deck-frame {
-  background: var(--color-paper);
+/* The product visual tile */
+.visual-tile {
+  background: var(--surface-paper);
   border: 1px solid var(--color-frost);
-  border-radius: 12px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-subtle);
   overflow: hidden;
-  box-shadow: var(--shadow-lg);
-  position: relative;
 }
 
-/* Top Chrome Bar */
-.deck-chrome {
-  height: 44px;
+/* Chrome: macOS-style title bar */
+.tile-chrome {
+  height: 40px;
   background: var(--color-vellum);
   border-bottom: 1px solid var(--color-frost);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: flex; align-items: center; justify-content: space-between;
   padding: 0 14px;
-  flex-shrink: 0;
 }
-.chrome-dots {
-  display: flex;
-  gap: 6px;
-}
-.chrome-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-.dot-red { background: #ff5f57; }
-.dot-yellow { background: #febc2e; }
-.dot-green { background: #28c840; }
-
-.chrome-label {
-  font-size: 11px;
-  font-weight: 600;
+.chrome-circles { display: flex; gap: 6px; }
+.cc { width: 10px; height: 10px; border-radius: 50%; }
+.cc-r { background: #ff5f57; }
+.cc-y { background: #febc2e; }
+.cc-g { background: #28c840; }
+.tile-label {
+  font-size: var(--text-micro);
+  font-weight: var(--fw-medium);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--color-slate-600);
 }
-.chrome-status {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 700;
+/* Vermillion live status */
+.tile-live {
+  display: flex; align-items: center; gap: 5px;
+  font-size: var(--text-micro);
+  font-weight: var(--fw-semibold);
   color: var(--color-vermillion-signal);
 }
-.chrome-status::before {
+.tile-live::before {
   content: '';
-  width: 6px; height: 6px;
-  border-radius: 50%;
+  width: 6px; height: 6px; border-radius: 50%;
   background: var(--color-vermillion-signal);
-  animation: blink 1.5s infinite;
+  animation: blink 1.4s infinite;
 }
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
 
-/* Deck Body */
-.deck-body {
+/* Tile body: dark sidebar + content area */
+.tile-body {
   display: grid;
-  grid-template-columns: 148px 1fr;
-  min-height: 340px;
+  grid-template-columns: 136px 1fr;
+  min-height: 320px;
 }
 
-/* Deck Sidebar */
-.deck-sidebar {
-  background: var(--color-vellum);
-  border-right: 1px solid var(--color-frost);
+/* Dark sidebar panel (#1f1f1f) — spec: "dark cards (#1f1f1f) for the ERP selector panels" */
+.tile-sidebar {
+  background: var(--color-carbon);
+  border-right: 1px solid rgba(255,255,255,0.08);
   padding: 10px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: flex; flex-direction: column; gap: 2px;
 }
-.deck-sidebar-label {
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: var(--color-mist);
+.sidebar-section-label {
+  font-size: 9px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.8px;
+  color: rgba(255,255,255,0.3);
   padding: 8px 8px 4px;
 }
-.deck-nav-item {
-  padding: 7px 10px;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--color-slate-600);
-  border-radius: 6px;
-  cursor: pointer;
+.sidebar-item {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 9px;
+  font-size: 11.5px; font-weight: 400;
+  color: rgba(255,255,255,0.5);
+  border-radius: var(--radius);
+  cursor: default;
   transition: all 0.15s;
-  display: flex;
-  align-items: center;
-  gap: 7px;
 }
-.deck-nav-item:hover { background: var(--color-paper); color: var(--color-slate-900); }
-.deck-nav-item.active {
-  background: var(--color-paper);
-  color: var(--color-slate-900);
-  font-weight: 600;
-  border-left: 2.5px solid var(--color-vermillion-signal);
-  padding-left: 7.5px;
+.sidebar-item.active {
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.9);
+  font-weight: 500;
+  /* Vermillion connector node per spec */
+  border-left: 2px solid var(--color-vermillion-signal);
+  padding-left: 7px;
 }
-.deck-nav-icon { width: 14px; height: 14px; opacity: 0.6; }
+.sidebar-item:hover:not(.active) {
+  background: rgba(255,255,255,0.05);
+  color: rgba(255,255,255,0.7);
+}
+.si-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(255,255,255,0.2); flex-shrink: 0;
+}
+.si-dot.vermillion { background: var(--color-vermillion-signal); }
 
-/* Deck Main Area */
-.deck-main {
-  background: var(--color-paper);
+/* Tile main content — white surface */
+.tile-main {
+  background: var(--surface-paper);
   padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: flex; flex-direction: column; gap: 10px;
 }
 
 /* KPI Row */
 .kpi-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 8px;
 }
-.kpi-card {
+.kpi {
   background: var(--color-vellum);
   border: 1px solid var(--color-frost);
   border-radius: var(--radius);
-  padding: 10px 12px;
-  transition: all 0.2s;
+  padding: 10px 11px;
 }
-.kpi-card:hover { border-color: rgba(228,43,12,0.3); }
 .kpi-label {
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: 9px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.5px;
   color: var(--color-slate-600);
-  margin-bottom: 3px;
 }
-.kpi-value {
-  font-size: 1.3rem;
-  font-weight: 700;
+.kpi-val {
+  font-size: 1.25rem; font-weight: var(--fw-semibold);
   color: var(--color-slate-900);
-  letter-spacing: -0.5px;
-  line-height: 1;
-}
-.kpi-delta {
-  font-size: 9px;
-  font-weight: 600;
-  color: #16a34a;
+  letter-spacing: -0.5px; line-height: 1;
   margin-top: 3px;
 }
-.kpi-delta.red { color: var(--color-vermillion-signal); }
+.kpi-delta {
+  font-size: 9px; font-weight: 600;
+  color: #16a34a; margin-top: 3px;
+}
 
-/* Carbon Console */
-.carbon-console {
+/* Carbon dispatch panel — the "dark card with vermillion connector nodes" */
+.dispatch-panel {
   background: var(--color-carbon);
   border-radius: var(--radius);
-  padding: 12px;
-  flex: 1;
+  padding: 12px; flex: 1;
 }
-.console-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.dp-header {
+  display: flex; align-items: center; justify-content: space-between;
   margin-bottom: 10px;
 }
-.console-title-text {
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: var(--color-mist);
+.dp-title {
+  font-size: 9px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.8px;
+  color: rgba(255,255,255,0.4);
 }
-.console-badge {
-  font-size: 9px;
-  font-weight: 700;
+/* Vermillion badge — this IS an action surface so vermillion OK per spec */
+.dp-badge {
+  font-size: 9px; font-weight: 700;
+  background: rgba(228,43,12,0.18);
   color: var(--color-vermillion-signal);
-  background: rgba(228,43,12,0.15);
-  padding: 2px 7px;
-  border-radius: 4px;
+  padding: 2px 8px; border-radius: var(--radius);
 }
-.console-items {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.console-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.dp-rows { display: flex; flex-direction: column; gap: 5px; }
+.dp-row {
+  display: flex; align-items: center; justify-content: space-between;
   padding: 7px 9px;
   background: rgba(255,255,255,0.05);
-  border-radius: 5px;
   border: 1px solid rgba(255,255,255,0.06);
-  transition: background 0.2s;
+  border-radius: var(--radius);
+  transition: background 0.15s;
 }
-.console-item:hover { background: rgba(255,255,255,0.08); }
-.console-item-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.console-item-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+.dp-row:hover { background: rgba(255,255,255,0.08); }
+.dp-left { display: flex; align-items: center; gap: 8px; }
+/* Vermillion connector nodes */
+.node {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--color-vermillion-signal);
   flex-shrink: 0;
+  box-shadow: 0 0 0 2px rgba(228,43,12,0.2);
 }
-.dot-orange { background: #ff7802; }
-.dot-blue { background: #60a5fa; }
-.dot-green-sm { background: #34d399; }
-.console-item-id {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--color-mist);
+.node.node-blue { background: #60a5fa; box-shadow: 0 0 0 2px rgba(96,165,250,0.2); }
+.node.node-green { background: #34d399; box-shadow: 0 0 0 2px rgba(52,211,153,0.2); }
+.dp-id {
+  font-size: 10px; font-weight: 600;
+  color: rgba(255,255,255,0.4);
   font-variant-numeric: tabular-nums;
 }
-.console-item-desc {
-  font-size: 11px;
-  font-weight: 400;
-  color: rgba(255,255,255,0.75);
+.dp-desc {
+  font-size: 11px; font-weight: 400;
+  color: rgba(255,255,255,0.72);
 }
-.console-tag {
-  font-size: 9px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+.dp-tag {
+  font-size: 9px; font-weight: 700;
+  padding: 2px 7px; border-radius: var(--radius);
+  text-transform: uppercase; letter-spacing: 0.3px;
   white-space: nowrap;
 }
-.tag-enroute { background: rgba(255,120,2,0.25); color: #ff9933; }
-.tag-inprogress { background: rgba(96,165,250,0.25); color: #93c5fd; }
-.tag-assigned { background: rgba(52,211,153,0.2); color: #6ee7b7; }
-.tag-scheduled { background: rgba(228,43,12,0.2); color: #fca5a5; }
+.tag-or { background: rgba(255,120,2,0.22); color: #fb923c; }
+.tag-bl { background: rgba(96,165,250,0.2); color: #93c5fd; }
+.tag-gr { background: rgba(52,211,153,0.18); color: #6ee7b7; }
+.tag-rd { background: rgba(228,43,12,0.18); color: #fca5a5; }
 
-/* Bottom metric bar in deck */
-.deck-metric-bar {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+/* Metric pills row */
+.metric-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
 }
 .metric-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: flex; align-items: center; gap: 8px;
   background: var(--color-vellum);
   border: 1px solid var(--color-frost);
-  border-radius: var(--radius);
-  padding: 8px 12px;
+  border-radius: var(--radius); padding: 8px 11px;
 }
-.metric-pill-icon {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: var(--gradient-sunset);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  flex-shrink: 0;
+.mp-icon {
+  width: 24px; height: 24px; border-radius: var(--radius);
+  background: var(--color-vermillion-signal);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; flex-shrink: 0;
 }
-.metric-pill-val {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-slate-900);
-  line-height: 1;
+.mp-val {
+  font-size: 11.5px; font-weight: var(--fw-semibold);
+  color: var(--color-slate-900); line-height: 1;
 }
-.metric-pill-lbl {
-  font-size: 9px;
-  font-weight: 500;
+.mp-label {
+  font-size: 9px; font-weight: 500;
   color: var(--color-iron);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+  text-transform: uppercase; letter-spacing: 0.3px;
 }
 
-/* Floating accent card */
-.deck-float-card {
+/* Floating invoice card (positioned relative to hero-right) */
+.float-card {
   position: absolute;
-  bottom: -16px;
-  right: -16px;
-  background: var(--color-paper);
+  bottom: -14px; right: -14px;
+  background: var(--surface-paper);
   border: 1px solid var(--color-frost);
   border-radius: var(--radius);
   padding: 10px 14px;
-  box-shadow: var(--shadow-md);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  z-index: 10;
+  box-shadow: var(--shadow-subtle);
+  display: flex; align-items: center; gap: 10px;
+  z-index: 5;
 }
-.float-card-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+.float-icon {
+  width: 30px; height: 30px; border-radius: var(--radius);
   background: rgba(22,163,74,0.1);
   border: 1px solid rgba(22,163,74,0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
 }
-.float-card-val {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-slate-900);
-  letter-spacing: -0.3px;
-}
-.float-card-lbl {
-  font-size: 10px;
-  color: var(--color-iron);
-  font-weight: 500;
-}
+.float-val { font-size: 13px; font-weight: var(--fw-semibold); color: var(--color-slate-900); }
+.float-sub { font-size: 10px; color: var(--color-iron); font-weight: var(--fw-medium); }
 
 /* ================================================================
-   TRUST MARQUEE STRIP
+   TRUST STRIP — full-bleed white band (spec: "full-width white band,
+   64px vertical padding, grayscale logos, no card containers")
    ================================================================ */
 .trust-strip {
-  background: var(--color-paper);
+  background: var(--surface-paper);
   border-top: 1px solid var(--color-frost);
   border-bottom: 1px solid var(--color-frost);
-  padding: var(--sp-6) 0;
+  padding: var(--sp-64) 0;
   overflow: hidden;
 }
-.trust-strip-label {
+.trust-eyebrow {
   text-align: center;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-micro);
+  font-weight: var(--fw-medium);
   text-transform: uppercase;
   letter-spacing: 1.2px;
   color: var(--color-mist);
-  margin-bottom: var(--sp-3);
+  margin-bottom: var(--sp-32);
 }
-.trust-marquee-track {
-  display: flex;
-  gap: 56px;
+/* Infinite marquee — no card containers per spec */
+.marquee-track {
+  display: flex; gap: var(--sp-48);
   width: max-content;
-  animation: marquee 28s linear infinite;
+  animation: marquee 30s linear infinite;
 }
-.trust-marquee-track:hover { animation-play-state: paused; }
+.marquee-track:hover { animation-play-state: paused; }
 @keyframes marquee {
   from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  to   { transform: translateX(-50%); }
 }
-.trust-company {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 700;
+/* Logos: #364153 at uniform 32–40px height per spec */
+.trust-logo {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 15px; font-weight: var(--fw-semibold);
   color: var(--color-slate-700);
-  letter-spacing: -0.5px;
+  letter-spacing: -0.4px;
   opacity: 0.55;
   transition: opacity 0.2s;
-  white-space: nowrap;
-  user-select: none;
+  user-select: none; white-space: nowrap;
 }
-.trust-company:hover { opacity: 0.9; }
-.trust-company-dot {
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--color-cloud);
-  flex-shrink: 0;
-}
+.trust-logo:hover { opacity: 0.85; }
+.trust-logo-sep { width: 4px; height: 4px; border-radius: 50%; background: var(--color-cloud); flex-shrink: 0; }
 
 /* ================================================================
    SECTION WRAPPER
    ================================================================ */
+/* Sections alternate Paper and Vellum per spec */
+.section-vellum { background: var(--surface-vellum); }
+.section-paper  { background: var(--surface-paper); border-top: 1px solid var(--color-frost); border-bottom: 1px solid var(--color-frost); }
+
 .section-wrap {
   max-width: var(--max-w);
   margin: 0 auto;
-  padding: var(--sp-10) var(--sp-3);
+  padding: var(--sp-80) var(--sp-24);
 }
-.section-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
+
+/* Section display header — spec: "48–60px weight 300, #101828, tight tracking, centered" */
+.section-eyebrow-label {
+  font-size: var(--text-micro);
+  font-weight: var(--fw-medium);
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: var(--tracking-micro);
   color: var(--color-slate-600);
   margin-bottom: 10px;
 }
 .section-h2 {
-  font-size: clamp(2rem, 3.2vw, 3.2rem);
-  font-weight: 300;
-  letter-spacing: -1.4px;
+  font-size: var(--text-heading-lg); /* 60px */
+  font-weight: var(--fw-light);
+  line-height: var(--leading-heading-lg);
+  letter-spacing: var(--tracking-heading-lg);
   color: var(--color-slate-900);
-  line-height: 1.12;
-  margin-bottom: var(--sp-2);
 }
-.section-h2 strong { font-weight: 700; }
-.section-desc {
-  font-size: 1.05rem;
+/* Sub-headings at 48px */
+.section-h2-sm {
+  font-size: var(--text-heading);
+  font-weight: var(--fw-light);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+  color: var(--color-slate-900);
+}
+/* Lede paragraph — 18px weight 400, #4a5565, max-width 640px centered */
+.section-lede {
+  font-size: var(--text-body);
+  font-weight: var(--fw-regular);
+  line-height: var(--leading-body);
   color: var(--color-slate-600);
-  line-height: 1.65;
-  max-width: 580px;
+  max-width: 640px;
+  margin-top: var(--sp-16);
 }
+.text-center { text-align: center; }
+.text-center .section-lede { margin-left: auto; margin-right: auto; }
 
 /* ================================================================
-   MODULES GRID — 3 Columns
+   FEATURE CARDS — 3-column grid
+   Spec: "#ffffff, 8px radius, 1px #e5e7eb, 32px padding, icon #4a5565,
+          heading 24px weight 400 #101828, body 16px weight 400 #4a5565,
+          'Learn more →' in #4a5565"
    ================================================================ */
-.modules-bg { background: var(--color-vellum); }
+.section-header-block { margin-bottom: var(--sp-48); }
 .modules-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  margin-top: var(--sp-5);
+  gap: var(--sp-32);
 }
-.module-card {
-  background: var(--color-paper);
+.feature-card {
+  background: var(--surface-paper);
   border: 1px solid var(--color-frost);
   border-radius: var(--radius);
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  box-shadow: var(--shadow-sm);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  position: relative;
-  overflow: hidden;
+  padding: var(--sp-32);
+  display: flex; flex-direction: column;
+  box-shadow: var(--shadow-subtle);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
 }
-.module-card::after {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 2px;
-  background: var(--gradient-sunset);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.3s ease;
+.feature-card:hover {
+  /* Spec: use 1-2px vermillion border on action variants */
+  border-color: rgba(228,43,12,0.3);
+  box-shadow: var(--shadow-subtle), 0 0 0 1px rgba(228,43,12,0.08);
+  transform: translateY(-2px);
 }
-.module-card:hover {
-  border-color: rgba(228,43,12,0.2);
-  box-shadow: var(--shadow-md), rgba(228,43,12,0.08) 0px 4px 24px 0px;
-  transform: translateY(-3px);
-}
-.module-card:hover::after { transform: scaleX(1); }
-.module-icon-wrap {
-  width: 42px;
-  height: 42px;
-  border-radius: var(--radius);
-  background: var(--color-vellum);
-  border: 1px solid var(--color-frost);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  margin-bottom: 20px;
-  transition: all 0.2s;
-}
-.module-card:hover .module-icon-wrap {
-  background: rgba(228,43,12,0.06);
-  border-color: rgba(228,43,12,0.2);
-}
-.module-title {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--color-slate-900);
-  letter-spacing: -0.4px;
-  margin-bottom: 8px;
-  line-height: 1.3;
-}
-.module-body {
-  font-size: 13.5px;
+/* Icon: 24px in #4a5565 per spec */
+.feature-icon {
+  font-size: 24px;
   color: var(--color-slate-600);
-  line-height: 1.65;
+  margin-bottom: var(--sp-24);
+}
+/* Heading: 24px weight 400 #101828 */
+.feature-title {
+  font-size: 24px;
+  font-weight: var(--fw-regular);
+  line-height: 1.33;
+  color: var(--color-slate-900);
+  margin-bottom: 10px;
+  letter-spacing: -0.025em;
+}
+/* Body: 16px weight 400 #4a5565 1.5 line-height */
+.feature-body {
+  font-size: var(--text-body-sm);
+  font-weight: var(--fw-regular);
+  line-height: var(--leading-body-sm);
+  color: var(--color-slate-600);
   flex: 1;
-  margin-bottom: 20px;
+  margin-bottom: var(--sp-24);
 }
-.module-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.tag {
-  font-size: 11px;
-  font-weight: 500;
-  padding: 3px 9px;
+/* Tags */
+.feature-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--sp-16); }
+.ftag {
+  font-size: var(--text-micro);
+  font-weight: var(--fw-medium);
+  padding: 3px 10px;
   border-radius: var(--radius);
   background: var(--color-vellum);
   border: 1px solid var(--color-frost);
   color: var(--color-slate-700);
   transition: all 0.15s;
 }
-.module-card:hover .tag {
-  background: rgba(228,43,12,0.05);
-  border-color: rgba(228,43,12,0.15);
-  color: var(--color-vermillion-signal);
-}
-.module-link {
-  margin-top: 16px;
-  font-size: 13px;
-  font-weight: 600;
+.feature-card:hover .ftag {
+  border-color: rgba(228,43,12,0.2);
   color: var(--color-slate-600);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transition: all 0.2s;
 }
-.module-card:hover .module-link {
+/* Learn more → in #4a5565 per spec */
+.learn-more {
+  font-size: var(--text-caption);
+  font-weight: var(--fw-medium);
+  color: var(--color-slate-600);
+  display: inline-flex; align-items: center; gap: 4px;
+  transition: color 0.15s, gap 0.15s;
+}
+.feature-card:hover .learn-more {
   color: var(--color-vermillion-signal);
   gap: 7px;
 }
 
 /* ================================================================
-   HOW IT WORKS — 3 Step Flow
+   HOW IT WORKS — 3 Steps
    ================================================================ */
-.how-bg { background: var(--color-paper); border-top: 1px solid var(--color-frost); border-bottom: 1px solid var(--color-frost); }
-.steps-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-4);
-  margin-top: var(--sp-5);
+.steps-row {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: var(--sp-40);
+  margin-top: var(--sp-48);
   position: relative;
 }
-.steps-grid::before {
+.steps-row::before {
   content: '';
-  position: absolute;
-  top: 20px;
-  left: calc(16.66% + 20px);
-  right: calc(16.66% + 20px);
+  position: absolute; top: 20px;
+  left: calc(16.66% + 20px); right: calc(16.66% + 20px);
   height: 1px;
-  background: linear-gradient(90deg, var(--color-frost), var(--color-cloud), var(--color-frost));
+  background: var(--color-frost);
   pointer-events: none;
 }
-.step-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-}
+.step { display: flex; flex-direction: column; gap: var(--sp-16); }
 .step-num {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1.5px solid var(--color-frost);
-  background: var(--color-paper);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 700;
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1.5px solid var(--color-cloud);
+  background: var(--surface-paper);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--text-caption); font-weight: var(--fw-semibold);
   color: var(--color-slate-700);
-  flex-shrink: 0;
-  position: relative;
-  z-index: 1;
+  flex-shrink: 0; position: relative; z-index: 1;
   transition: all 0.25s;
 }
-.step-card:hover .step-num {
-  background: var(--gradient-sunset);
-  color: #fff;
-  border-color: transparent;
-  box-shadow: var(--shadow-red);
+.step:hover .step-num {
+  background: var(--color-vermillion-signal);
+  color: #fff; border-color: var(--color-vermillion-signal);
 }
 .step-title {
-  font-size: 17px;
-  font-weight: 600;
+  font-size: var(--text-heading-sm);
+  font-weight: var(--fw-light);
+  line-height: var(--leading-heading-sm);
   color: var(--color-slate-900);
-  letter-spacing: -0.3px;
-  line-height: 1.3;
 }
 .step-desc {
-  font-size: 13.5px;
+  font-size: var(--text-body-sm);
+  font-weight: var(--fw-regular);
+  line-height: var(--leading-body-sm);
   color: var(--color-slate-600);
-  line-height: 1.65;
 }
 
 /* ================================================================
-   TESTIMONIAL & STATS
+   TESTIMONIAL — spec: "white background, 40px padding, 8px radius,
+   pull-quote 30px weight 300 #101828 1.33 line-height, vermillion
+   quotation mark, 64px square headshot, 3-up stat row"
    ================================================================ */
-.testi-bg { background: var(--color-vellum); }
-.testi-layout {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 56px;
+.testi-wrap {
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-64);
   align-items: start;
 }
-.testi-left {}
+.testi-card {
+  background: var(--surface-paper);
+  border-radius: var(--radius);
+  padding: var(--sp-40);
+  border: 1px solid var(--color-frost);
+  box-shadow: var(--shadow-subtle);
+}
 .quote-mark {
-  font-size: 56px;
-  line-height: 1;
-  font-weight: 700;
+  /* vermillion opening quotation mark per spec */
+  font-size: 60px; line-height: 1;
   color: var(--color-vermillion-signal);
   font-family: Georgia, serif;
   margin-bottom: -8px;
 }
-.quote-text {
-  font-size: clamp(1.3rem, 2vw, 1.75rem);
-  font-weight: 300;
-  line-height: 1.4;
-  letter-spacing: -0.5px;
+/* Pull-quote: 30px weight 300 #101828 1.33 line-height */
+.quote-body {
+  font-size: var(--text-heading-sm);
+  font-weight: var(--fw-light);
+  line-height: var(--leading-heading-sm);
   color: var(--color-slate-900);
-  margin-bottom: var(--sp-3);
+  margin-bottom: var(--sp-24);
 }
-.testi-author {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.quote-author-row {
+  display: flex; align-items: center; gap: 12px;
 }
-.author-avatar {
-  width: 44px;
-  height: 44px;
+/* Customer headshot: 64px square, 8px radius per spec */
+.author-photo {
+  width: 64px; height: 64px;
   border-radius: var(--radius);
-  background: var(--gradient-sunset);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  font-weight: 700;
-  color: #fff;
+  background: var(--gradient-vermillion-signal);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: var(--fw-semibold); color: #fff;
   flex-shrink: 0;
 }
 .author-name {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--text-caption); font-weight: var(--fw-semibold);
   color: var(--color-slate-900);
 }
 .author-role {
-  font-size: 12.5px;
-  color: var(--color-slate-600);
+  font-size: var(--text-micro); color: var(--color-slate-600);
+  margin-top: 2px;
 }
 
-/* Stats Column */
-.testi-stats {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-5);
-  min-width: 200px;
-}
+/* Stats column: spec "60px weight 300 #101828 -1.5px tracking,
+   14px weight 400 #4a5565" — no card chrome, floats on section bg */
+.stats-col { display: flex; flex-direction: column; gap: var(--sp-40); }
 .stat-block {}
+/* Oversized number: 60px weight 300, -1.5px tracking */
 .stat-num {
-  font-size: 3.5rem;
-  font-weight: 300;
-  letter-spacing: -2px;
+  font-size: var(--text-heading-lg);
+  font-weight: var(--fw-light);
+  line-height: var(--leading-heading-lg);
+  letter-spacing: var(--tracking-heading-lg);
   color: var(--color-slate-900);
-  line-height: 1;
 }
+/* Label: 14px weight 400 #4a5565 1.43 line-height */
 .stat-label {
-  font-size: 13px;
+  font-size: var(--text-caption);
+  font-weight: var(--fw-regular);
+  line-height: var(--leading-caption);
   color: var(--color-slate-600);
   margin-top: 6px;
-  line-height: 1.4;
 }
 
 /* ================================================================
    PRICING SECTION
    ================================================================ */
 .pricing-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--sp-3);
-  max-width: 820px;
-  margin: var(--sp-5) auto 0;
+  display: grid; grid-template-columns: repeat(2,1fr); gap: var(--sp-24);
+  max-width: 820px; margin: var(--sp-48) auto 0;
 }
 .price-card {
-  background: var(--color-paper);
+  background: var(--surface-paper);
   border: 1px solid var(--color-frost);
   border-radius: var(--radius);
-  padding: 36px 32px;
-  display: flex;
-  flex-direction: column;
-  box-shadow: var(--shadow-sm);
+  padding: var(--sp-40) var(--sp-32);
+  display: flex; flex-direction: column;
+  box-shadow: var(--shadow-subtle);
   position: relative;
-  transition: all 0.25s ease;
+  transition: border-color 0.2s, transform 0.2s;
 }
-.price-card:hover {
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
-}
+.price-card:hover { transform: translateY(-2px); }
+/* Featured card: vermillion border per spec */
 .price-card.featured {
   border-color: var(--color-vermillion-signal);
-  box-shadow: 0 0 0 1px var(--color-vermillion-signal), var(--shadow-md);
-}
-.price-card.featured:hover {
-  box-shadow: 0 0 0 1px var(--color-vermillion-signal), var(--shadow-lg);
 }
 .price-badge {
-  position: absolute;
-  top: -1px; right: 24px;
-  background: var(--gradient-sunset);
+  position: absolute; top: -1px; right: var(--sp-24);
+  background: var(--color-vermillion-signal);
   color: #fff;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.5px; text-transform: uppercase;
   padding: 4px 12px;
   border-radius: 0 0 var(--radius) var(--radius);
 }
 .plan-label {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--color-slate-600);
-  margin-bottom: 10px;
+  font-size: var(--text-micro); font-weight: var(--fw-semibold);
+  text-transform: uppercase; letter-spacing: 1px;
+  color: var(--color-slate-600); margin-bottom: 10px;
 }
 .plan-price {
-  font-size: 3rem;
-  font-weight: 700;
+  font-size: 48px; font-weight: var(--fw-light);
   color: var(--color-slate-900);
-  letter-spacing: -2px;
+  letter-spacing: var(--tracking-heading);
   line-height: 1;
 }
-.plan-price sup {
-  font-size: 1.1rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  vertical-align: super;
-  margin-right: 2px;
-}
+.plan-price sup { font-size: 1.1rem; font-weight: var(--fw-regular); vertical-align: super; }
 .plan-cycle {
-  font-size: 12.5px;
-  color: var(--color-iron);
-  margin-top: 6px;
-  margin-bottom: 24px;
+  font-size: var(--text-micro); color: var(--color-iron);
+  margin-top: 6px; margin-bottom: var(--sp-24);
 }
-.plan-divider {
-  height: 1px;
-  background: var(--color-frost);
-  margin-bottom: 20px;
+.plan-sep { height: 1px; background: var(--color-frost); margin-bottom: var(--sp-24); }
+.plan-features { display: flex; flex-direction: column; gap: 12px; flex: 1; margin-bottom: var(--sp-32); }
+.plan-feat {
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: var(--text-caption); color: var(--color-slate-600);
+  line-height: var(--leading-caption);
 }
-.plan-features {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: 1;
-  margin-bottom: 28px;
+.feat-check {
+  width: 16px; height: 16px; border-radius: var(--radius);
+  background: rgba(22,163,74,0.1); border: 1px solid rgba(22,163,74,0.25);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px; font-size: 9px; font-weight: 800; color: #16a34a;
 }
-.plan-feature {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 13.5px;
-  color: var(--color-slate-600);
-  line-height: 1.4;
-}
-.feature-check {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  background: rgba(22,163,74,0.1);
-  border: 1px solid rgba(22,163,74,0.25);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-.feature-check::after {
-  content: '✓';
-  font-size: 9px;
-  font-weight: 800;
-  color: #16a34a;
-}
-.price-card .btn-primary { width: 100%; justify-content: center; }
-.price-card .btn-secondary { width: 100%; justify-content: center; }
 
 /* ================================================================
-   FINAL CTA PANEL — Carbon Surface
+   FINAL CTA — Carbon surface (#1f1f1f), no decorative gradients/glows
+   Spec: "inverted dark panel" — section-level emphasis
    ================================================================ */
-.final-cta-wrap {
+.final-cta-outer {
   max-width: var(--max-w);
-  margin: 0 auto var(--sp-10);
-  padding: 0 var(--sp-3);
+  margin: 0 auto var(--sp-80);
+  padding: 0 var(--sp-24);
 }
 .final-cta {
-  background: var(--color-carbon);
-  border-radius: 12px;
-  padding: 72px 48px;
+  background: var(--surface-carbon);
+  border-radius: var(--radius);
+  padding: var(--sp-80) var(--sp-48);
   text-align: center;
-  position: relative;
-  overflow: hidden;
-}
-.final-cta::before {
-  content: '';
-  position: absolute;
-  top: -60px; right: -60px;
-  width: 300px; height: 300px;
-  border-radius: 50%;
-  background: rgba(228,43,12,0.08);
-  pointer-events: none;
-}
-.final-cta::after {
-  content: '';
-  position: absolute;
-  bottom: -80px; left: -80px;
-  width: 400px; height: 400px;
-  border-radius: 50%;
-  background: rgba(255,120,2,0.05);
-  pointer-events: none;
 }
 .final-cta-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: rgba(255,255,255,0.4);
+  font-size: var(--text-micro); font-weight: var(--fw-medium);
+  text-transform: uppercase; letter-spacing: 1.2px;
+  color: rgba(255,255,255,0.35);
   margin-bottom: 12px;
 }
+/* Headline: weight 300 (never 700 in display per spec) */
 .final-cta-h2 {
-  font-size: clamp(2rem, 3.5vw, 3.2rem);
-  font-weight: 300;
-  letter-spacing: -1.5px;
+  font-size: var(--text-heading-lg);
+  font-weight: var(--fw-light);
+  line-height: var(--leading-heading-lg);
+  letter-spacing: var(--tracking-heading-lg);
   color: #fff;
-  line-height: 1.1;
-  margin-bottom: 16px;
-  position: relative;
-  z-index: 1;
+  margin-bottom: var(--sp-16);
 }
-.final-cta-h2 strong { font-weight: 700; }
+.final-cta-h2 em {
+  font-style: normal;
+  font-weight: var(--fw-medium); /* 500, not 700 */
+}
 .final-cta-sub {
-  font-size: 1.05rem;
-  color: rgba(255,255,255,0.55);
-  max-width: 520px;
-  margin: 0 auto 36px;
-  line-height: 1.65;
-  position: relative;
-  z-index: 1;
+  font-size: var(--text-body); font-weight: var(--fw-regular);
+  line-height: var(--leading-body);
+  color: rgba(255,255,255,0.5);
+  max-width: 520px; margin: 0 auto var(--sp-40);
 }
 .final-cta-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  position: relative;
-  z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  gap: var(--sp-16); flex-wrap: wrap;
 }
-.btn-cta-white {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 15px 30px;
-  border-radius: var(--radius);
-  background: var(--gradient-sunset);
+/* CTA button on carbon: solid vermillion */
+.btn-primary-lg {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--color-vermillion-signal);
   color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  border: none;
-  box-shadow: rgba(228,43,12,0.5) 0px 8px 32px 0px;
-  transition: all 0.22s ease;
+  font-size: var(--text-body-sm); font-weight: var(--fw-medium);
+  text-transform: uppercase; letter-spacing: 0.025em;
+  padding: 18px 32px;
+  border-radius: var(--radius); border: none;
+  transition: background 0.2s, transform 0.2s;
 }
-.btn-cta-white:hover {
-  transform: translateY(-2px);
-  box-shadow: rgba(228,43,12,0.7) 0px 12px 40px 0px;
-  filter: brightness(1.08);
-}
-.btn-cta-ghost {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 26px;
-  border-radius: var(--radius);
+.btn-primary-lg:hover { background: #cf2609; transform: translateY(-1px); }
+/* Ghost on dark */
+.btn-ghost-dark {
+  display: inline-flex; align-items: center; gap: 8px;
   background: rgba(255,255,255,0.08);
-  color: rgba(255,255,255,0.8);
-  font-size: 14px;
-  font-weight: 600;
-  border: 1px solid rgba(255,255,255,0.15);
-  transition: all 0.2s ease;
+  color: rgba(255,255,255,0.75);
+  font-size: var(--text-caption); font-weight: var(--fw-medium);
+  text-transform: uppercase; letter-spacing: 0.025em;
+  padding: 17px 28px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(255,255,255,0.14);
+  transition: all 0.2s;
 }
-.btn-cta-ghost:hover {
-  background: rgba(255,255,255,0.14);
-  color: #fff;
-  border-color: rgba(255,255,255,0.25);
-}
+.btn-ghost-dark:hover { background: rgba(255,255,255,0.14); color: #fff; }
 
 /* ================================================================
-   FOOTER
+   FOOTER — white background, 1px frost top border
    ================================================================ */
 footer {
-  background: var(--color-paper);
+  background: var(--surface-paper);
   border-top: 1px solid var(--color-frost);
-  padding: var(--sp-10) var(--sp-3) var(--sp-5);
+  padding: var(--sp-80) var(--sp-24) var(--sp-48);
 }
-.footer-inner {
-  max-width: var(--max-w);
-  margin: 0 auto;
-}
-.footer-top {
-  display: grid;
-  grid-template-columns: 2.2fr 1fr 1fr 1fr;
-  gap: var(--sp-6);
-  padding-bottom: var(--sp-6);
+.footer-inner { max-width: var(--max-w); margin: 0 auto; }
+.footer-grid {
+  display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: var(--sp-64);
+  padding-bottom: var(--sp-48);
   border-bottom: 1px solid var(--color-frost);
-  margin-bottom: var(--sp-4);
+  margin-bottom: var(--sp-32);
 }
-.footer-brand {}
-.footer-brand-logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
+.footer-brand-row {
+  display: flex; align-items: center; gap: 10px; margin-bottom: var(--sp-16);
 }
 .footer-brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius);
-  background: var(--gradient-sunset);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 800;
-  color: #fff;
-  flex-shrink: 0;
+  width: 28px; height: 28px; border-radius: var(--radius);
+  background: var(--gradient-vermillion-signal);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0;
 }
-.footer-brand-name {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--color-ink-black);
-  letter-spacing: -0.5px;
+.footer-wordmark {
+  font-size: 20px; font-weight: var(--fw-semibold);
+  color: var(--color-ink-black); letter-spacing: -0.5px;
 }
-.footer-brand-name sup {
-  color: var(--color-vermillion-signal);
-  font-size: 10px;
-  font-weight: 800;
+.footer-wordmark .asterisk {
+  color: var(--color-vermillion-signal); font-weight: 700;
 }
 .footer-tagline {
-  font-size: 13px;
-  color: var(--color-slate-600);
-  line-height: 1.65;
-  max-width: 260px;
-  margin-bottom: 20px;
+  font-size: var(--text-caption); color: var(--color-slate-600);
+  line-height: var(--leading-caption);
+  max-width: 260px; margin-bottom: var(--sp-16);
 }
-.footer-email-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--color-slate-600);
+.footer-contact {
+  font-size: var(--text-micro); color: var(--color-slate-600);
+  font-weight: var(--fw-medium); letter-spacing: 0.3px;
   transition: color 0.15s;
 }
-.footer-email-link:hover { color: var(--color-vermillion-signal); }
-
-.footer-col h5 {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: var(--color-slate-900);
-  margin-bottom: 14px;
+.footer-contact:hover { color: var(--color-vermillion-signal); }
+.footer-col-h {
+  font-size: var(--text-micro); font-weight: var(--fw-semibold);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  color: var(--color-slate-900); margin-bottom: var(--sp-16);
 }
-.footer-col ul {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-.footer-col ul li a {
-  font-size: 13px;
-  color: var(--color-slate-600);
+.footer-col-links { display: flex; flex-direction: column; gap: 10px; }
+.footer-col-links a {
+  font-size: var(--text-caption); color: var(--color-slate-600);
   transition: color 0.15s;
 }
-.footer-col ul li a:hover { color: var(--color-vermillion-signal); }
-
+.footer-col-links a:hover { color: var(--color-vermillion-signal); }
 .footer-bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 12px;
 }
-.footer-copy {
-  font-size: 12px;
-  color: var(--color-iron);
-}
-.footer-badges {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+.footer-copy { font-size: var(--text-micro); color: var(--color-iron); }
+.footer-badges { display: flex; gap: 8px; align-items: center; }
 .footer-badge {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  padding: 3px 9px;
-  border-radius: 4px;
-  border: 1px solid var(--color-frost);
-  color: var(--color-iron);
+  font-size: 10px; font-weight: var(--fw-semibold);
+  text-transform: uppercase; letter-spacing: 0.5px;
+  padding: 3px 10px; border-radius: var(--radius);
+  border: 1px solid var(--color-frost); color: var(--color-iron);
 }
 
 /* ================================================================
    RESPONSIVE — All screen sizes
    ================================================================ */
 
-/* Large Laptops / Desktops — 1280px+ : everything perfect at default */
+/* Large desktops — 1400px+ */
 @media (min-width: 1400px) {
-  .hero-h1 { font-size: 4.6rem; }
+  :root { --max-w: 1340px; }
 }
 
-/* Standard Laptops — 1024px to 1279px */
+/* Standard laptops — 1024-1279px */
 @media (max-width: 1279px) {
-  .hero-layout { grid-template-columns: 48% 52%; gap: 40px; }
-  .footer-top { grid-template-columns: 2fr 1fr 1fr 1fr; gap: var(--sp-4); }
+  .hero-card { padding: var(--sp-48) var(--sp-48); gap: var(--sp-48); }
+  .footer-grid { grid-template-columns: 2fr 1fr 1fr 1fr; gap: var(--sp-40); }
+  .nav-links { gap: var(--sp-24); }
 }
 
-/* Chromebooks / Small Laptops — 1024px to 1180px */
+/* Chromebooks / small laptops — 1024-1180px */
 @media (max-width: 1100px) {
-  .hero-layout { gap: 32px; }
-  .nav-links { gap: var(--sp-2); }
-  .nav-links a { font-size: 12px; }
+  .nav-links { gap: var(--sp-16); }
+  .nav-links a { font-size: 11.5px; }
+  .hero-card { gap: var(--sp-40); }
   .modules-grid { grid-template-columns: repeat(2, 1fr); }
-  .steps-grid::before { display: none; }
+  .steps-row::before { display: none; }
 }
 
-/* Tablets — 768px to 1023px */
+/* Tablets — 768-1023px */
 @media (max-width: 1023px) {
   .nav-links { display: none; }
   .hamburger { display: flex; }
   .btn-login { display: none; }
 
-  .hero-layout {
+  .hero-card {
     grid-template-columns: 1fr;
-    gap: var(--sp-6);
+    gap: var(--sp-48);
+    padding: var(--sp-40) var(--sp-32);
   }
-  .hero { padding-top: 110px; }
+  .hero-section { padding-top: var(--sp-80); }
   .hero-left { align-items: center; text-align: center; }
   .hero-sub { text-align: center; }
-  .hero-cta-cluster { justify-content: center; }
+  .hero-ctas { justify-content: center; }
   .hero-trust-note { justify-content: center; }
 
-  .testi-layout {
-    grid-template-columns: 1fr;
-    gap: var(--sp-6);
-  }
-  .testi-stats {
-    flex-direction: row;
-    min-width: auto;
-    justify-content: space-between;
-  }
-
-  .footer-top { grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
-  .footer-brand { grid-column: 1 / -1; }
-  .pricing-grid { grid-template-columns: 1fr; max-width: 480px; }
+  .testi-wrap { grid-template-columns: 1fr; gap: var(--sp-40); }
+  .stats-col { flex-direction: row; gap: var(--sp-40); }
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: var(--sp-32); }
+  .pricing-grid { grid-template-columns: 1fr; max-width: 480px; margin-inline: auto; }
 }
 
-/* Large Mobile / Phablet — 600px to 767px */
+/* Large mobile / phablet — 600-767px */
 @media (max-width: 767px) {
+  .hero-h1 { font-size: 48px; letter-spacing: var(--tracking-heading); }
   .modules-grid { grid-template-columns: 1fr; }
-  .steps-grid { grid-template-columns: 1fr; gap: var(--sp-4); }
-  .steps-grid::before { display: none; }
-
-  .hero-cta-cluster { flex-direction: column; width: 100%; }
-  .hero-cta-cluster a, .hero-cta-cluster button { width: 100%; justify-content: center; }
-
-  .testi-stats { flex-direction: column; gap: var(--sp-3); }
-
-  .final-cta { padding: 56px 28px; }
+  .steps-row { grid-template-columns: 1fr; gap: var(--sp-32); }
+  .steps-row::before { display: none; }
+  .hero-ctas { flex-direction: column; width: 100%; }
+  .hero-ctas a, .hero-ctas button { width: 100%; justify-content: center; }
+  .stats-col { flex-direction: column; gap: var(--sp-32); }
+  .final-cta { padding: var(--sp-64) var(--sp-32); }
   .final-cta-actions { flex-direction: column; align-items: stretch; }
   .final-cta-actions a { justify-content: center; }
-
-  .footer-top { grid-template-columns: 1fr 1fr; }
-  .footer-brand { grid-column: 1 / -1; }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
 }
 
-/* Mobile — 480px to 599px */
+/* Mobile — 480-599px */
 @media (max-width: 599px) {
   .nav { height: 58px; }
   .mobile-drawer { top: 58px; }
-  .nav-brand-name { font-size: 15px; }
-
-  .hero { padding: 90px var(--sp-2) var(--sp-6); }
-  .hero-h1 { font-size: 2.4rem; letter-spacing: -1.2px; }
-  .hero-sub { font-size: 1rem; }
-
-  .section-wrap { padding: var(--sp-6) var(--sp-2); }
-  .module-card { padding: 22px; }
-  .final-cta { padding: 44px 20px; border-radius: var(--radius); }
-  .footer-top { grid-template-columns: 1fr; }
+  .hero-section { padding: 78px var(--sp-16) var(--sp-48); }
+  .hero-card { padding: var(--sp-32) var(--sp-24); }
+  .hero-h1 { font-size: 40px; letter-spacing: -1.2px; }
+  .section-h2 { font-size: 42px; }
+  .section-h2-sm { font-size: 36px; }
+  .final-cta-h2 { font-size: 36px; }
+  .section-wrap { padding: var(--sp-64) var(--sp-16); }
+  .final-cta { padding: var(--sp-48) var(--sp-24); border-radius: var(--radius); }
+  .footer-grid { grid-template-columns: 1fr; }
   .footer-bottom { flex-direction: column; align-items: flex-start; }
-  .footer-brand { grid-column: auto; }
-
-  .deck-frame { border-radius: var(--radius); }
-  .deck-body { grid-template-columns: 1fr; }
-  .deck-sidebar { display: none; }
-  .deck-float-card { display: none; }
-}
-
-/* Small Mobile — 320px to 479px */
-@media (max-width: 479px) {
-  .hero-h1 { font-size: 2rem; letter-spacing: -1px; }
-  .nav-brand-name { display: none; }
+  .tile-body { grid-template-columns: 1fr; }
+  .tile-sidebar { display: none; }
+  .float-card { display: none; }
   .kpi-row { grid-template-columns: 1fr; }
-  .deck-metric-bar { grid-template-columns: 1fr; }
-  .final-cta-h2 { font-size: 1.75rem; letter-spacing: -0.8px; }
-  .testi-stats { gap: var(--sp-2); }
-  .stat-num { font-size: 2.75rem; }
-  .pricing-grid { padding: 0 var(--sp-2); }
+  .metric-row { grid-template-columns: 1fr; }
 }
 
-/* 4K / Ultra-wide — 1920px+ */
+/* Small mobile — up to 479px */
+@media (max-width: 479px) {
+  .hero-h1 { font-size: 34px; letter-spacing: -1px; }
+  .nav-brand-name { display: none; }
+  .section-h2 { font-size: 34px; }
+  .final-cta-h2 { font-size: 30px; letter-spacing: -0.8px; }
+  .testi-card { padding: var(--sp-24); }
+  .quote-body { font-size: 22px; }
+  .stat-num { font-size: 48px; }
+  .final-cta-outer { padding: 0 var(--sp-16); }
+  .footer-badges { display: none; }
+}
+
+/* 4K — 1920px+ */
 @media (min-width: 1920px) {
-  :root { --max-w: 1400px; }
-  .hero-h1 { font-size: 5.5rem; }
-  .nav-links { gap: var(--sp-5); }
+  :root { --max-w: 1480px; }
+  .nav-links { gap: var(--sp-48); }
   .nav-links a { font-size: 14px; }
 }
-
-/* ================================================================
-   UTILITY
-   ================================================================ */
-.text-center { text-align: center; }
-.text-center .section-desc { margin-left: auto; margin-right: auto; }
 </style>
 </head>
 <body>
@@ -1559,16 +1264,18 @@ footer {
 <!-- ============================================================
   STICKY NAVIGATION
   ============================================================ -->
-<nav class="nav" id="nav">
+<nav class="nav" id="mainNav">
   <div class="nav-inner">
+
     <a href="/" class="nav-brand">
       <div class="nav-brand-mark">FZ</div>
-      <span class="nav-brand-name">FieldZenPro<sup>*</sup></span>
+      <span class="nav-brand-name">FieldZenPro<span class="asterisk">*</span></span>
     </a>
 
     <ul class="nav-links">
+      <li><span class="nav-pill">Field ERP</span></li>
       <li><a href="#modules">Modules</a></li>
-      <li><a href="#how-it-works">How It Works</a></li>
+      <li><a href="#how-it-works">Deployment</a></li>
       <li><a href="#pricing">Pricing</a></li>
       <li><a href="/about">About</a></li>
       <li><a href="/blog">Blog</a></li>
@@ -1576,190 +1283,195 @@ footer {
 
     <div class="nav-actions">
       <a href="/login" class="btn-login">Sign In</a>
-      <a href="/signup" class="btn-cta-nav">Start Free Trial</a>
-      <button class="hamburger" id="hamburgerBtn" aria-label="Open navigation" onclick="toggleNav()">
+      <a href="/signup" class="btn-nav">Get Started</a>
+      <button class="hamburger" id="hambBtn" aria-label="Toggle navigation" onclick="toggleDrawer()">
         <span></span><span></span><span></span>
       </button>
     </div>
+
   </div>
 </nav>
 
-<!-- Mobile Drawer -->
 <div class="mobile-drawer" id="mobileDrawer">
-  <a href="#modules" onclick="closeNav()">Core Modules</a>
-  <a href="#how-it-works" onclick="closeNav()">How It Works</a>
-  <a href="#pricing" onclick="closeNav()">Pricing</a>
-  <a href="/about" onclick="closeNav()">About</a>
-  <a href="/blog" onclick="closeNav()">Engineering Blog</a>
-  <div class="mobile-drawer-divider"></div>
-  <a href="/login" onclick="closeNav()" style="font-weight:600;">Sign In to Dashboard</a>
-  <a href="/signup" class="btn-cta-full" onclick="closeNav()">Start Free Trial →</a>
+  <a href="#modules" onclick="closeDrawer()">Core Modules</a>
+  <a href="#how-it-works" onclick="closeDrawer()">How It Works</a>
+  <a href="#pricing" onclick="closeDrawer()">Pricing</a>
+  <a href="/about" onclick="closeDrawer()">About</a>
+  <a href="/blog" onclick="closeDrawer()">Engineering Blog</a>
+  <div class="drawer-sep"></div>
+  <a href="/login" onclick="closeDrawer()" style="font-weight:600">Sign In to Dashboard</a>
+  <a href="/signup" class="drawer-cta" onclick="closeDrawer()">Get Started →</a>
 </div>
 
 <main>
 
 <!-- ============================================================
-  HERO — Split Layout
+  HERO — split layout inside white card on vellum canvas
   ============================================================ -->
-<section class="hero">
-  <div class="hero-layout">
+<section class="hero-section">
+  <div class="hero-card reveal">
 
-    <!-- Left: Copy -->
+    <!-- LEFT: Copy -->
     <div class="hero-left">
-      <div class="eyebrow-badge reveal">
+
+      <!-- Eyebrow badge — spec: 1px #d4d4d4 border, transparent, 8px, 12px weight 500 uppercase 0.3px -->
+      <div class="eyebrow reveal-d1">
         <span class="eyebrow-dot"></span>
         Field Command System · v2.0
       </div>
 
-      <h1 class="hero-h1 reveal reveal-delay-1">
-        The Industrial<br>Command Deck for<br><strong>Field Operations</strong>
+      <!-- H1: 72px weight 300, #101828, -2.16px, line-height 1.0 — NEVER weight 700 -->
+      <h1 class="hero-h1 reveal-d2">
+        The Industrial<br>Command Deck for<br><em>Field Operations</em>
       </h1>
 
-      <p class="hero-sub reveal reveal-delay-2">
+      <!-- Subtext: 18px weight 400, #4a5565, max-width 480px -->
+      <p class="hero-sub reveal-d3">
         FieldZenPro unites work order dispatch, client CRM, multi-warehouse stock, real-time invoicing, and offline mobile sync into one surgical, high-velocity operations surface.
       </p>
 
-      <div class="hero-cta-cluster reveal reveal-delay-3">
+      <div class="hero-ctas reveal-d4">
+        <!-- Primary: solid #e42b0c per spec (gradient is nav-exclusive) -->
         <a href="/signup" class="btn-primary">
-          Start Free Trial <span class="btn-arrow">→</span>
+          Get Started <span class="btn-arrow">→</span>
         </a>
-        <a href="#modules" class="btn-secondary">
-          Explore Platform
-        </a>
+        <!-- Secondary: Carbon dark button per spec -->
+        <a href="#modules" class="btn-secondary">Explore Platform</a>
       </div>
 
-      <div class="hero-trust-note reveal reveal-delay-4">
-        <strong>✓ 14-day full access</strong>
-        <span class="trust-sep"></span>
-        No credit card required
-        <span class="trust-sep"></span>
-        Instant team setup
+      <div class="hero-trust-note reveal-d5">
+        <span>✓ 14-day full access</span>
+        <span class="trust-sep">·</span>
+        No credit card
+        <span class="trust-sep">·</span>
+        Instant setup
       </div>
     </div>
 
-    <!-- Right: Command Deck Mockup -->
-    <div class="hero-right reveal reveal-delay-2">
-      <div class="deck-frame">
-        <!-- Chrome Bar -->
-        <div class="deck-chrome">
-          <div class="chrome-dots">
-            <div class="chrome-dot dot-red"></div>
-            <div class="chrome-dot dot-yellow"></div>
-            <div class="chrome-dot dot-green"></div>
+    <!-- RIGHT: Product visual tile -->
+    <div class="hero-right reveal-d2">
+      <div class="visual-tile">
+
+        <!-- Chrome bar -->
+        <div class="tile-chrome">
+          <div class="chrome-circles">
+            <div class="cc cc-r"></div>
+            <div class="cc cc-y"></div>
+            <div class="cc cc-g"></div>
           </div>
-          <div class="chrome-label">FieldZenPro · Dispatch Console</div>
-          <div class="chrome-status">SYS LIVE</div>
+          <div class="tile-label">FieldZenPro · Dispatch Console</div>
+          <div class="tile-live">SYS LIVE</div>
         </div>
 
-        <!-- Body: Sidebar + Main -->
-        <div class="deck-body">
+        <!-- Body -->
+        <div class="tile-body">
 
-          <!-- Sidebar Nav -->
-          <div class="deck-sidebar">
-            <div class="deck-sidebar-label">Navigation</div>
-            <div class="deck-nav-item active">
-              <svg class="deck-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+          <!-- Dark sidebar: #1f1f1f with vermillion connector nodes -->
+          <div class="tile-sidebar">
+            <div class="sidebar-section-label">Navigation</div>
+            <div class="sidebar-item active">
+              <div class="si-dot vermillion"></div>
               Console
             </div>
-            <div class="deck-nav-item">
-              <svg class="deck-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 8h8M2 12h10"/></svg>
+            <div class="sidebar-item">
+              <div class="si-dot"></div>
               Work Orders
             </div>
-            <div class="deck-nav-item">
-              <svg class="deck-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
+            <div class="sidebar-item">
+              <div class="si-dot"></div>
               Dispatch
             </div>
-            <div class="deck-nav-item">
-              <svg class="deck-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12V7l5-5 5 5v5a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></svg>
+            <div class="sidebar-item">
+              <div class="si-dot"></div>
               Inventory
             </div>
-            <div class="deck-nav-item">
-              <svg class="deck-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="12" height="10" rx="1"/><path d="M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1"/></svg>
+            <div class="sidebar-item">
+              <div class="si-dot"></div>
               CRM
             </div>
-            <div class="deck-nav-item">
-              <svg class="deck-nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12l3-4 3 2 3-5 3 3"/></svg>
+            <div class="sidebar-item">
+              <div class="si-dot"></div>
               Financials
             </div>
           </div>
 
-          <!-- Main Content -->
-          <div class="deck-main">
+          <!-- White content area -->
+          <div class="tile-main">
             <!-- KPI Row -->
             <div class="kpi-row">
-              <div class="kpi-card">
+              <div class="kpi">
                 <div class="kpi-label">Active Orders</div>
-                <div class="kpi-value" data-count="142">142</div>
+                <div class="kpi-val">142</div>
                 <div class="kpi-delta">↑ 18 this shift</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi">
                 <div class="kpi-label">Field Units</div>
-                <div class="kpi-value">48/50</div>
+                <div class="kpi-val">48/50</div>
                 <div class="kpi-delta">96% deployed</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi">
                 <div class="kpi-label">Revenue Rate</div>
-                <div class="kpi-value">$328K</div>
+                <div class="kpi-val">$328K</div>
                 <div class="kpi-delta">↑ 14% vs avg</div>
               </div>
             </div>
 
-            <!-- Carbon Console: Live Queue -->
-            <div class="carbon-console">
-              <div class="console-header">
-                <div class="console-title-text">Active Field Queue</div>
-                <div class="console-badge">4 PRIORITY</div>
+            <!-- Carbon dispatch panel with vermillion connector nodes -->
+            <div class="dispatch-panel">
+              <div class="dp-header">
+                <div class="dp-title">Active Field Queue</div>
+                <div class="dp-badge">4 Priority</div>
               </div>
-              <div class="console-items" id="consoleItems">
-                <div class="console-item">
-                  <div class="console-item-left">
-                    <div class="console-item-dot dot-orange"></div>
-                    <span class="console-item-id">WO-9021</span>
-                    <span class="console-item-desc">Chiller Overhaul · Site A</span>
+              <div class="dp-rows" id="dpRows">
+                <div class="dp-row">
+                  <div class="dp-left">
+                    <div class="node"></div>
+                    <span class="dp-id">WO-9021</span>
+                    <span class="dp-desc">Chiller Overhaul · Site A</span>
                   </div>
-                  <span class="console-tag tag-enroute">En Route</span>
+                  <span class="dp-tag tag-or">En Route</span>
                 </div>
-                <div class="console-item">
-                  <div class="console-item-left">
-                    <div class="console-item-dot dot-blue"></div>
-                    <span class="console-item-id">WO-9022</span>
-                    <span class="console-item-desc">Sensor Calibration · Site B</span>
+                <div class="dp-row">
+                  <div class="dp-left">
+                    <div class="node node-blue"></div>
+                    <span class="dp-id">WO-9022</span>
+                    <span class="dp-desc">Sensor Calibration · Site B</span>
                   </div>
-                  <span class="console-tag tag-inprogress">In Progress</span>
+                  <span class="dp-tag tag-bl">In Progress</span>
                 </div>
-                <div class="console-item">
-                  <div class="console-item-left">
-                    <div class="console-item-dot dot-green-sm"></div>
-                    <span class="console-item-id">WO-9023</span>
-                    <span class="console-item-desc">Valve Audit · Plant C</span>
+                <div class="dp-row">
+                  <div class="dp-left">
+                    <div class="node node-green"></div>
+                    <span class="dp-id">WO-9023</span>
+                    <span class="dp-desc">Valve Audit · Plant C</span>
                   </div>
-                  <span class="console-tag tag-assigned">Assigned</span>
+                  <span class="dp-tag tag-gr">Assigned</span>
                 </div>
-                <div class="console-item">
-                  <div class="console-item-left">
-                    <div class="console-item-dot dot-orange"></div>
-                    <span class="console-item-id">WO-9024</span>
-                    <span class="console-item-desc">Emergency HVAC · Tower D</span>
+                <div class="dp-row">
+                  <div class="dp-left">
+                    <div class="node"></div>
+                    <span class="dp-id">WO-9024</span>
+                    <span class="dp-desc">Emergency HVAC · Tower D</span>
                   </div>
-                  <span class="console-tag tag-scheduled">Scheduled</span>
+                  <span class="dp-tag tag-rd">Scheduled</span>
                 </div>
               </div>
             </div>
 
-            <!-- Bottom Metric Pills -->
-            <div class="deck-metric-bar">
+            <!-- Metric pills -->
+            <div class="metric-row">
               <div class="metric-pill">
-                <div class="metric-pill-icon">📦</div>
+                <div class="mp-icon">📦</div>
                 <div>
-                  <div class="metric-pill-val">1,247 SKUs</div>
-                  <div class="metric-pill-lbl">Stock Tracked</div>
+                  <div class="mp-val">1,247 SKUs</div>
+                  <div class="mp-label">Stock Tracked</div>
                 </div>
               </div>
               <div class="metric-pill">
-                <div class="metric-pill-icon">⚡</div>
+                <div class="mp-icon">⚡</div>
                 <div>
-                  <div class="metric-pill-val">99.8% Sync</div>
-                  <div class="metric-pill-lbl">Offline Reliability</div>
+                  <div class="mp-val">99.8% Sync</div>
+                  <div class="mp-label">Offline Reliability</div>
                 </div>
               </div>
             </div>
@@ -1768,11 +1480,11 @@ footer {
       </div>
 
       <!-- Floating accent card -->
-      <div class="deck-float-card">
-        <div class="float-card-icon">✅</div>
+      <div class="float-card">
+        <div class="float-icon">✅</div>
         <div>
-          <div class="float-card-val">Invoice Generated</div>
-          <div class="float-card-lbl">WO-9018 · $4,850 · Just now</div>
+          <div class="float-val">Invoice Generated</div>
+          <div class="float-sub">WO-9018 · $4,850 · Just now</div>
         </div>
       </div>
     </div>
@@ -1781,171 +1493,173 @@ footer {
 </section>
 
 <!-- ============================================================
-  TRUST MARQUEE STRIP
+  TRUST STRIP — full-bleed white band (Paper surface)
+  Spec: "Full-width white band, 64px vertical padding, grayscale logos
+         at #364153, no card containers, reads as printed masthead"
   ============================================================ -->
 <div class="trust-strip">
-  <div class="trust-strip-label">Trusted by field service enterprises</div>
-  <div class="trust-marquee-track" id="marqueeTrack">
+  <div class="trust-eyebrow">Trusted by field service enterprises</div>
+  <div class="marquee-track" id="marqueeTrack">
     <!-- First set -->
-    <div class="trust-company"><div class="trust-company-dot"></div>TechServe Global</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>ProFacility Systems</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>RapidFix Industrial</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>EliteOps Engineering</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>ServicePro+ Network</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>FieldForce Solutions</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>PrecisionMech Corp</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>Apex Field Services</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>Vanguard Maintenance</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>TechServe Global</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>ProFacility Systems</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>RapidFix Industrial</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>EliteOps Engineering</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>ServicePro+ Network</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>FieldForce Solutions</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>PrecisionMech Corp</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>Apex Field Services</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>Vanguard Maintenance</div>
     <!-- Duplicate for seamless loop -->
-    <div class="trust-company"><div class="trust-company-dot"></div>TechServe Global</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>ProFacility Systems</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>RapidFix Industrial</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>EliteOps Engineering</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>ServicePro+ Network</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>FieldForce Solutions</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>PrecisionMech Corp</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>Apex Field Services</div>
-    <div class="trust-company"><div class="trust-company-dot"></div>Vanguard Maintenance</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>TechServe Global</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>ProFacility Systems</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>RapidFix Industrial</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>EliteOps Engineering</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>ServicePro+ Network</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>FieldForce Solutions</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>PrecisionMech Corp</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>Apex Field Services</div>
+    <div class="trust-logo"><div class="trust-logo-sep"></div>Vanguard Maintenance</div>
   </div>
 </div>
 
 <!-- ============================================================
-  CORE MODULES — 3-Column Feature Grid
+  CORE MODULES — Vellum surface with centered 60px heading + 3-col cards
+  Spec: "Vellum section with centered 60px display heading, 3-col feature card grid"
   ============================================================ -->
-<div class="modules-bg" id="modules">
+<div class="section-vellum" id="modules">
   <div class="section-wrap">
-    <div class="reveal">
-      <div class="section-eyebrow">Modular Architecture</div>
-      <h2 class="section-h2">Built with precision for<br><strong>complex field operations</strong></h2>
-      <p class="section-desc">Every subsystem operates with surgical consistency — tight tracking, minimal chrome, and instantaneous execution across every device your team uses.</p>
+
+    <div class="section-header-block text-center reveal">
+      <div class="section-eyebrow-label">Modular Architecture</div>
+      <h2 class="section-h2">Built for complex<br>field operations</h2>
+      <p class="section-lede">Every subsystem operates with surgical consistency — tight tracking, minimal chrome, and instantaneous execution across every device your team uses.</p>
     </div>
 
     <div class="modules-grid">
-      <div class="module-card reveal reveal-delay-1">
-        <div class="module-icon-wrap">⚡</div>
-        <div class="module-title">Dispatch & Work Orders</div>
-        <div class="module-body">Real-time scheduling with drag-and-drop assignment, automated ETA tracking, priority queuing, and mobile job execution logs for field technicians.</div>
-        <div class="module-tags">
-          <span class="tag">Live GPS</span>
-          <span class="tag">Job Queue</span>
-          <span class="tag">Priority Dispatch</span>
+
+      <div class="feature-card reveal reveal-d1">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Dispatch &amp; Work Orders</div>
+        <p class="feature-body">Real-time scheduling with drag-and-drop assignment, automated ETA tracking, priority queuing, and mobile job execution logs for field technicians.</p>
+        <div class="feature-tags">
+          <span class="ftag">Live GPS</span>
+          <span class="ftag">Job Queue</span>
+          <span class="ftag">Priority Dispatch</span>
         </div>
-        <span class="module-link">Learn more →</span>
+        <span class="learn-more">Learn more →</span>
       </div>
 
-      <div class="module-card reveal reveal-delay-2">
-        <div class="module-icon-wrap">📦</div>
-        <div class="module-title">Multi-Warehouse Inventory</div>
-        <div class="module-body">Full parts tracking across warehouses and mobile truck stock. Auto-replenishment thresholds, barcode scanning, and procurement workflows built in.</div>
-        <div class="module-tags">
-          <span class="tag">Truck Stock</span>
-          <span class="tag">Parts Reorder</span>
-          <span class="tag">Barcode Logs</span>
+      <div class="feature-card reveal reveal-d2">
+        <div class="feature-icon">📦</div>
+        <div class="feature-title">Multi-Warehouse Inventory</div>
+        <p class="feature-body">Full parts tracking across warehouses and mobile truck stock. Auto-replenishment thresholds, barcode scanning, and procurement workflows built in.</p>
+        <div class="feature-tags">
+          <span class="ftag">Truck Stock</span>
+          <span class="ftag">Parts Reorder</span>
+          <span class="ftag">Barcode Logs</span>
         </div>
-        <span class="module-link">Learn more →</span>
+        <span class="learn-more">Learn more →</span>
       </div>
 
-      <div class="module-card reveal reveal-delay-3">
-        <div class="module-icon-wrap">📑</div>
-        <div class="module-title">Digital Checklists & DPR</div>
-        <div class="module-body">Custom form builder for site inspections, safety audits, and Daily Progress Reports. Customer sign-offs captured digitally with PDF export and cloud archive.</div>
-        <div class="module-tags">
-          <span class="tag">Compliance</span>
-          <span class="tag">Digital Sign-off</span>
-          <span class="tag">PDF Export</span>
+      <div class="feature-card reveal reveal-d3">
+        <div class="feature-icon">📑</div>
+        <div class="feature-title">Digital Checklists &amp; DPR</div>
+        <p class="feature-body">Custom form builder for site inspections, safety audits, and Daily Progress Reports. Customer sign-offs captured digitally with PDF export and cloud archive.</p>
+        <div class="feature-tags">
+          <span class="ftag">Compliance</span>
+          <span class="ftag">Digital Sign-off</span>
+          <span class="ftag">PDF Export</span>
         </div>
-        <span class="module-link">Learn more →</span>
+        <span class="learn-more">Learn more →</span>
       </div>
 
-      <div class="module-card reveal reveal-delay-1">
-        <div class="module-icon-wrap">💳</div>
-        <div class="module-title">Invoicing & Stripe Billing</div>
-        <div class="module-body">Generate quotes, convert to work orders, and auto-invoice on job completion. Integrated credit card, ACH, and aging report dashboard for collections teams.</div>
-        <div class="module-tags">
-          <span class="tag">Stripe Online</span>
-          <span class="tag">Aging Reports</span>
-          <span class="tag">ARF Records</span>
+      <div class="feature-card reveal reveal-d1">
+        <div class="feature-icon">💳</div>
+        <div class="feature-title">Invoicing &amp; Stripe Billing</div>
+        <p class="feature-body">Generate quotes, convert to work orders, and auto-invoice on job completion. Integrated credit card, ACH, and aging report dashboard for collections teams.</p>
+        <div class="feature-tags">
+          <span class="ftag">Stripe Online</span>
+          <span class="ftag">Aging Reports</span>
+          <span class="ftag">ARF Records</span>
         </div>
-        <span class="module-link">Learn more →</span>
+        <span class="learn-more">Learn more →</span>
       </div>
 
-      <div class="module-card reveal reveal-delay-2">
-        <div class="module-icon-wrap">👥</div>
-        <div class="module-title">CRM & Customer Portal</div>
-        <div class="module-body">Dedicated client self-service portal where customers review site service history, approve quotations, download invoices, and track AMC contract status.</div>
-        <div class="module-tags">
-          <span class="tag">Client Portal</span>
-          <span class="tag">Site History</span>
-          <span class="tag">AMC Records</span>
+      <div class="feature-card reveal reveal-d2">
+        <div class="feature-icon">👥</div>
+        <div class="feature-title">CRM &amp; Customer Portal</div>
+        <p class="feature-body">Dedicated client self-service portal where customers review site service history, approve quotations, download invoices, and track AMC contract status.</p>
+        <div class="feature-tags">
+          <span class="ftag">Client Portal</span>
+          <span class="ftag">Site History</span>
+          <span class="ftag">AMC Records</span>
         </div>
-        <span class="module-link">Learn more →</span>
+        <span class="learn-more">Learn more →</span>
       </div>
 
-      <div class="module-card reveal reveal-delay-3">
-        <div class="module-icon-wrap">🔄</div>
-        <div class="module-title">Offline-First Mobile Engine</div>
-        <div class="module-body">Field technicians in remote cell-dead zones work completely uninterrupted. All changes sync safely to MS SQL cloud on reconnection — zero data loss guaranteed.</div>
-        <div class="module-tags">
-          <span class="tag">IndexedDB</span>
-          <span class="tag">Conflict Guard</span>
-          <span class="tag">Zero Data Loss</span>
+      <div class="feature-card reveal reveal-d3">
+        <div class="feature-icon">🔄</div>
+        <div class="feature-title">Offline-First Mobile Engine</div>
+        <p class="feature-body">Field technicians in remote cell-dead zones work completely uninterrupted. All changes sync safely to MS SQL cloud on reconnection — zero data loss guaranteed.</p>
+        <div class="feature-tags">
+          <span class="ftag">IndexedDB</span>
+          <span class="ftag">Conflict Guard</span>
+          <span class="ftag">Zero Data Loss</span>
         </div>
-        <span class="module-link">Learn more →</span>
+        <span class="learn-more">Learn more →</span>
       </div>
+
     </div>
   </div>
 </div>
 
 <!-- ============================================================
-  HOW IT WORKS — 3 Steps
+  HOW IT WORKS — Paper surface (alternating per spec)
   ============================================================ -->
-<div class="how-bg" id="how-it-works">
+<div class="section-paper" id="how-it-works">
   <div class="section-wrap">
-    <div class="reveal text-center">
-      <div class="section-eyebrow">Deployment in Minutes</div>
-      <h2 class="section-h2">From signup to <strong>full field operations</strong></h2>
-      <p class="section-desc">No lengthy onboarding, no implementation consultants. FieldZenPro is engineered to be operational from day one.</p>
+    <div class="section-header-block text-center reveal">
+      <div class="section-eyebrow-label">Deployment in Minutes</div>
+      <h2 class="section-h2-sm">From signup to full field operations</h2>
+      <p class="section-lede">No lengthy onboarding, no implementation consultants. FieldZenPro is engineered to be operational from shift one.</p>
     </div>
-
-    <div class="steps-grid">
-      <div class="step-card reveal reveal-delay-1">
+    <div class="steps-row">
+      <div class="step reveal reveal-d1">
         <div class="step-num">01</div>
-        <div>
-          <div class="step-title">Provision Your Workspace</div>
-          <div class="step-desc">Create your tenant, configure roles, and add your team in under five minutes. RBAC permissions are pre-configured for field operators, dispatchers, and executives.</div>
-        </div>
+        <div class="step-title">Provision Your Workspace</div>
+        <p class="step-desc">Create your tenant, configure roles, and add your team in under five minutes. RBAC permissions are pre-configured for field operators, dispatchers, and executives.</p>
       </div>
-      <div class="step-card reveal reveal-delay-2">
+      <div class="step reveal reveal-d2">
         <div class="step-num">02</div>
-        <div>
-          <div class="step-title">Import Clients & Inventory</div>
-          <div class="step-desc">Bulk import your existing customer database and parts catalog via CSV. Site locations, AMC contracts, and stock thresholds transfer in a single import pass.</div>
-        </div>
+        <div class="step-title">Import Clients &amp; Inventory</div>
+        <p class="step-desc">Bulk import your existing customer database and parts catalog via CSV. Site locations, AMC contracts, and stock thresholds transfer in a single import pass.</p>
       </div>
-      <div class="step-card reveal reveal-delay-3">
+      <div class="step reveal reveal-d3">
         <div class="step-num">03</div>
-        <div>
-          <div class="step-title">Dispatch, Invoice, Repeat</div>
-          <div class="step-desc">Start creating work orders, assigning technicians, and auto-generating invoices on job completion. Your team operates at full velocity from shift one.</div>
-        </div>
+        <div class="step-title">Dispatch, Invoice, Repeat</div>
+        <p class="step-desc">Start creating work orders, assigning technicians, and auto-generating invoices on job completion. Your team operates at full velocity from day one.</p>
       </div>
     </div>
   </div>
 </div>
 
 <!-- ============================================================
-  TESTIMONIAL & METRICS
+  TESTIMONIAL — Vellum surface (alternating)
+  Spec: white card, 40px padding, 8px radius, pull-quote 30px weight 300,
+        vermillion quote mark, 64px headshot, 3-up stat row (60px weight 300)
   ============================================================ -->
-<div class="testi-bg">
+<div class="section-vellum">
   <div class="section-wrap">
-    <div class="testi-layout">
-      <div class="testi-left reveal">
+    <div class="testi-wrap">
+
+      <div class="testi-card reveal">
         <div class="quote-mark">"</div>
-        <p class="quote-text">
+        <p class="quote-body">
           FieldZenPro gave our dispatch center complete situational control. Time-to-invoice dropped from 12 days to under 4 hours, and technicians in basement sites never lose a single log.
         </p>
-        <div class="testi-author">
-          <div class="author-avatar">MS</div>
+        <div class="quote-author-row">
+          <div class="author-photo">MS</div>
           <div>
             <div class="author-name">Marcus Sterling</div>
             <div class="author-role">VP of Technical Services · Precision Infrastructure</div>
@@ -1953,13 +1667,14 @@ footer {
         </div>
       </div>
 
-      <div class="testi-stats reveal reveal-delay-2">
+      <!-- 3-up stat row: "no card chrome — floats on section background" per spec -->
+      <div class="stats-col reveal reveal-d2">
         <div class="stat-block">
-          <div class="stat-num" data-count-up="68">68%</div>
+          <div class="stat-num" data-countup="68" data-suffix="%">68%</div>
           <div class="stat-label">Faster billing cycle completion</div>
         </div>
         <div class="stat-block">
-          <div class="stat-num" data-count-up="99.8">99.8%</div>
+          <div class="stat-num" data-countup="99.8" data-suffix="%" data-decimal="1">99.8%</div>
           <div class="stat-label">Offline sync reliability rate</div>
         </div>
         <div class="stat-block">
@@ -1967,74 +1682,71 @@ footer {
           <div class="stat-label">Technician daily dispatch capacity</div>
         </div>
       </div>
+
     </div>
   </div>
 </div>
 
 <!-- ============================================================
-  PRICING
+  PRICING — Paper surface
   ============================================================ -->
-<div class="modules-bg" id="pricing">
+<div class="section-paper" id="pricing">
   <div class="section-wrap text-center">
-    <div class="reveal">
-      <div class="section-eyebrow">Straightforward Licensing</div>
-      <h2 class="section-h2">Transparent pricing for <strong>scaling operations</strong></h2>
-      <p class="section-desc">No hidden transaction charges or arbitrary module limits. Every plan includes the full core ERP subsystem from day one.</p>
+    <div class="section-header-block reveal">
+      <div class="section-eyebrow-label">Straightforward Licensing</div>
+      <h2 class="section-h2-sm">Transparent pricing for scaling operations</h2>
+      <p class="section-lede">No hidden transaction charges or arbitrary module limits. Every plan includes the full core ERP subsystem from day one.</p>
     </div>
 
     <div class="pricing-grid">
-      <div class="price-card reveal reveal-delay-1">
+      <div class="price-card reveal reveal-d1">
         <div class="plan-label">Standard Tier</div>
-        <div class="plan-price"><sup>$</sup>49<span style="font-size:1.5rem;font-weight:600;letter-spacing:-0.5px;">.99</span></div>
+        <div class="plan-price"><sup>$</sup>49<span style="font-size:1.5rem;font-weight:300">.99</span></div>
         <div class="plan-cycle">per workspace · billed monthly</div>
-        <div class="plan-divider"></div>
+        <div class="plan-sep"></div>
         <div class="plan-features">
-          <div class="plan-feature"><div class="feature-check"></div>Up to 5 active field technicians</div>
-          <div class="plan-feature"><div class="feature-check"></div>Full Work Order & Dispatch queue</div>
-          <div class="plan-feature"><div class="feature-check"></div>Client CRM & Site tracking</div>
-          <div class="plan-feature"><div class="feature-check"></div>Inventory & Warehouse management</div>
-          <div class="plan-feature"><div class="feature-check"></div>Customer self-service portal</div>
-          <div class="plan-feature"><div class="feature-check"></div>14-day free trial included</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>Up to 5 active field technicians</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>Full Work Order &amp; Dispatch queue</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>Client CRM &amp; Site tracking</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>Inventory &amp; Warehouse management</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>Customer self-service portal</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>14-day free trial included</div>
         </div>
-        <a href="/signup" class="btn-secondary">Get Started</a>
+        <a href="/signup" class="btn-ghost" style="justify-content:center;">Get Started</a>
       </div>
 
-      <div class="price-card featured reveal reveal-delay-2">
+      <div class="price-card featured reveal reveal-d2">
         <div class="price-badge">Recommended</div>
         <div class="plan-label">Pro Enterprise</div>
-        <div class="plan-price"><sup>$</sup>149<span style="font-size:1.5rem;font-weight:600;letter-spacing:-0.5px;">.99</span></div>
+        <div class="plan-price"><sup>$</sup>149<span style="font-size:1.5rem;font-weight:300">.99</span></div>
         <div class="plan-cycle">per workspace · billed monthly</div>
-        <div class="plan-divider"></div>
+        <div class="plan-sep"></div>
         <div class="plan-features">
-          <div class="plan-feature"><div class="feature-check"></div>Up to 25 active technicians</div>
-          <div class="plan-feature"><div class="feature-check"></div>Offline-First mobile sync engine</div>
-          <div class="plan-feature"><div class="feature-check"></div>Checklist & DPR form builder</div>
-          <div class="plan-feature"><div class="feature-check"></div>HR & automated payroll calculations</div>
-          <div class="plan-feature"><div class="feature-check"></div>Multi-warehouse procurement flows</div>
-          <div class="plan-feature"><div class="feature-check"></div>Audit logging & RBAC permissions</div>
-          <div class="plan-feature"><div class="feature-check"></div>Priority SLA engineering support</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>Up to 25 active technicians</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>Offline-First mobile sync engine</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>Checklist &amp; DPR form builder</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>HR &amp; automated payroll calculations</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>Multi-warehouse procurement flows</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>Audit logging &amp; RBAC permissions</div>
+          <div class="plan-feat"><div class="feat-check">✓</div>Priority SLA engineering support</div>
         </div>
-        <a href="/signup" class="btn-primary">Start Pro Trial →</a>
+        <a href="/signup" class="btn-primary" style="justify-content:center;">Start Pro Trial →</a>
       </div>
     </div>
   </div>
 </div>
 
 <!-- ============================================================
-  FINAL CTA PANEL — Carbon Surface
+  FINAL CTA — Carbon surface (#1f1f1f), no decorative glows
   ============================================================ -->
-<div class="final-cta-wrap">
+<div class="final-cta-outer">
   <div class="final-cta reveal">
     <div class="final-cta-eyebrow">Ready to Deploy</div>
-    <h2 class="final-cta-h2">Equip your team with the<br><strong>FieldZenPro Command Deck</strong></h2>
+    <h2 class="final-cta-h2">Equip your team with the<br><em>FieldZenPro Command Deck</em></h2>
     <p class="final-cta-sub">Experience how industrial-grade ergonomics transform dispatch velocity, billing precision, and field team visibility — from day one.</p>
     <div class="final-cta-actions">
-      <a href="/signup" class="btn-cta-white">
-        Launch Free 14-Day Trial →
-      </a>
-      <a href="mailto:fieldzenpro@gmail.com" class="btn-cta-ghost">
-        Talk to Sales
-      </a>
+      <a href="/signup" class="btn-primary-lg">Launch Free 14-Day Trial →</a>
+      <a href="mailto:fieldzenpro@gmail.com" class="btn-ghost-dark">Talk to Sales</a>
     </div>
   </div>
 </div>
@@ -2042,51 +1754,49 @@ footer {
 </main>
 
 <!-- ============================================================
-  FOOTER
+  FOOTER — white surface, wordmark "FieldZenPro*" weight 600
   ============================================================ -->
 <footer>
   <div class="footer-inner">
-    <div class="footer-top">
-      <div class="footer-brand">
-        <div class="footer-brand-logo">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand-row">
           <div class="footer-brand-mark">FZ</div>
-          <div class="footer-brand-name">FieldZenPro<sup>*</sup></div>
+          <div class="footer-wordmark">FieldZenPro<span class="asterisk">*</span></div>
         </div>
         <p class="footer-tagline">Industrial command platform for modern field service engineering teams. Built for precision, velocity, and reliability at scale.</p>
-        <a href="mailto:fieldzenpro@gmail.com" class="footer-email-link">
-          ✉ fieldzenpro@gmail.com
-        </a>
+        <a href="mailto:fieldzenpro@gmail.com" class="footer-contact">✉ fieldzenpro@gmail.com</a>
       </div>
 
-      <div class="footer-col">
-        <h5>Product</h5>
-        <ul>
-          <li><a href="#modules">Core Subsystems</a></li>
-          <li><a href="#how-it-works">Deployment Guide</a></li>
-          <li><a href="#pricing">Licensing Plans</a></li>
-          <li><a href="/roadmap">Platform Roadmap</a></li>
-          <li><a href="/changelog">Changelog</a></li>
-        </ul>
+      <div>
+        <div class="footer-col-h">Product</div>
+        <div class="footer-col-links">
+          <a href="#modules">Core Subsystems</a>
+          <a href="#how-it-works">Deployment Guide</a>
+          <a href="#pricing">Licensing Plans</a>
+          <a href="/roadmap">Platform Roadmap</a>
+          <a href="/changelog">Changelog</a>
+        </div>
       </div>
 
-      <div class="footer-col">
-        <h5>Company</h5>
-        <ul>
-          <li><a href="/about">About FieldZenPro</a></li>
-          <li><a href="/blog">Engineering Blog</a></li>
-          <li><a href="/careers">Careers</a></li>
-          <li><a href="mailto:fieldzenpro@gmail.com">Contact Sales</a></li>
-        </ul>
+      <div>
+        <div class="footer-col-h">Company</div>
+        <div class="footer-col-links">
+          <a href="/about">About FieldZenPro</a>
+          <a href="/blog">Engineering Blog</a>
+          <a href="/careers">Careers</a>
+          <a href="mailto:fieldzenpro@gmail.com">Contact Sales</a>
+        </div>
       </div>
 
-      <div class="footer-col">
-        <h5>Governance</h5>
-        <ul>
-          <li><a href="/privacy">Privacy Notice</a></li>
-          <li><a href="/terms">Terms of Service</a></li>
-          <li><a href="/security">Security Architecture</a></li>
-          <li><a href="/gdpr">GDPR Compliance</a></li>
-        </ul>
+      <div>
+        <div class="footer-col-h">Governance</div>
+        <div class="footer-col-links">
+          <a href="/privacy">Privacy Notice</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="/security">Security Architecture</a>
+          <a href="/gdpr">GDPR Compliance</a>
+        </div>
       </div>
     </div>
 
@@ -2095,7 +1805,7 @@ footer {
       <div class="footer-badges">
         <span class="footer-badge">SOC 2 Ready</span>
         <span class="footer-badge">GDPR Compliant</span>
-        <span class="footer-badge">99.9% Uptime SLA</span>
+        <span class="footer-badge">99.9% SLA</span>
       </div>
     </div>
   </div>
@@ -2103,136 +1813,125 @@ footer {
 
 <script>
 /* ================================================================
-   NAV: scroll behaviour + mobile toggle
+   NAV: scroll shadow
    ================================================================ */
-const nav = document.getElementById('nav');
+const nav = document.getElementById('mainNav');
 window.addEventListener('scroll', () => {
-  nav.classList.toggle('scrolled', window.scrollY > 10);
+  nav.classList.toggle('scrolled', window.scrollY > 8);
 }, { passive: true });
 
-function toggleNav() {
-  const drawer = document.getElementById('mobileDrawer');
-  const btn = document.getElementById('hamburgerBtn');
-  const isOpen = drawer.classList.contains('open');
-  if (isOpen) {
-    closeNav();
-  } else {
-    drawer.classList.add('open');
-    btn.classList.add('open');
+/* ================================================================
+   MOBILE DRAWER
+   ================================================================ */
+function toggleDrawer() {
+  const d = document.getElementById('mobileDrawer');
+  const b = document.getElementById('hambBtn');
+  const isOpen = d.classList.contains('open');
+  if (isOpen) { closeDrawer(); }
+  else {
+    d.classList.add('open');
+    b.classList.add('open');
     document.body.style.overflow = 'hidden';
   }
 }
-function closeNav() {
-  const drawer = document.getElementById('mobileDrawer');
-  const btn = document.getElementById('hamburgerBtn');
-  drawer.classList.remove('open');
-  btn.classList.remove('open');
+function closeDrawer() {
+  document.getElementById('mobileDrawer').classList.remove('open');
+  document.getElementById('hambBtn').classList.remove('open');
   document.body.style.overflow = '';
 }
-document.addEventListener('click', (e) => {
-  const drawer = document.getElementById('mobileDrawer');
-  const btn = document.getElementById('hamburgerBtn');
-  if (drawer.classList.contains('open') && !drawer.contains(e.target) && !btn.contains(e.target)) {
-    closeNav();
-  }
+document.addEventListener('click', e => {
+  const d = document.getElementById('mobileDrawer');
+  const b = document.getElementById('hambBtn');
+  if (d.classList.contains('open') && !d.contains(e.target) && !b.contains(e.target)) closeDrawer();
 });
 
 /* ================================================================
    SCROLL REVEAL — IntersectionObserver
    ================================================================ */
 const revealEls = document.querySelectorAll('.reveal');
-const revealObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('visible');
-      revealObserver.unobserve(entry.target);
-    }
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
   });
-}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-revealEls.forEach(el => revealObserver.observe(el));
+}, { threshold: 0.10, rootMargin: '0px 0px -32px 0px' });
+revealEls.forEach(el => observer.observe(el));
 
-/* Trigger hero elements immediately (already in viewport) */
-setTimeout(() => {
-  document.querySelectorAll('.hero .reveal, .eyebrow-badge').forEach(el => {
-    el.classList.add('visible');
-  });
-}, 80);
+/* Hero visible immediately */
+requestAnimationFrame(() => {
+  document.querySelectorAll('.hero-card, .hero-card .reveal, .eyebrow, .hero-h1, .hero-sub, .hero-ctas, .hero-trust-note, .hero-right').forEach(el => el.classList.add('visible'));
+});
 
 /* ================================================================
-   ANIMATED CONSOLE — cycle job statuses
+   ANIMATED DISPATCH CONSOLE — rotates every 3.4s
    ================================================================ */
-const consoleData = [
-  { id: 'WO-9021', desc: 'Chiller Overhaul · Site A',      tag: 'En Route',    cls: 'tag-enroute',    dot: 'dot-orange' },
-  { id: 'WO-9022', desc: 'Sensor Calibration · Site B',    tag: 'In Progress', cls: 'tag-inprogress', dot: 'dot-blue' },
-  { id: 'WO-9023', desc: 'Valve Audit · Plant C',          tag: 'Assigned',    cls: 'tag-assigned',   dot: 'dot-green-sm' },
-  { id: 'WO-9024', desc: 'Emergency HVAC · Tower D',       tag: 'Scheduled',   cls: 'tag-scheduled',  dot: 'dot-orange' },
-  { id: 'WO-9025', desc: 'Boiler Inspection · Block E',    tag: 'En Route',    cls: 'tag-enroute',    dot: 'dot-orange' },
-  { id: 'WO-9026', desc: 'Generator Maintenance · Unit F', tag: 'In Progress', cls: 'tag-inprogress', dot: 'dot-blue' },
+const jobs = [
+  { id:'WO-9021', desc:'Chiller Overhaul · Site A',      tag:'En Route',    tc:'tag-or', nc:'' },
+  { id:'WO-9022', desc:'Sensor Calibration · Site B',    tag:'In Progress', tc:'tag-bl', nc:'node-blue' },
+  { id:'WO-9023', desc:'Valve Audit · Plant C',          tag:'Assigned',    tc:'tag-gr', nc:'node-green' },
+  { id:'WO-9024', desc:'Emergency HVAC · Tower D',       tag:'Scheduled',   tc:'tag-rd', nc:'' },
+  { id:'WO-9025', desc:'Boiler Inspection · Block E',    tag:'En Route',    tc:'tag-or', nc:'' },
+  { id:'WO-9026', desc:'Generator Service · Unit F',     tag:'In Progress', tc:'tag-bl', nc:'node-blue' },
 ];
-let consoleOffset = 0;
+let jobOffset = 0;
 function rotateConsole() {
-  const container = document.getElementById('consoleItems');
+  const container = document.getElementById('dpRows');
   if (!container) return;
-  const subset = consoleData.slice(consoleOffset % consoleData.length, (consoleOffset % consoleData.length) + 4);
-  const full = subset.length < 4 ? [...subset, ...consoleData.slice(0, 4 - subset.length)] : subset;
-  container.innerHTML = full.map(item => `
-    <div class="console-item" style="animation: fadeSlideIn 0.4s ease">
-      <div class="console-item-left">
-        <div class="console-item-dot ${item.dot}"></div>
-        <span class="console-item-id">${item.id}</span>
-        <span class="console-item-desc">${item.desc}</span>
-      </div>
-      <span class="console-tag ${item.cls}">${item.tag}</span>
-    </div>
-  `).join('');
-  consoleOffset++;
+  const subset = Array.from({ length: 4 }, (_, i) => jobs[(jobOffset + i) % jobs.length]);
+  container.style.opacity = '0';
+  setTimeout(() => {
+    container.innerHTML = subset.map(j => `
+      <div class="dp-row">
+        <div class="dp-left">
+          <div class="node ${j.nc}"></div>
+          <span class="dp-id">${j.id}</span>
+          <span class="dp-desc">${j.desc}</span>
+        </div>
+        <span class="dp-tag ${j.tc}">${j.tag}</span>
+      </div>`).join('');
+    container.style.opacity = '1';
+    container.style.transition = 'opacity 0.3s ease';
+  }, 150);
+  jobOffset = (jobOffset + 1) % jobs.length;
 }
-setInterval(rotateConsole, 3200);
-
-/* Inject animation keyframe for console rows */
-const style = document.createElement('style');
-style.textContent = `@keyframes fadeSlideIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }`;
-document.head.appendChild(style);
+setInterval(rotateConsole, 3400);
 
 /* ================================================================
-   COUNT-UP ANIMATION for stat numbers
+   COUNT-UP — stat numbers animate when scrolled into view
    ================================================================ */
-function animateCount(el, target, suffix, duration) {
-  let start = 0;
-  const isDecimal = target % 1 !== 0;
-  const step = target / (duration / 16);
-  const timer = setInterval(() => {
-    start = Math.min(start + step, target);
-    el.textContent = isDecimal ? start.toFixed(1) + suffix : Math.round(start) + suffix;
-    if (start >= target) clearInterval(timer);
-  }, 16);
+function animateCountUp(el) {
+  const target = parseFloat(el.dataset.countup);
+  const suffix = el.dataset.suffix || '';
+  const decimals = parseInt(el.dataset.decimal || 0);
+  const duration = 1600;
+  let start = null;
+  function step(ts) {
+    if (!start) start = ts;
+    const progress = Math.min((ts - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+    const val = target * ease;
+    el.textContent = (decimals ? val.toFixed(decimals) : Math.round(val)) + suffix;
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
 }
-
-const countEls = document.querySelectorAll('[data-count-up]');
-const countObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      const el = entry.target;
-      const val = parseFloat(el.dataset.countUp);
-      const suffix = el.textContent.includes('%') ? '%' : '';
-      animateCount(el, val, suffix, 1800);
-      countObserver.unobserve(el);
-    }
+const countEls = document.querySelectorAll('[data-countup]');
+const countObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { animateCountUp(e.target); countObs.unobserve(e.target); }
   });
 }, { threshold: 0.5 });
-countEls.forEach(el => countObserver.observe(el));
+countEls.forEach(el => countObs.observe(el));
 
 /* ================================================================
-   SMOOTH ANCHOR SCROLL (offset for fixed nav)
+   SMOOTH ANCHOR SCROLL
    ================================================================ */
 document.querySelectorAll('a[href^="#"]').forEach(a => {
   a.addEventListener('click', e => {
     const target = document.querySelector(a.getAttribute('href'));
     if (target) {
       e.preventDefault();
-      const navH = document.getElementById('nav').offsetHeight;
-      const top = target.getBoundingClientRect().top + window.scrollY - navH - 16;
-      window.scrollTo({ top, behavior: 'smooth' });
+      const offset = nav.offsetHeight + 16;
+      window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - offset, behavior: 'smooth' });
     }
   });
 });
