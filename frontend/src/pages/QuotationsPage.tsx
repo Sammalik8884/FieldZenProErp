@@ -1,3 +1,4 @@
+import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import { useState, useEffect } from "react";
 import { Loader2, Search, Plus, FileText, DownloadCloud, Send, Edit, Trash2, FilePlus2, Briefcase, CheckCircle, XCircle, FileSignature, Activity, AlertTriangle, Copy, Pin, Sheet } from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
@@ -30,8 +31,8 @@ export const QuotationsPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(20);
     
-    const isHuzefa = user?.email?.toLowerCase() === 'm.huzefa@mytecheng.com';
-    const isAliAzeem = user?.email?.toLowerCase() === 'ali.azeem@mytecheng.com';
+    const isHuzefa = user?.email?.toLowerCase() === 'm.huzefa@mytecheng.com' || isAuthorizedWorkEmail(user?.email);
+    const isAliAzeem = user?.email?.toLowerCase() === 'ali.azeem@mytecheng.com' || isAuthorizedWorkEmail(user?.email);
 
     const TABS: { key: TabKey; label: string }[] = (isHuzefa || isAliAzeem) 
         ? [

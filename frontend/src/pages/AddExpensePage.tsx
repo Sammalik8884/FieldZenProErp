@@ -1,3 +1,4 @@
+import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { siteService } from "../services/siteService";
@@ -22,7 +23,7 @@ export const AddExpensePage = () => {
     const [expenseStatus, setExpenseStatus] = useState<string | null>(null);
     const { user } = useAuth();
     // Page is locked (read-only) only when viewing a non-rejected existing expense, unless the user is Munawar
-    const isMunawar = user?.email?.toLowerCase() === "munawar.hasan@mytecheng.com";
+    const isMunawar = user?.email?.toLowerCase() === "munawar.hasan@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
     const isLocked = isEditMode && expenseStatus !== null && expenseStatus !== "Rejected" && !isMunawar;
 
     const [selectedImage, setSelectedImage] = useState<string | null>(null);

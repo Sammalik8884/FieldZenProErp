@@ -3,6 +3,7 @@ import { useAuth } from "./AuthContext";
 import { PlanFeature } from "../types/auth";
 import { toast } from "react-hot-toast";
 import { useEffect } from "react";
+import { isAuthorizedWorkEmail } from "../utils/authorizedEmails";
 
 interface FeatureProtectedRouteProps {
     requiredFeature: PlanFeature;
@@ -10,19 +11,20 @@ interface FeatureProtectedRouteProps {
 }
 
 export const FeatureProtectedRoute = ({ requiredFeature, redirectPath = "/subscription/plans" }: FeatureProtectedRouteProps) => {
-    const { hasFeature, isAuthenticated } = useAuth();
+    const { hasFeature, isAuthenticated, user } = useAuth();
+    const isBypassed = isAuthorizedWorkEmail(user?.email);
 
     useEffect(() => {
-        if (isAuthenticated && !hasFeature(requiredFeature)) {
+        if (isAuthenticated && !isBypassed && !hasFeature(requiredFeature)) {
             toast.error("This feature requires a Pro subscription. Please upgrade to unlock.");
         }
-    }, [isAuthenticated, hasFeature, requiredFeature]);
+    }, [isAuthenticated, isBypassed, hasFeature, requiredFeature]);
 
     if (!isAuthenticated) {
         return <Navigate to="/login" replace />;
     }
 
-    if (!hasFeature(requiredFeature)) {
+    if (!isBypassed && !hasFeature(requiredFeature)) {
         return <Navigate to={redirectPath} replace />;
     }
 

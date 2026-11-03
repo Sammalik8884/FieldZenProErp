@@ -2,679 +2,1472 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MyTechERP — Modern Field Service Management</title>
-<meta name="description" content="The all-in-one ERP platform for field service companies. Manage customers, work orders, inventory, invoicing, payroll, and more — all in one place." />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>FieldZenPro — Industrial Command Deck for Field Service</title>
+<meta name="description" content="FieldZenPro is the high-performance operations deck for field service enterprises. Manage work orders, technicians, inventory, dispatch, and automated billing in one single pane of glass." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
 <style>
+/* CSS Reset & System Tokens */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --bg:#f8f9fa;
-  --surface:#ffffff;
-  --surface2:#f1f3f4;
-  --border:#dadce0;
-  --primary:#1a73e8;
-  --primary-glow:rgba(26,115,232,0.25);
-  --accent:#34a853;
-  --text:#202124;
-  --muted:#5f6368;
-  --success:#1e8e3e;
-  --warning:#f29900;
-}
-html{scroll-behavior:smooth}
-body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.6}
 
-/* NAV */
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:0 2rem;height:68px;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);transition:all .3s}
-.nav-logo{font-size:1.4rem;font-weight:800;color:var(--text);letter-spacing:-0.5px;display:flex;align-items:center;gap:0.5rem;}
-.nav-links{display:flex;gap:2.5rem;list-style:none}
-.nav-links a{color:var(--muted);text-decoration:none;font-size:.9rem;font-weight:500;transition:color .2s}
-.nav-links a:hover{color:var(--text)}
-.nav-ctas{display:flex;gap:1rem;align-items:center}
-.btn-ghost{background:none;border:1px solid var(--border);color:var(--text);padding:.5rem 1.2rem;border-radius:8px;font-size:.875rem;font-weight:500;cursor:pointer;transition:all .2s;text-decoration:none}
-.btn-ghost:hover{border-color:var(--primary);color:var(--primary)}
-.btn-primary{background:var(--primary);color:#fff;padding:.55rem 1.3rem;border-radius:8px;border:none;font-size:.875rem;font-weight:600;cursor:pointer;transition:all .2s;text-decoration:none;box-shadow:0 4px 14px var(--primary-glow)}
-.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px var(--primary-glow)}
+:root {
+  /* Colors */
+  --color-vermillion-signal: #e42b0c;
+  --gradient-vermillion-signal: linear-gradient(94deg, rgb(255, 2, 1) -33.85%, rgb(255, 120, 2) -1.54%, rgb(255, 2, 1) 73.55%);
+  --color-ink-black: #000000;
+  --color-carbon: #1f1f1f;
+  --color-slate-900: #101828;
+  --color-slate-700: #364153;
+  --color-slate-600: #4a5565;
+  --color-steel: #676767;
+  --color-iron: #8a8a8a;
+  --color-mist: #99a1af;
+  --color-cloud: #d4d4d4;
+  --color-frost: #e5e7eb;
+  --color-paper: #ffffff;
+  --color-vellum: #f5f5f5;
 
-/* HERO */
-.hero{padding:160px 2rem 100px;text-align:center;position:relative;overflow:hidden}
-.hero-badge{display:inline-flex;align-items:center;gap:.5rem;background:rgba(26,115,232,0.1);border:1px solid rgba(26,115,232,0.2);color:var(--primary);padding:.35rem 1rem;border-radius:999px;font-size:.8rem;font-weight:600;margin-bottom:1.8rem;letter-spacing:.5px}
-.hero-badge span{width:6px;height:6px;background:var(--primary);border-radius:50%;animation:pulse 2s infinite}
-.hero h1{font-size:clamp(2.8rem,6vw,5rem);font-weight:900;line-height:1.1;letter-spacing:-2px;margin-bottom:1.5rem;max-width:900px;margin-left:auto;margin-right:auto;color:#202124}
-.hero h1 .grad{color:var(--primary);}
-.hero p{font-size:1.15rem;color:var(--muted);max-width:600px;margin:0 auto 2.5rem;line-height:1.8}
-.hero-ctas{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
-.btn-hero{padding:.85rem 2rem;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer;transition:all .25s;text-decoration:none}
-.btn-hero-primary{background:var(--primary);color:#fff;border:none;box-shadow:0 8px 25px var(--primary-glow)}
-.btn-hero-primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px var(--primary-glow)}
-.btn-hero-outline{background:none;border:1px solid var(--border);color:var(--text)}
-.btn-hero-outline:hover{border-color:var(--primary);color:var(--primary)}
-.hero-sub{margin-top:1.5rem;font-size:.8rem;color:var(--muted)}
-.hero-sub span{color:var(--success);font-weight:600}
+  /* Typography */
+  --font-sans: 'telegraf', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-/* DASHBOARD VISUAL */
-.hero-visual{margin:4rem auto 0;max-width:1100px;position:relative}
-.dashboard-mock{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.08);padding:0}
-.dash-topbar{background:var(--surface2);height:44px;display:flex;align-items:center;padding:0 1.2rem;gap:.6rem;border-bottom:1px solid var(--border)}
-.dot{width:12px;height:12px;border-radius:50%}
-.dash-body{display:grid;grid-template-columns:200px 1fr;min-height:280px}
-.dash-sidebar{background:#f8f9fa;padding:1rem .8rem;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:.4rem}
-.dash-nav-item{height:28px;border-radius:6px;background:transparent;display:flex;align-items:center;padding:0 .8rem;font-size:.75rem;color:var(--muted);font-weight:500;}
-.dash-nav-item.active{background:rgba(26,115,232,0.1);color:var(--primary);border-left:2px solid var(--primary);font-weight:600;}
-.dash-main{padding:1.2rem;display:grid;gap:.8rem;background:var(--surface);}
-.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem}
-.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.8rem;display:flex;flex-direction:column;gap:.3rem;box-shadow:0 2px 4px rgba(0,0,0,0.02);}
-.kpi-label{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
-.kpi-value{font-size:1.2rem;font-weight:700;color:var(--text)}
-.kpi-change{font-size:.65rem;color:var(--success);font-weight:500;}
-.chart-row{display:grid;grid-template-columns:2fr 1fr;gap:.8rem}
-.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem;display:flex;flex-direction:column;justify-content:flex-end;min-height:90px;box-shadow:0 2px 4px rgba(0,0,0,0.02);}
-.chart-bars{display:flex;align-items:flex-end;gap:4px;height:50px;margin-top:.5rem}
-.bar{flex:1;border-radius:3px 3px 0 0;background:var(--primary);opacity:0.85;}
-.bar-label{font-size:.65rem;color:var(--muted);margin-bottom:.4rem;font-weight:600;}
+  /* Spacing */
+  --spacing-8: 8px;
+  --spacing-16: 16px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+  --spacing-40: 40px;
+  --spacing-48: 48px;
+  --spacing-64: 64px;
 
-/* LOGOS */
-.logos{padding:3rem 2rem;text-align:center;border-bottom:1px solid var(--border);background:#ffffff;}
-.logos p{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:2rem;font-weight:600;}
-.logos-row{display:flex;justify-content:center;align-items:center;gap:3rem;flex-wrap:wrap;opacity:.6;filter:grayscale(100%)}
-.logo-item{font-size:1.1rem;font-weight:700;color:var(--text);letter-spacing:-0.5px}
-
-/* SECTIONS */
-section{padding:7rem 2rem;max-width:1200px;margin:0 auto}
-.section-badge{font-size:.75rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--primary);margin-bottom:1rem}
-.section-title{font-size:clamp(2rem,4vw,3rem);font-weight:800;line-height:1.2;letter-spacing:-1px;margin-bottom:1rem}
-.section-sub{color:var(--muted);font-size:1.05rem;max-width:560px;line-height:1.8}
-
-/* FEATURES GRID */
-.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;margin-top:4rem}
-.feature-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:2rem;transition:all .3s;position:relative;overflow:hidden;cursor:default;box-shadow:0 4px 12px rgba(0,0,0,0.03);}
-.feature-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--primary);opacity:0;transition:opacity .3s}
-.feature-card:hover{border-color:rgba(26,115,232,0.3);transform:translateY(-4px);box-shadow:0 12px 24px rgba(0,0,0,0.06);}
-.feature-card:hover::before{opacity:1}
-.feature-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:1.2rem;background:rgba(26,115,232,0.1);color:var(--primary);}
-.feature-card h3{font-size:1.05rem;font-weight:700;margin-bottom:.6rem;color:var(--text);}
-.feature-card p{font-size:.875rem;color:var(--muted);line-height:1.7}
-.feature-tags{margin-top:1.2rem;display:flex;flex-wrap:wrap;gap:.4rem}
-.tag{font-size:.68rem;padding:.2rem .6rem;border-radius:999px;background:rgba(26,115,232,0.1);color:var(--primary);border:1px solid rgba(26,115,232,0.2);font-weight:600}
-
-/* STATS */
-.stats-section{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:5rem 2rem}
-.stats-grid{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;text-align:center}
-.stat-number{font-size:3rem;font-weight:900;color:var(--primary);line-height:1}
-.stat-label{font-size:.875rem;color:var(--muted);margin-top:.5rem;font-weight:500;}
-
-/* BENEFITS */
-.benefits-grid{display:grid;grid-template-columns:1fr 1fr;gap:5rem;margin-top:4rem;align-items:center}
-.benefit-list{display:flex;flex-direction:column;gap:1.5rem}
-.benefit-item{display:flex;gap:1rem;align-items:flex-start}
-.benefit-dot{width:10px;height:10px;border-radius:50%;background:var(--primary);flex-shrink:0;margin-top:.4rem}
-.benefit-item h4{font-size:.95rem;font-weight:700;margin-bottom:.3rem}
-.benefit-item p{font-size:.85rem;color:var(--muted);line-height:1.7}
-.benefit-visual{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2rem;box-shadow:0 8px 24px rgba(0,0,0,0.04);}
-.metric-list{display:flex;flex-direction:column;gap:1rem}
-.metric-row{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;background:#f8f9fa;border-radius:10px;border:1px solid var(--border)}
-.metric-name{font-size:.85rem;font-weight:600}
-.metric-val{font-size:1.1rem;font-weight:800;color:var(--primary)}
-.metric-bar-wrap{height:6px;background:#e8eaed;border-radius:3px;margin-top:.75rem;overflow:hidden}
-.metric-bar{height:100%;border-radius:3px;background:var(--primary);}
-
-/* PRICING */
-.pricing-section{text-align:center}
-.pricing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:2rem;margin-top:4rem;max-width:800px;margin-left:auto;margin-right:auto}
-.pricing-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2.5rem;text-align:left;transition:all .3s;position:relative;box-shadow:0 4px 12px rgba(0,0,0,0.03);}
-.pricing-card.popular{border-color:var(--primary);box-shadow:0 12px 30px rgba(26,115,232,0.15);}
-.popular-badge{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--primary);color:#fff;font-size:.72rem;font-weight:700;padding:.3rem 1rem;border-radius:999px;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
-.plan-name{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:.8rem}
-.plan-price{font-size:3.5rem;font-weight:900;letter-spacing:-2px;line-height:1;margin-bottom:.3rem;color:var(--text);}
-.plan-cycle{font-size:.875rem;color:var(--muted);margin-bottom:1.8rem}
-.plan-features{list-style:none;display:flex;flex-direction:column;gap:.8rem;margin-bottom:2rem}
-.plan-features li{font-size:.875rem;color:var(--muted);display:flex;gap:.6rem;align-items:center;font-weight:500;}
-.plan-features li::before{content:'✓';color:var(--success);font-weight:700;flex-shrink:0}
-.plan-cta{width:100%;padding:.85rem;border-radius:10px;font-size:.95rem;font-weight:600;cursor:pointer;transition:all .25s;text-decoration:none;display:block;text-align:center}
-.plan-cta-solid{background:var(--primary);color:#fff;border:none;box-shadow:0 4px 14px var(--primary-glow)}
-.plan-cta-solid:hover{transform:translateY(-2px);box-shadow:0 6px 20px var(--primary-glow)}
-.plan-cta-outline{background:none;border:1px solid var(--border);color:var(--text)}
-.plan-cta-outline:hover{border-color:var(--primary);color:var(--primary)}
-
-/* TESTIMONIALS */
-.testimonials-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin-top:4rem}
-.testimonial-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:2rem;transition:all .3s;box-shadow:0 2px 8px rgba(0,0,0,0.02);}
-.testimonial-card:hover{border-color:rgba(26,115,232,0.3);transform:translateY(-3px);box-shadow:0 10px 20px rgba(0,0,0,0.05);}
-.stars{color:var(--warning);font-size:1rem;margin-bottom:1rem}
-.testimonial-text{font-size:.9rem;color:var(--muted);line-height:1.8;font-style:italic;margin-bottom:1.5rem}
-.testimonial-author{display:flex;align-items:center;gap:.75rem}
-.author-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem;flex-shrink:0}
-.author-name{font-size:.875rem;font-weight:600;color:var(--text);}
-.author-title{font-size:.75rem;color:var(--muted)}
-
-/* FAQ */
-.faq-list{display:flex;flex-direction:column;gap:1rem;margin-top:3rem;max-width:720px;margin-left:auto;margin-right:auto}
-.faq-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
-.faq-q{width:100%;padding:1.2rem 1.5rem;background:none;border:none;color:var(--text);font-size:.95rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:color .2s;text-align:left;font-family:inherit}
-.faq-q:hover{color:var(--primary)}
-.faq-icon{transition:transform .3s;font-size:1.2rem;color:var(--muted);flex-shrink:0}
-.faq-a{max-height:0;overflow:hidden;transition:max-height .3s ease;padding:0 1.5rem}
-.faq-a.open{max-height:200px;padding-bottom:1.2rem}
-.faq-a p{font-size:.875rem;color:var(--muted);line-height:1.8}
-.faq-item.active .faq-icon{transform:rotate(45deg)}
-
-/* FINAL CTA */
-.cta-section{background:#f8f9fa;border:1px solid var(--border);border-radius:24px;padding:5rem 3rem;text-align:center;position:relative;overflow:hidden;margin:3rem auto;max-width:1200px}
-.cta-section h2{font-size:clamp(2rem,4vw,3.5rem);font-weight:900;letter-spacing:-1.5px;margin-bottom:1rem;color:var(--text);}
-.cta-section p{color:var(--muted);font-size:1.05rem;margin-bottom:2.5rem}
-.cta-features{display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;margin-bottom:3rem}
-.cta-feature{display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:var(--muted);font-weight:500;}
-.cta-feature span{color:var(--success)}
-
-/* FOOTER */
-footer{border-top:1px solid var(--border);padding:4rem 2rem 2rem;background:#ffffff;}
-.footer-inner{max-width:1200px;margin:0 auto}
-.footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;margin-bottom:3rem}
-.footer-logo{font-size:1.3rem;font-weight:800;color:var(--text);margin-bottom:.75rem;display:flex;align-items:center;gap:0.5rem;}
-.footer-desc{font-size:.825rem;color:var(--muted);line-height:1.8;max-width:260px}
-.footer-col h4{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text);margin-bottom:1rem}
-.footer-col ul{list-style:none;display:flex;flex-direction:column;gap:.5rem}
-.footer-col ul li a{font-size:.85rem;color:var(--muted);text-decoration:none;transition:color .2s}
-.footer-col ul li a:hover{color:var(--primary)}
-.footer-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:2rem;border-top:1px solid var(--border);font-size:.8rem;color:var(--muted)}
-
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-.float{animation:float 4s ease-in-out infinite}
-
-/* BG GRID */
-.bg-grid{position:fixed;top:0;left:0;right:0;bottom:0;background-image:linear-gradient(rgba(0,0,0,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,0.03) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0}
-main{position:relative;z-index:1}
-
-/* HAMBURGER BUTTON */
-.hamburger{display:none;flex-direction:column;justify-content:center;gap:5px;cursor:pointer;padding:8px;border:none;background:none;border-radius:8px;transition:background .2s}
-.hamburger:hover{background:rgba(0,0,0,0.05)}
-.hamburger span{display:block;width:22px;height:2px;background:var(--text);border-radius:2px;transition:all .3s ease}
-.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
-.hamburger.open span:nth-child(2){opacity:0;transform:scaleX(0)}
-.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
-
-/* MOBILE DRAWER */
-.mobile-menu{display:none;position:fixed;top:68px;left:0;right:0;z-index:99;background:rgba(255,255,255,0.98);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);padding:1.5rem;flex-direction:column;gap:.5rem;transform:translateY(-10px);opacity:0;transition:transform .3s ease, opacity .3s ease;box-shadow:0 10px 20px rgba(0,0,0,0.1);}
-.mobile-menu.open{transform:translateY(0);opacity:1}
-.mobile-menu a{display:block;padding:.85rem 1rem;color:var(--muted);text-decoration:none;font-size:1rem;font-weight:500;border-radius:10px;transition:all .2s}
-.mobile-menu a:hover{color:var(--primary);background:rgba(26,115,232,0.05)}
-.mobile-menu-divider{height:1px;background:var(--border);margin:.5rem 0}
-.mobile-menu-ctas{display:flex;flex-direction:column;gap:.75rem;margin-top:.5rem}
-
-@media(max-width:768px){
-  .nav-links{display:none}
-  .hamburger{display:flex}
-  .mobile-menu{display:flex}
-  .benefits-grid{grid-template-columns:1fr; gap: 3rem;}
-  .stats-grid{grid-template-columns:repeat(2,1fr); gap: 1.5rem;}
-  .footer-top{grid-template-columns:1fr; gap: 2rem;}
-  .dash-body{grid-template-columns:1fr}
-  .dash-sidebar{display:none}
-  .kpi-row{grid-template-columns:1fr 1fr;}
-  .chart-row{grid-template-columns:1fr}
-  .hero { padding: 120px 1.5rem 60px; }
-  section { padding: 4rem 1.5rem; }
-  .cta-section { padding: 3rem 1.5rem; border-radius: 16px; margin: 2rem 1.5rem;}
-  .btn-ghost { padding: 0.5rem 0.8rem; }
-  nav { padding: 0 1rem; }
+  /* Shapes & Shadows */
+  --radius: 8px;
+  --shadow-subtle: rgba(0, 0, 0, 0.08) 0px 1px 3px 0px, rgba(0, 0, 0, 0.06) 0px 1px 2px -1px;
+  --shadow-card: rgba(0, 0, 0, 0.09) 0px 4px 12px 0px, rgba(0, 0, 0, 0.06) 0px 1px 3px 0px;
 }
 
-@media(max-width:480px){
-  .nav-ctas .btn-ghost{display:none} 
-  .kpi-row{grid-template-columns:1fr}
-  .stats-grid{grid-template-columns:1fr}
-  .hero-ctas{flex-direction:column}
-  .hero-ctas a{width:100%;text-align:center}
-  .nav-logo{font-size:1.2rem}
-  .btn-primary{padding:0.5rem 1rem;font-size:0.8rem}
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-vellum);
+  color: var(--color-slate-900);
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle Technical Blueprint Grid Background */
+.bg-grid {
+  position: fixed;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+main {
+  position: relative;
+  z-index: 1;
+}
+
+/* ========================================================
+   NAVIGATION BAR
+   ======================================================== */
+nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--color-frost);
+  transition: all 0.25s ease;
+}
+
+.nav-container {
+  max-width: 1200px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-logo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-ink-black);
+  letter-spacing: -0.5px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+}
+
+.nav-logo .logo-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius);
+  background: var(--color-vermillion-signal);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+
+.nav-logo .brand-asterisk {
+  color: var(--color-vermillion-signal);
+  font-weight: 800;
+  margin-left: 1px;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  list-style: none;
+}
+
+.nav-links a {
+  color: var(--color-slate-700);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  transition: color 0.15s ease;
+}
+
+.nav-links a:hover {
+  color: var(--color-ink-black);
+}
+
+.nav-ctas {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-ghost-nav {
+  border: 1px solid var(--color-cloud);
+  background: transparent;
+  color: var(--color-slate-900);
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.btn-ghost-nav:hover {
+  border-color: var(--color-slate-900);
+  background: var(--color-paper);
+}
+
+.btn-nav-sunset {
+  background: var(--gradient-vermillion-signal);
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(228, 43, 12, 0.2);
+  transition: all 0.2s ease;
+}
+
+.btn-nav-sunset:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 4px 14px rgba(228, 43, 12, 0.3);
+}
+
+/* Mobile Hamburger */
+.hamburger {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  padding: 8px;
+  border: 1px solid var(--color-frost);
+  background: var(--color-paper);
+  border-radius: var(--radius);
+}
+
+.hamburger span {
+  display: block;
+  width: 20px;
+  height: 2px;
+  background: var(--color-slate-900);
+  transition: all 0.25s ease;
+}
+
+.hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+/* Mobile Menu Drawer */
+.mobile-menu {
+  display: none;
+  position: fixed;
+  top: 64px;
+  left: 0;
+  right: 0;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--color-frost);
+  padding: 1.25rem 1.5rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 99;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+}
+
+.mobile-menu.open {
+  display: flex;
+}
+
+.mobile-menu a {
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--color-slate-700);
+  border-radius: var(--radius);
+  transition: all 0.15s ease;
+}
+
+.mobile-menu a:hover {
+  background: var(--color-vellum);
+  color: var(--color-ink-black);
+}
+
+/* ========================================================
+   HERO SECTION (Split Layout on Vellum)
+   ======================================================== */
+.hero {
+  padding: 130px 1.5rem 80px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.hero-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  align-items: center;
+}
+
+.hero-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--color-cloud);
+  background: var(--color-paper);
+  border-radius: var(--radius);
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-slate-600);
+  letter-spacing: 0.3px;
+  margin-bottom: 1.5rem;
+}
+
+.eyebrow-pill .signal-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-vermillion-signal);
+}
+
+.hero h1 {
+  font-size: clamp(2.5rem, 4.2vw, 4.2rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -1.8px;
+  color: var(--color-slate-900);
+  margin-bottom: 1.5rem;
+}
+
+.hero h1 strong {
+  font-weight: 700;
+}
+
+.hero p.hero-desc {
+  font-size: 1.125rem;
+  color: var(--color-slate-600);
+  line-height: 1.6;
+  max-width: 520px;
+  margin-bottom: 2rem;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.btn-vermillion-cta {
+  background-color: var(--color-vermillion-signal);
+  color: #ffffff;
+  padding: 14px 24px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: none;
+  box-shadow: 0 2px 6px rgba(228, 43, 12, 0.25);
+  transition: all 0.2s ease;
+}
+
+.btn-vermillion-cta:hover {
+  background-color: #cf2609;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(228, 43, 12, 0.35);
+}
+
+.btn-outline-action {
+  border: 1px solid var(--color-cloud);
+  background: var(--color-paper);
+  color: var(--color-slate-900);
+  padding: 14px 22px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  transition: all 0.2s ease;
+}
+
+.btn-outline-action:hover {
+  border-color: var(--color-slate-900);
+}
+
+.hero-trust-sub {
+  margin-top: 1.5rem;
+  font-size: 13px;
+  color: var(--color-iron);
+}
+
+.hero-trust-sub span {
+  color: var(--color-slate-900);
+  font-weight: 600;
+}
+
+/* ========================================================
+   COMMAND DECK MOCKUP TILE
+   ======================================================== */
+.hero-right {
+  position: relative;
+}
+
+.command-deck-tile {
+  background: var(--color-paper);
+  border: 1px solid var(--color-frost);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.deck-header {
+  height: 42px;
+  background: var(--color-vellum);
+  border-bottom: 1px solid var(--color-frost);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1rem;
+}
+
+.deck-header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deck-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-cloud);
+}
+
+.deck-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-slate-600);
+}
+
+.deck-status-live {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-vermillion-signal);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.deck-status-live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-vermillion-signal);
+}
+
+.deck-body {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  min-height: 290px;
+}
+
+.deck-sidebar {
+  background: var(--color-vellum);
+  border-right: 1px solid var(--color-frost);
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.deck-nav-item {
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-slate-600);
+  border-radius: 4px;
+}
+
+.deck-nav-item.active {
+  background: var(--color-paper);
+  color: var(--color-slate-900);
+  font-weight: 600;
+  border-left: 2px solid var(--color-vermillion-signal);
+}
+
+.deck-content {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--color-paper);
+}
+
+.deck-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.deck-kpi {
+  border: 1px solid var(--color-frost);
+  border-radius: var(--radius);
+  padding: 0.6rem;
+  background: var(--color-paper);
+}
+
+.deck-kpi-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  color: var(--color-slate-600);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.deck-kpi-val {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+  margin-top: 2px;
+}
+
+.deck-kpi-delta {
+  font-size: 9px;
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.carbon-console-card {
+  background: var(--color-carbon);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 0.85rem;
+}
+
+.console-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-mist);
+  margin-bottom: 0.5rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.console-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.console-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+
+.console-tag {
+  background: rgba(228, 43, 12, 0.25);
+  color: #ff5733;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+/* ========================================================
+   TRUST LOGO STRIP (Printed Masthead)
+   ======================================================== */
+.trust-strip {
+  background: var(--color-paper);
+  border-top: 1px solid var(--color-frost);
+  border-bottom: 1px solid var(--color-frost);
+  padding: 3rem 1.5rem;
+}
+
+.trust-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.trust-eyebrow {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+  color: var(--color-slate-600);
+  margin-bottom: 1.75rem;
+}
+
+.trust-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3.5rem;
+  flex-wrap: wrap;
+}
+
+.trust-logo-item {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-slate-700);
+  letter-spacing: -0.5px;
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+.trust-logo-item:hover {
+  opacity: 1;
+  color: var(--color-ink-black);
+}
+
+/* ========================================================
+   CORE MODULES (3-Column Feature Cards)
+   ======================================================== */
+.section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 5.5rem 1.5rem;
+}
+
+.section-header {
+  max-width: 680px;
+  margin-bottom: 3.5rem;
+}
+
+.section-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-slate-600);
+  margin-bottom: 0.75rem;
+}
+
+.section-title {
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  font-weight: 400;
+  letter-spacing: -1.2px;
+  color: var(--color-slate-900);
+  line-height: 1.15;
+}
+
+.section-title strong {
+  font-weight: 700;
+}
+
+.section-desc {
+  font-size: 1.05rem;
+  color: var(--color-slate-600);
+  margin-top: 1rem;
+  line-height: 1.6;
+}
+
+.modules-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+.module-card {
+  background: var(--color-paper);
+  border: 1px solid var(--color-frost);
+  border-radius: var(--radius);
+  padding: 2rem;
+  box-shadow: var(--shadow-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.2s ease;
+}
+
+.module-card:hover {
+  border-color: rgba(228, 43, 12, 0.4);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-2px);
+}
+
+.module-icon {
+  font-size: 1.5rem;
+  margin-bottom: 1.25rem;
+  color: var(--color-slate-600);
+}
+
+.module-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-slate-900);
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.3px;
+}
+
+.module-body {
+  font-size: 14px;
+  color: var(--color-slate-600);
+  line-height: 1.6;
+  margin-bottom: 1.25rem;
+}
+
+.module-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tag-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  background: var(--color-vellum);
+  border: 1px solid var(--color-frost);
+  color: var(--color-slate-700);
+}
+
+/* ========================================================
+   TESTIMONIAL & STATS BLOCK
+   ======================================================== */
+.testimonial-section {
+  background: var(--color-paper);
+  border-top: 1px solid var(--color-frost);
+  border-bottom: 1px solid var(--color-frost);
+  padding: 5rem 1.5rem;
+}
+
+.testimonial-inner {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.quote-mark {
+  color: var(--color-vermillion-signal);
+  font-size: 3rem;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.quote-text {
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  font-weight: 300;
+  line-height: 1.35;
+  letter-spacing: -0.5px;
+  color: var(--color-slate-900);
+  margin: 0.5rem 0 1.5rem;
+}
+
+.quote-author {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-slate-900);
+}
+
+.quote-role {
+  font-size: 13px;
+  color: var(--color-slate-600);
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+  margin-top: 3.5rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--color-frost);
+}
+
+.stat-metric {
+  font-size: clamp(2.5rem, 3.5vw, 3.75rem);
+  font-weight: 300;
+  letter-spacing: -1.5px;
+  color: var(--color-slate-900);
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: var(--color-slate-600);
+  margin-top: 0.5rem;
+}
+
+/* ========================================================
+   PRICING SECTION
+   ======================================================== */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2rem;
+  max-width: 840px;
+  margin: 0 auto;
+}
+
+.pricing-card {
+  background: var(--color-paper);
+  border: 1px solid var(--color-frost);
+  border-radius: var(--radius);
+  padding: 2.5rem;
+  box-shadow: var(--shadow-subtle);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.pricing-card.featured {
+  border-color: var(--color-vermillion-signal);
+  box-shadow: 0 4px 20px rgba(228, 43, 12, 0.12);
+}
+
+.pricing-badge {
+  position: absolute;
+  top: -12px;
+  left: 2rem;
+  background: var(--color-vermillion-signal);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 3px 10px;
+  border-radius: var(--radius);
+}
+
+.plan-name {
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--color-slate-600);
+  margin-bottom: 0.75rem;
+}
+
+.plan-price {
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: -1.5px;
+  color: var(--color-slate-900);
+  line-height: 1;
+}
+
+.plan-cycle {
+  font-size: 13px;
+  color: var(--color-slate-600);
+  margin: 0.5rem 0 1.75rem;
+}
+
+.plan-features {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.plan-features li {
+  font-size: 14px;
+  color: var(--color-slate-600);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.plan-features li::before {
+  content: '✓';
+  color: var(--color-vermillion-signal);
+  font-weight: 700;
+}
+
+/* ========================================================
+   FINAL INVERTED CTA PANEL (Carbon Surface Level 2)
+   ======================================================== */
+.final-cta {
+  background: var(--color-carbon);
+  color: #ffffff;
+  border-radius: var(--radius);
+  max-width: 1200px;
+  margin: 2rem auto 5rem;
+  padding: 4.5rem 2rem;
+  text-align: center;
+  box-shadow: var(--shadow-card);
+}
+
+.final-cta h2 {
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  font-weight: 400;
+  letter-spacing: -1px;
+  margin-bottom: 1rem;
+}
+
+.final-cta h2 strong {
+  font-weight: 700;
+}
+
+.final-cta p {
+  color: var(--color-cloud);
+  font-size: 1.1rem;
+  max-width: 560px;
+  margin: 0 auto 2rem;
+}
+
+/* ========================================================
+   FOOTER
+   ======================================================== */
+footer {
+  background: var(--color-paper);
+  border-top: 1px solid var(--color-frost);
+  padding: 4rem 1.5rem 2.5rem;
+}
+
+.footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 3rem;
+  margin-bottom: 3rem;
+}
+
+.footer-col h4 {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-slate-900);
+  margin-bottom: 1rem;
+}
+
+.footer-col ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.footer-col ul li a {
+  font-size: 13px;
+  color: var(--color-slate-600);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-col ul li a:hover {
+  color: var(--color-vermillion-signal);
+}
+
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 2rem;
+  border-top: 1px solid var(--color-frost);
+  font-size: 12px;
+  color: var(--color-slate-600);
+}
+
+/* ========================================================
+   RESPONSIVE DESIGN FOR ALL SCREEN SIZES
+   (Mobile, Tablets, Chromebooks, Laptops, 4K)
+   ======================================================== */
+
+/* Chromebooks & Small Laptops (1024px to 1280px) */
+@media (max-width: 1100px) {
+  .hero-split {
+    gap: 2rem;
+  }
+  .modules-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Tablets & Foldables (768px to 1023px) */
+@media (max-width: 900px) {
+  .hero-split {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+  .hero {
+    padding-top: 100px;
+  }
+  .deck-body {
+    grid-template-columns: 1fr;
+  }
+  .deck-sidebar {
+    display: none;
+  }
+  .pricing-grid {
+    grid-template-columns: 1fr;
+  }
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+}
+
+/* Mobile Screens (Under 768px) */
+@media (max-width: 768px) {
+  .nav-links {
+    display: none;
+  }
+  .hamburger {
+    display: flex;
+  }
+  .modules-grid {
+    grid-template-columns: 1fr;
+  }
+  .stats-row {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .trust-logos {
+    gap: 2rem;
+  }
+  .section {
+    padding: 3.5rem 1.25rem;
+  }
+  .hero-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+  .hero-actions a {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* Small Mobile Screens (320px to 480px) */
+@media (max-width: 480px) {
+  nav {
+    height: 58px;
+  }
+  .nav-container {
+    padding: 0 1rem;
+  }
+  .btn-ghost-nav {
+    display: none;
+  }
+  .hero {
+    padding: 90px 1rem 50px;
+  }
+  .hero h1 {
+    font-size: 2.2rem;
+    letter-spacing: -1px;
+  }
+  .deck-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
+  .footer-bottom {
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: center;
+  }
+  .final-cta {
+    margin: 1rem;
+    padding: 3rem 1.25rem;
+  }
 }
 </style>
 </head>
 <body>
+
 <div class="bg-grid"></div>
 
-<!-- NAV -->
+<!-- STICKY TOP NAV -->
 <nav id="navbar">
-  <div class="nav-logo">
-    <img src="/logo.png" alt="MyTechERP Logo" style="height:28px;" onerror="this.style.display='none'" />
-    MyTechERP
-  </div>
-  <ul class="nav-links">
-    <li><a href="#features">Features</a></li>
-    <li><a href="#modules">Modules</a></li>
-    <li><a href="#pricing">Pricing</a></li>
-    <li><a href="#testimonials">Customers</a></li>
-    <li><a href="#faq">FAQ</a></li>
-  </ul>
-  <div class="nav-ctas">
-    <a href="/login" class="btn-ghost">Sign In</a>
-    <a href="/signup" class="btn-primary">Start Free Trial</a>
-    <button class="hamburger" id="hamburger" aria-label="Toggle menu" onclick="toggleMobileMenu()">
-      <span></span><span></span><span></span>
-    </button>
+  <div class="nav-container">
+    <a href="/" class="nav-logo">
+      <div class="logo-mark">FZ</div>
+      <span>FieldZenPro<span class="brand-asterisk">*</span></span>
+    </a>
+
+    <ul class="nav-links">
+      <li><a href="#modules">Modules</a></li>
+      <li><a href="#dispatch">Dispatch</a></li>
+      <li><a href="#inventory">Inventory</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="/about">About</a></li>
+    </ul>
+
+    <div class="nav-ctas">
+      <a href="/login" class="btn-ghost-nav">Sign In</a>
+      <a href="/signup" class="btn-nav-sunset">Start Free Trial</a>
+      <button class="hamburger" id="hamburgerBtn" aria-label="Toggle navigation" onclick="toggleMobileNav()">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </div>
 </nav>
 
 <!-- MOBILE DRAWER -->
 <div class="mobile-menu" id="mobileMenu">
-  <a href="#features" onclick="closeMobileMenu()">Features</a>
-  <a href="#modules" onclick="closeMobileMenu()">Modules</a>
-  <a href="#pricing" onclick="closeMobileMenu()">Pricing</a>
-  <a href="#testimonials" onclick="closeMobileMenu()">Customers</a>
-  <a href="#faq" onclick="closeMobileMenu()">FAQ</a>
-  <div class="mobile-menu-divider"></div>
-  <div class="mobile-menu-ctas">
-    <a href="/login" class="btn-ghost" style="text-align:center">Sign In</a>
-    <a href="/signup" class="btn-primary" style="text-align:center;padding:.75rem 1rem">Start Free Trial</a>
-  </div>
+  <a href="#modules" onclick="closeMobileNav()">Core Modules</a>
+  <a href="#dispatch" onclick="closeMobileNav()">Dispatch & Work Orders</a>
+  <a href="#inventory" onclick="closeMobileNav()">Inventory & Warehouses</a>
+  <a href="#pricing" onclick="closeMobileNav()">Pricing Plans</a>
+  <a href="/about" onclick="closeMobileNav()">About Company</a>
+  <div style="height: 1px; background: var(--color-frost); margin: 0.5rem 0;"></div>
+  <a href="/login" style="font-weight: 600; text-align: center;">Sign In</a>
+  <a href="/signup" class="btn-vermillion-cta" style="justify-content: center;">Start Free Trial →</a>
 </div>
 
 <main>
-<!-- HERO -->
-<div class="hero">
-  <div class="hero-badge"><span></span> NOW LIVE — Version 2.0 is here</div>
-  <h1>The ERP Built for<br /><span class="grad">Field Service Teams</span></h1>
-  <p>Stop juggling spreadsheets, emails, and outdated software. MyTechERP puts your customers, work orders, invoices, and team in one beautifully unified platform.</p>
-  <div class="hero-ctas">
-    <a href="/signup" class="btn-hero btn-hero-primary">Start Free — No credit card needed</a>
-    <a href="#features" class="btn-hero btn-hero-outline">Explore Features →</a>
-  </div>
-  <p class="hero-sub"><span>✓ 14-day free trial</span> &nbsp;·&nbsp; No setup fees &nbsp;·&nbsp; Cancel anytime</p>
 
-  <!-- DASHBOARD MOCKUP -->
-  <div class="hero-visual float">
-    <div class="dashboard-mock">
-      <div class="dash-topbar">
-        <div class="dot" style="background:#ff5f57"></div>
-        <div class="dot" style="background:#ffc02d"></div>
-        <div class="dot" style="background:#2aca44"></div>
-        <span style="margin-left:.5rem;font-size:.72rem;color:var(--muted)">MyTechERP Dashboard — Operations Overview</span>
+<!-- HERO SECTION -->
+<section class="hero">
+  <div class="hero-split">
+    <div class="hero-left">
+      <div class="eyebrow-pill">
+        <span class="signal-dot"></span>
+        FIELD COMMAND SYSTEM v2.0
       </div>
-      <div class="dash-body">
-        <div class="dash-sidebar">
-          <div class="dash-nav-item active">📊 Dashboard</div>
-          <div class="dash-nav-item">👥 Customers</div>
-          <div class="dash-nav-item">🔧 Work Orders</div>
-          <div class="dash-nav-item">📦 Inventory</div>
-          <div class="dash-nav-item">📄 Invoices</div>
-          <div class="dash-nav-item">💰 Payroll</div>
-          <div class="dash-nav-item">📋 Contracts</div>
-        </div>
-        <div class="dash-main">
-          <div class="kpi-row">
-            <div class="kpi-card"><div class="kpi-label">Total Revenue</div><div class="kpi-value">$284K</div><div class="kpi-change">↑ 12.4% this month</div></div>
-            <div class="kpi-card"><div class="kpi-label">Active Jobs</div><div class="kpi-value">47</div><div class="kpi-change">↑ 8 new today</div></div>
-            <div class="kpi-card"><div class="kpi-label">Customers</div><div class="kpi-value">1,284</div><div class="kpi-change">↑ 3.1% this week</div></div>
-            <div class="kpi-card"><div class="kpi-label">Pending Invoice</div><div class="kpi-value">$38K</div><div class="kpi-change" style="color:var(--warning)">12 overdue</div></div>
+      <h1>The Industrial Control Deck for <strong>Field Operations</strong></h1>
+      <p class="hero-desc">
+        FieldZenPro unites work order dispatch, client CRM, multi-warehouse stock, and real-time invoicing into one surgical, high-velocity surface.
+      </p>
+      <div class="hero-actions">
+        <a href="/signup" class="btn-vermillion-cta">
+          Start Free Trial <span>→</span>
+        </a>
+        <a href="#modules" class="btn-outline-action">Explore Architecture</a>
+      </div>
+      <p class="hero-trust-sub">
+        <span>✓ 14-day full access</span> · No credit card required · Instant setup
+      </p>
+    </div>
+
+    <!-- COMMAND DECK MOCKUP TILE -->
+    <div class="hero-right">
+      <div class="command-deck-tile">
+        <div class="deck-header">
+          <div class="deck-header-left">
+            <span class="deck-dot"></span>
+            <span class="deck-dot"></span>
+            <span class="deck-dot"></span>
+            <span class="deck-title" style="margin-left: 6px;">FieldZenPro Dispatch Console</span>
           </div>
-          <div class="chart-row">
-            <div class="chart-box">
-              <div class="bar-label">Revenue (Last 6 months)</div>
-              <div class="chart-bars" id="bars"></div>
+          <div class="deck-status-live">SYS LIVE</div>
+        </div>
+        <div class="deck-body">
+          <div class="deck-sidebar">
+            <div class="deck-nav-item active">Console</div>
+            <div class="deck-nav-item">Work Orders</div>
+            <div class="deck-nav-item">Dispatch Grid</div>
+            <div class="deck-nav-item">Inventory</div>
+            <div class="deck-nav-item">Financials</div>
+          </div>
+          <div class="deck-content">
+            <div class="deck-kpi-grid">
+              <div class="deck-kpi">
+                <div class="deck-kpi-label">Active Orders</div>
+                <div class="deck-kpi-val">142</div>
+                <div class="deck-kpi-delta">↑ 18 this shift</div>
+              </div>
+              <div class="deck-kpi">
+                <div class="deck-kpi-label">Field Units</div>
+                <div class="deck-kpi-val">48/50</div>
+                <div class="deck-kpi-delta">96% utilized</div>
+              </div>
+              <div class="deck-kpi">
+                <div class="deck-kpi-label">Invoice Rate</div>
+                <div class="deck-kpi-val">$328K</div>
+                <div class="deck-kpi-delta">↑ 14% vs avg</div>
+              </div>
             </div>
-            <div class="chart-box">
-              <div class="bar-label">Job Completion Rate</div>
-              <div style="font-size:2rem;font-weight:900;color:var(--success);margin-top:.5rem">94.6%</div>
-              <div style="font-size:.7rem;color:var(--muted);margin-top:.3rem">↑ from 89% last quarter</div>
+
+            <div class="carbon-console-card">
+              <div class="console-title">
+                <span>Active Field Queue</span>
+                <span>4 Priority Dispatches</span>
+              </div>
+              <div class="console-rows">
+                <div class="console-row">
+                  <span>WO-9021 · Chiller Overhaul</span>
+                  <span class="console-tag">EN ROUTE</span>
+                </div>
+                <div class="console-row">
+                  <span>WO-9022 · Sensor Calibration</span>
+                  <span class="console-tag">IN PROGRESS</span>
+                </div>
+                <div class="console-row">
+                  <span>WO-9023 · Emergency Valve Audit</span>
+                  <span class="console-tag">ASSIGNED</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- LOGOS -->
-<div class="logos">
-  <p>Trusted by field service teams around the world</p>
-  <div class="logos-row">
-    <div class="logo-item">TechServe</div>
-    <div class="logo-item">ProFacility</div>
-    <div class="logo-item">RapidFix</div>
-    <div class="logo-item">EliteOps</div>
-    <div class="logo-item">ServicePro+</div>
-    <div class="logo-item">FieldForce</div>
-  </div>
-</div>
-
-<!-- STATS -->
-<div class="stats-section">
-  <div class="stats-grid">
-    <div><div class="stat-number">98%</div><div class="stat-label">Customer Satisfaction</div></div>
-    <div><div class="stat-number">3.2x</div><div class="stat-label">Faster Invoice Processing</div></div>
-    <div><div class="stat-number">40%</div><div class="stat-label">Reduction in Admin Hours</div></div>
-    <div><div class="stat-number">12K+</div><div class="stat-label">Work Orders Managed</div></div>
-  </div>
-</div>
-
-<!-- FEATURES / MODULES -->
-<section id="modules">
-  <div class="section-badge">Core Modules</div>
-  <div class="section-title">Everything your team needs,<br /><span style="color:var(--muted)">built into one platform</span></div>
-  <div class="features-grid">
-
-    <div class="feature-card">
-      <div class="feature-icon">👥</div>
-      <h3>CRM & Customer Management</h3>
-      <p>Full customer lifecycle management. Track interactions, sites, contact history, and contracts in one place with powerful filtering and search.</p>
-      <div class="feature-tags"><span class="tag">Contacts</span><span class="tag">Sites</span><span class="tag">Contract History</span></div>
-    </div>
-
-    <div class="feature-card">
-      <div class="feature-icon" style="background:rgba(52,168,83,0.1);color:var(--accent)">🔧</div>
-      <h3>Work Order & Dispatch</h3>
-      <p>Create, assign, and track work orders in real time. Dispatch technicians intelligently with drag-and-drop scheduling and live job status updates.</p>
-      <div class="feature-tags"><span class="tag">Dispatch</span><span class="tag">GPS Tracking</span><span class="tag">Priority Queue</span></div>
-    </div>
-
-    <div class="feature-card">
-      <div class="feature-icon" style="background:rgba(242,153,0,0.1);color:var(--warning)">📦</div>
-      <h3>Inventory & Warehousing</h3>
-      <p>Track stock levels across multiple warehouses. Automate reorder points, fulfill work orders from inventory, and reconcile with procurement.</p>
-      <div class="feature-tags"><span class="tag">Multi-Warehouse</span><span class="tag">Reorder Alerts</span><span class="tag">Transfer</span></div>
-    </div>
-
-    <div class="feature-card">
-      <div class="feature-icon">📝</div>
-      <h3>Quotations & Sales Pipeline</h3>
-      <p>Build professional quotes with digital signature support. Automated approval workflows, PDF generation, and direct conversion to invoices or contracts.</p>
-      <div class="feature-tags"><span class="tag">Digital Signatures</span><span class="tag">PDF Export</span><span class="tag">Approval Flow</span></div>
-    </div>
-
-    <div class="feature-card">
-      <div class="feature-icon" style="background:rgba(52,168,83,0.1);color:var(--accent)">🧾</div>
-      <h3>Invoicing & Payments</h3>
-      <p>Generate, send, and collect payments on invoices automatically. Stripe integration for online payments, with full audit trail and aging reports.</p>
-      <div class="feature-tags"><span class="tag">Stripe</span><span class="tag">Auto-Send</span><span class="tag">Aging Reports</span></div>
-    </div>
-
-    <div class="feature-card">
-      <div class="feature-icon" style="background:rgba(242,153,0,0.1);color:var(--warning)">💳</div>
-      <h3>Contracts & AMCs</h3>
-      <p>Manage Annual Maintenance Contracts with automatic work order generation, client self-service portal, and renewal reminders.</p>
-      <div class="feature-tags"><span class="tag">Auto Renewal</span><span class="tag">AMC</span><span class="tag">SLA Tracking</span></div>
-    </div>
-
-    <div class="feature-card">
-      <div class="feature-icon">💰</div>
-      <h3>HR & Payroll</h3>
-      <p>Manage your workforce with attendance, leave management, performance tracking, and automated payroll calculation with PDF pay slips.</p>
-      <div class="feature-tags"><span class="tag">Attendance</span><span class="tag">Leave</span><span class="tag">Pay Slips</span></div>
-    </div>
-
-    <div class="feature-card">
-      <div class="feature-icon" style="background:rgba(52,168,83,0.1);color:var(--accent)">🏭</div>
-      <h3>Procurement & Purchasing</h3>
-      <p>End-to-end purchase order management. Create POs, receive goods to warehouse, track supplier history, and reconcile invoices automatically.</p>
-      <div class="feature-tags"><span class="tag">PO Management</span><span class="tag">GRN</span><span class="tag">Vendor Mgmt</span></div>
-    </div>
-
-    <div class="feature-card">
-      <div class="feature-icon" style="background:rgba(242,153,0,0.1);color:var(--warning)">📋</div>
-      <h3>Checklist Form Builder</h3>
-      <p>Build custom digital checklists for technicians. Attach to work orders, capture signatures, and generate compliance reports automatically.</p>
-      <div class="feature-tags"><span class="tag">Custom Forms</span><span class="tag">Signatures</span><span class="tag">Compliance</span></div>
-    </div>
-
-  </div>
-</section>
-
-<!-- BENEFITS -->
-<section id="features" style="border-top:1px solid var(--border);padding-top:7rem">
-  <div class="section-badge">Why MyTechERP</div>
-  <div class="section-title">Built for field service.<br /><span style="color:var(--muted)">Designed to grow with you.</span></div>
-  <div class="benefits-grid">
-    <div class="benefit-list">
-      <div class="benefit-item">
-        <div class="benefit-dot"></div>
-        <div><h4>Real-time across every device</h4><p>Your team in the field and at the office see the same live data. Technicians update job status from mobile, dispatchers see it instantly on desktop.</p></div>
-      </div>
-      <div class="benefit-item">
-        <div class="benefit-dot"></div>
-        <div><h4>Role-based access control</h4><p>Set granular permissions per user role — Admins, Managers, Engineers, Technicians, and Customer portals. No one sees more than they need.</p></div>
-      </div>
-      <div class="benefit-item">
-        <div class="benefit-dot"></div>
-        <div><h4>Offline-first with sync</h4><p>Technicians in remote areas work offline without interruption. Data syncs automatically the moment they reconnect, with zero data loss.</p></div>
-      </div>
-      <div class="benefit-item">
-        <div class="benefit-dot"></div>
-        <div><h4>Enterprise-grade security</h4><p>JWT authentication, Azure Key Vault, multi-tenant data isolation, full audit logs, and HTTPS everywhere. Your data is locked down tight.</p></div>
-      </div>
-    </div>
-    <div class="benefit-visual">
-      <div style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:1.2rem">Performance Metrics</div>
-      <div class="metric-list">
-        <div><div class="metric-row"><span class="metric-name">First Invoice Time</span><span class="metric-val">↓ 68%</span></div><div class="metric-bar-wrap"><div class="metric-bar" style="width:68%"></div></div></div>
-        <div><div class="metric-row"><span class="metric-name">Job Completion Rate</span><span class="metric-val">↑ 94%</span></div><div class="metric-bar-wrap"><div class="metric-bar" style="width:94%"></div></div></div>
-        <div><div class="metric-row"><span class="metric-name">Admin Hours Saved</span><span class="metric-val">↓ 40%</span></div><div class="metric-bar-wrap"><div class="metric-bar" style="width:40%"></div></div></div>
-        <div><div class="metric-row"><span class="metric-name">Customer Satisfaction</span><span class="metric-val">↑ 98%</span></div><div class="metric-bar-wrap"><div class="metric-bar" style="width:98%"></div></div></div>
-        <div><div class="metric-row"><span class="metric-name">Revenue Visibility</span><span class="metric-val">↑ 100%</span></div><div class="metric-bar-wrap"><div class="metric-bar" style="width:100%"></div></div></div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- PRICING -->
-<section id="pricing" class="pricing-section" style="border-top:1px solid var(--border);padding-top:7rem">
-  <div class="section-badge">Simple Pricing</div>
-  <div class="section-title">One price. Everything included.</div>
-  <p class="section-sub" style="margin:0 auto 1rem">No hidden fees, no per-module charges, no surprises. Pick a plan that fits your team size.</p>
+<!-- TRUST MASTHEAD -->
+<div class="trust-strip">
+  <div class="trust-inner">
+    <div class="trust-eyebrow">Enterprise Field Operators Trusting FieldZenPro</div>
+    <div class="trust-logos">
+      <div class="trust-logo-item">TechServe Global</div>
+      <div class="trust-logo-item">ProFacility Systems</div>
+      <div class="trust-logo-item">RapidFix Industrial</div>
+      <div class="trust-logo-item">EliteOps Engineering</div>
+      <div class="trust-logo-item">ServicePro+ Network</div>
+      <div class="trust-logo-item">FieldForce Solutions</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODULES GRID -->
+<section class="section" id="modules">
+  <div class="section-header">
+    <div class="section-eyebrow">Modular Architecture</div>
+    <div class="section-title">Built with precision for <strong>complex field operations</strong></div>
+    <p class="section-desc">Every subsystem operates with surgical consistency — tight tracking, minimal chrome, and instantaneous execution.</p>
+  </div>
+
+  <div class="modules-grid">
+    <div class="module-card">
+      <div>
+        <div class="module-icon">⚡</div>
+        <div class="module-title">Dispatch & Work Orders</div>
+        <div class="module-body">Real-time scheduling with drag-and-drop assignment, automated ETA tracking, and mobile job execution logs.</div>
+      </div>
+      <div class="module-tags">
+        <span class="tag-badge">Live GPS</span>
+        <span class="tag-badge">Job Queue</span>
+        <span class="tag-badge">Status Flow</span>
+      </div>
+    </div>
+
+    <div class="module-card" id="inventory">
+      <div>
+        <div class="module-icon">📦</div>
+        <div class="module-title">Multi-Warehouse Inventory</div>
+        <div class="module-body">Full inventory tracking across warehouses and mobile truck stock. Auto-replenishment thresholds and procurement flows.</div>
+      </div>
+      <div class="module-tags">
+        <span class="tag-badge">Truck Stock</span>
+        <span class="tag-badge">Parts Reorder</span>
+        <span class="tag-badge">Barcode Logs</span>
+      </div>
+    </div>
+
+    <div class="module-card">
+      <div>
+        <div class="module-icon">📑</div>
+        <div class="module-title">Digital Checklists & DPR</div>
+        <div class="module-body">Custom form builder for site inspections, safety audits, and Daily Progress Reports with customer sign-offs.</div>
+      </div>
+      <div class="module-tags">
+        <span class="tag-badge">Compliance</span>
+        <span class="tag-badge">Signatures</span>
+        <span class="tag-badge">PDF Export</span>
+      </div>
+    </div>
+
+    <div class="module-card">
+      <div>
+        <div class="module-icon">💳</div>
+        <div class="module-title">Invoicing & Stripe Billing</div>
+        <div class="module-body">Generate quotes, convert to work orders, and auto-invoice on job completion. Integrated credit card and ACH collection.</div>
+      </div>
+      <div class="module-tags">
+        <span class="tag-badge">Stripe Online</span>
+        <span class="tag-badge">Aging Reports</span>
+        <span class="tag-badge">ARF Records</span>
+      </div>
+    </div>
+
+    <div class="module-card">
+      <div>
+        <div class="module-icon">👥</div>
+        <div class="module-title">CRM & Customer Portal</div>
+        <div class="module-body">Dedicated client portal where customers view site service history, review quotes, and pay invoices instantly.</div>
+      </div>
+      <div class="module-tags">
+        <span class="tag-badge">Client Portal</span>
+        <span class="tag-badge">Site History</span>
+        <span class="tag-badge">AMC Records</span>
+      </div>
+    </div>
+
+    <div class="module-card">
+      <div>
+        <div class="module-icon">🔄</div>
+        <div class="module-title">Offline-First Mobile Engine</div>
+        <div class="module-body">Field technicians in remote cell-dead zones work uninterrupted. Changes sync safely to MS SQL cloud upon reconnection.</div>
+      </div>
+      <div class="module-tags">
+        <span class="tag-badge">IndexedDB</span>
+        <span class="tag-badge">Conflict Guard</span>
+        <span class="tag-badge">Zero Data Loss</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIAL & METRICS -->
+<div class="testimonial-section">
+  <div class="testimonial-inner">
+    <div class="quote-mark">“</div>
+    <div class="quote-text">
+      FieldZenPro gave our dispatch center complete situational control. Our time-to-invoice dropped from 12 days to under 4 hours, and technicians in basement sites never lose a log.
+    </div>
+    <div class="quote-author">Marcus Sterling</div>
+    <div class="quote-role">VP of Technical Services, Precision Infrastructure</div>
+
+    <div class="stats-row">
+      <div>
+        <div class="stat-metric">68%</div>
+        <div class="stat-label">Faster billing cycle completion</div>
+      </div>
+      <div>
+        <div class="stat-metric">99.8%</div>
+        <div class="stat-label">Offline sync reliability rate</div>
+      </div>
+      <div>
+        <div class="stat-metric">4.5x</div>
+        <div class="stat-label">Technician daily dispatch capacity</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRICING SECTION -->
+<section class="section" id="pricing">
+  <div class="section-header" style="text-align: center; margin: 0 auto 3.5rem;">
+    <div class="section-eyebrow">Straightforward Licensing</div>
+    <div class="section-title">Transparent pricing for <strong>scaling operations</strong></div>
+    <p class="section-desc" style="margin-left: auto; margin-right: auto;">No hidden transaction charges or arbitrary module limits. Every plan includes core ERP subsystems.</p>
+  </div>
+
   <div class="pricing-grid">
-
     <div class="pricing-card">
-      <div class="plan-name">Basic</div>
-      <div class="plan-price">$49<span style="font-size:1.5rem;font-weight:400;color:var(--muted)">.99</span></div>
-      <div class="plan-cycle">per month, billed monthly</div>
-      <ul class="plan-features">
-        <li>Up to 5 active users</li>
-        <li>All core ERP modules</li>
-        <li>CRM, Work Orders, Invoicing</li>
-        <li>Inventory & Procurement</li>
-        <li>Customer Portal</li>
-        <li>Email support</li>
-        <li>14-day free trial</li>
-      </ul>
-      <a href="/signup" class="plan-cta plan-cta-outline">Get Started Free</a>
-    </div>
-
-    <div class="pricing-card popular">
-      <div class="popular-badge">⚡ Most Popular</div>
-      <div class="plan-name">Pro</div>
-      <div class="plan-price">$149<span style="font-size:1.5rem;font-weight:400;color:var(--muted)">.99</span></div>
-      <div class="plan-cycle">per month, billed monthly</div>
-      <ul class="plan-features">
-        <li>Up to 25 active users</li>
-        <li>Everything in Basic</li>
-        <li>HR & Payroll module</li>
-        <li>Checklist Form Builder</li>
-        <li>Advanced analytics & reports</li>
-        <li>Audit logs</li>
-        <li>Offline-first mobile sync</li>
-        <li>Priority support</li>
-      </ul>
-      <a href="/signup" class="plan-cta plan-cta-solid">Start Pro Trial</a>
-    </div>
-
-  </div>
-  <p style="text-align:center;font-size:.85rem;color:var(--muted);margin-top:2rem">Need more than 25 users? <a href="mailto:mytechfms@gmail.com" style="color:var(--primary);text-decoration:none">Contact us for Enterprise pricing →</a></p>
-</section>
-
-<!-- TESTIMONIALS -->
-<section id="testimonials" style="border-top:1px solid var(--border);padding-top:7rem">
-  <div class="section-badge">Customer Stories</div>
-  <div class="section-title">Teams love MyTechERP</div>
-  <div class="testimonials-grid">
-
-    <div class="testimonial-card">
-      <div class="stars">★★★★★</div>
-      <p class="testimonial-text">"We replaced three separate tools with MyTechERP. Our invoice cycle went from 2 weeks to 2 days. The work order dispatch alone has been worth every penny."</p>
-      <div class="testimonial-author">
-        <div class="author-avatar" style="background:rgba(26,115,232,0.1);color:var(--primary)">AK</div>
-        <div><div class="author-name">Ahmed K.</div><div class="author-title">Operations Director, ProFacility Ltd.</div></div>
+      <div>
+        <div class="plan-name">Standard Tier</div>
+        <div class="plan-price">$49.99</div>
+        <div class="plan-cycle">per tenant / billed monthly</div>
+        <ul class="plan-features">
+          <li>Up to 5 active technicians</li>
+          <li>Full Work Order & Dispatch queue</li>
+          <li>Client CRM & Site tracking</li>
+          <li>Inventory & Warehouse management</li>
+          <li>Customer Self-Service portal</li>
+          <li>14-day free trial included</li>
+        </ul>
       </div>
+      <a href="/signup" class="btn-outline-action" style="justify-content: center; width: 100%;">Get Started</a>
     </div>
 
-    <div class="testimonial-card">
-      <div class="stars">★★★★★</div>
-      <p class="testimonial-text">"The offline sync for our field technicians is a game-changer. They work in areas with no signal, and everything syncs perfectly when they're back. Zero data loss."</p>
-      <div class="testimonial-author">
-        <div class="author-avatar" style="background:rgba(52,168,83,0.1);color:var(--accent)">SR</div>
-        <div><div class="author-name">Sara R.</div><div class="author-title">IT Manager, RapidFix Services</div></div>
+    <div class="pricing-card featured">
+      <div class="pricing-badge">RECOMMENDED</div>
+      <div>
+        <div class="plan-name">Pro Enterprise</div>
+        <div class="plan-price">$149.99</div>
+        <div class="plan-cycle">per tenant / billed monthly</div>
+        <ul class="plan-features">
+          <li>Up to 25 active technicians</li>
+          <li>Offline-First Mobile Sync engine</li>
+          <li>Checklist & DPR Form Builder</li>
+          <li>HR & Automated Payroll calculations</li>
+          <li>Multi-warehouse supply procurement</li>
+          <li>Audit logging & RBAC permissions</li>
+          <li>Priority SLA engineering support</li>
+        </ul>
       </div>
-    </div>
-
-    <div class="testimonial-card">
-      <div class="stars">★★★★★</div>
-      <p class="testimonial-text">"I can see our entire business from one dashboard. Revenue, outstanding invoices, job completion — everything. The ROI was clear within the first month."</p>
-      <div class="testimonial-author">
-        <div class="author-avatar" style="background:rgba(242,153,0,0.1);color:var(--warning)">MO</div>
-        <div><div class="author-name">Mohammed O.</div><div class="author-title">CEO, EliteOps Engineering</div></div>
-      </div>
-    </div>
-
-  </div>
-</section>
-
-<!-- FAQ -->
-<section id="faq" style="border-top:1px solid var(--border);padding-top:7rem;text-align:center">
-  <div class="section-badge">FAQ</div>
-  <div class="section-title">Common questions</div>
-  <div class="faq-list">
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFAQ(this)">Is there a free trial? <span class="faq-icon">+</span></button>
-      <div class="faq-a"><p>Yes! All plans include a 14-day free trial with no credit card required. You get full access to all features in your chosen plan during the trial period.</p></div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFAQ(this)">Can I change my plan later? <span class="faq-icon">+</span></button>
-      <div class="faq-a"><p>Absolutely. You can upgrade or downgrade your plan at any time from your Billing & Plans page. Changes take effect at the start of your next billing cycle.</p></div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFAQ(this)">How is my data secured? <span class="faq-icon">+</span></button>
-      <div class="faq-a"><p>We use enterprise-grade security including JWT authentication, Azure Key Vault for secrets, full multi-tenant data isolation, end-to-end HTTPS encryption, and immutable audit logs on every action.</p></div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFAQ(this)">Does it work offline for field technicians? <span class="faq-icon">+</span></button>
-      <div class="faq-a"><p>Yes, MyTechERP is built offline-first. Technicians can update job status, fill checklists, and record notes without internet. Everything syncs automatically when connected.</p></div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFAQ(this)">Do you offer onboarding support? <span class="faq-icon">+</span></button>
-      <div class="faq-a"><p>Pro plan subscribers get priority onboarding including a setup call, data migration assistance, and access to our dedicated support team via email and chat.</p></div>
+      <a href="/signup" class="btn-vermillion-cta" style="justify-content: center; width: 100%;">Start Pro Trial →</a>
     </div>
   </div>
 </section>
 
-<!-- FINAL CTA -->
-<div class="cta-section">
-  <h2>Ready to transform your<br />field operations?</h2>
-  <p>Join hundreds of field service companies already scaling with MyTechERP.</p>
-  <div class="cta-features">
-    <div class="cta-feature"><span>✓</span> 14-day free trial</div>
-    <div class="cta-feature"><span>✓</span> No credit card required</div>
-    <div class="cta-feature"><span>✓</span> Cancel anytime</div>
-    <div class="cta-feature"><span>✓</span> Full module access</div>
-  </div>
-  <a href="/signup" class="btn-hero btn-hero-primary" style="font-size:1.05rem;padding:1rem 2.5rem">Start Your Free Trial Today</a>
+<!-- FINAL INVERTED CTA PANEL -->
+<div class="final-cta">
+  <h2>Equip Your Team with the <strong>FieldZenPro Deck</strong></h2>
+  <p>Experience how industrial-grade ergonomics transform dispatch velocity and bottom-line visibility.</p>
+  <a href="/signup" class="btn-vermillion-cta" style="font-size: 15px; padding: 16px 32px;">
+    Launch Free 14-Day Trial Today →
+  </a>
 </div>
+
 </main>
 
 <!-- FOOTER -->
 <footer>
   <div class="footer-inner">
-    <div class="footer-top">
+    <div class="footer-grid">
       <div>
-        <div class="footer-logo">
-          <img src="/logo.png" alt="MyTechERP Logo" style="height:28px;" onerror="this.style.display='none'" />
-          MyTechERP
-        </div>
-        <p class="footer-desc">The all-in-one ERP platform for field service companies. Built for teams that work hard and grow fast.</p>
+        <a href="/" class="nav-logo" style="margin-bottom: 0.75rem;">
+          <div class="logo-mark">FZ</div>
+          <span>FieldZenPro<span class="brand-asterisk">*</span></span>
+        </a>
+        <p style="font-size: 13px; color: var(--color-slate-600); max-width: 280px; line-height: 1.6;">
+          Industrial command platform for modern field service engineering teams.
+        </p>
       </div>
+
       <div class="footer-col">
         <h4>Product</h4>
         <ul>
-          <li><a href="#modules">Modules</a></li>
-          <li><a href="#pricing">Pricing</a></li>
-          <li><a href="/changelog">Changelog</a></li>
-          <li><a href="/roadmap">Roadmap</a></li>
+          <li><a href="#modules">Core Subsystems</a></li>
+          <li><a href="#inventory">Inventory Control</a></li>
+          <li><a href="#pricing">Licensing Plans</a></li>
+          <li><a href="/roadmap">Platform Roadmap</a></li>
         </ul>
       </div>
+
       <div class="footer-col">
         <h4>Company</h4>
         <ul>
-          <li><a href="/about">About</a></li>
-          <li><a href="/blog">Blog</a></li>
+          <li><a href="/about">About FieldZenPro</a></li>
+          <li><a href="/blog">Engineering Blog</a></li>
           <li><a href="/careers">Careers</a></li>
-          <li><a href="mailto:mytechfms@gmail.com">Contact</a></li>
+          <li><a href="mailto:support@fieldzenpro.com">Contact Sales</a></li>
         </ul>
       </div>
+
       <div class="footer-col">
-        <h4>Legal</h4>
+        <h4>Governance</h4>
         <ul>
-          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/privacy">Privacy Notice</a></li>
           <li><a href="/terms">Terms of Service</a></li>
-          <li><a href="/security">Security</a></li>
-          <li><a href="/gdpr">GDPR</a></li>
+          <li><a href="/security">Security Architecture</a></li>
+          <li><a href="/gdpr">GDPR Compliance</a></li>
         </ul>
       </div>
     </div>
+
     <div class="footer-bottom">
-      <span>© 2025 MyTechERP. All rights reserved.</span>
-      <span>Made with ⚡ for field service teams.</span>
+      <span>© 2026 FieldZenPro Inc. All rights reserved.</span>
+      <span>Engineered for field reliability across all devices.</span>
     </div>
   </div>
 </footer>
 
 <script>
-// Animate chart bars
-const heights=[40,55,38,70,62,90];
-const barsEl=document.getElementById('bars');
-heights.forEach(h=>{const b=document.createElement('div');b.className='bar';b.style.height=h+'%';barsEl.appendChild(b);});
-
-// FAQ accordion
-function toggleFAQ(btn){
-  const item=btn.parentElement;
-  const ans=item.querySelector('.faq-a');
-  const already=item.classList.contains('active');
-  document.querySelectorAll('.faq-item').forEach(i=>{i.classList.remove('active');i.querySelector('.faq-a').classList.remove('open');});
-  if(!already){item.classList.add('active');ans.classList.add('open');}
+function toggleMobileNav() {
+  const menu = document.getElementById('mobileMenu');
+  const btn = document.getElementById('hamburgerBtn');
+  const isOpen = menu.classList.contains('open');
+  if (isOpen) {
+    closeMobileNav();
+  } else {
+    menu.classList.add('open');
+    btn.classList.add('open');
+  }
 }
 
-// Scroll reveal
-const observer=new IntersectionObserver((entries)=>{
-  entries.forEach(e=>{if(e.isIntersecting){e.target.style.opacity='1';e.target.style.transform='translateY(0)';}});
-},{threshold:0.1});
-document.querySelectorAll('.feature-card,.testimonial-card,.kpi-card,.chart-box,.pricing-card').forEach(el=>{
-  el.style.opacity='0';el.style.transform='translateY(20px)';el.style.transition='opacity .5s ease, transform .5s ease';
-  observer.observe(el);
-});
-
-// Navbar scroll shadow
-window.addEventListener('scroll',()=>{
-  const n=document.getElementById('navbar');
-  n.style.boxShadow=window.scrollY>10?'0 2px 10px rgba(0,0,0,0.05)':'none';
-});
-
-// Mobile menu toggle
-function toggleMobileMenu(){
-  const menu=document.getElementById('mobileMenu');
-  const btn=document.getElementById('hamburger');
-  const isOpen=menu.classList.contains('open');
-  if(isOpen){closeMobileMenu();} else {menu.classList.add('open');btn.classList.add('open');document.body.style.overflow='hidden';}
+function closeMobileNav() {
+  const menu = document.getElementById('mobileMenu');
+  const btn = document.getElementById('hamburgerBtn');
+  menu.classList.remove('open');
+  btn.classList.remove('open');
 }
-function closeMobileMenu(){
-  const menu=document.getElementById('mobileMenu');
-  const btn=document.getElementById('hamburger');
-  menu.classList.remove('open');btn.classList.remove('open');
-  document.body.style.overflow='';
-}
-// Close mobile menu on outside click
-document.addEventListener('click',function(e){
-  const menu=document.getElementById('mobileMenu');
-  const btn=document.getElementById('hamburger');
-  if(menu.classList.contains('open') && !menu.contains(e.target) && !btn.contains(e.target)){closeMobileMenu();}
+
+// Close when clicking outside
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('mobileMenu');
+  const btn = document.getElementById('hamburgerBtn');
+  if (menu.classList.contains('open') && !menu.contains(e.target) && !btn.contains(e.target)) {
+    closeMobileNav();
+  }
 });
 </script>
+
 </body>
 </html>

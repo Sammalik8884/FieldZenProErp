@@ -1,3 +1,4 @@
+import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -32,7 +33,7 @@ export const BoqDrawingsPortalPage = () => {
     
     // Check if user is the super assigner (CEO or Admin)
     const isSuperAssigner = hasRole(['CEO', 'Project Director']);
-    const isRegularAssigner = user?.email?.toLowerCase() === 'm.huzefa@mytecheng.com' || user?.email?.toLowerCase() === 'ali.azeem@mytecheng.com';
+    const isRegularAssigner = user?.email?.toLowerCase() === 'm.huzefa@mytecheng.com' || user?.email?.toLowerCase() === 'ali.azeem@mytecheng.com' || isAuthorizedWorkEmail(user?.email);
     const isAssigner = isSuperAssigner || isRegularAssigner;
 
     // Assignment Modal State
@@ -65,7 +66,7 @@ export const BoqDrawingsPortalPage = () => {
                 if (isSuperAssigner) return true;
                 
                 // Huzefa can see all BOQ leads to assign and track them
-                if (user?.email?.toLowerCase() === 'm.huzefa@mytecheng.com') {
+                if (user?.email?.toLowerCase() === 'm.huzefa@mytecheng.com' || isAuthorizedWorkEmail(user?.email)) {
                     return true;
                 }
                 

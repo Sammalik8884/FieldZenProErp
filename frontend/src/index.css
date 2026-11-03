@@ -1,86 +1,124 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
-    /* Google-inspired Clean White Theme */
-    --background: 0 0% 100%;
-    --foreground: 220 13% 18%;
+    /* Orderful Industrial Command Deck — Design Tokens */
+    --color-vermillion-signal: #e42b0c;
+    --gradient-vermillion-signal: linear-gradient(94deg, rgb(255, 2, 1) -33.85%, rgb(255, 120, 2) -1.54%, rgb(255, 2, 1) 73.55%);
+    --color-ink-black: #000000;
+    --color-carbon: #1f1f1f;
+    --color-slate-900: #101828;
+    --color-slate-700: #364153;
+    --color-slate-600: #4a5565;
+    --color-steel: #676767;
+    --color-iron: #8a8a8a;
+    --color-mist: #99a1af;
+    --color-cloud: #d4d4d4;
+    --color-frost: #e5e7eb;
+    --color-paper: #ffffff;
+    --color-vellum: #f5f5f5;
 
-    --card: 0 0% 100%;
-    --card-foreground: 220 13% 18%;
+    /* Typographic Fonts */
+    --font-telegraf: 'telegraf', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-moderngothic: 'modernGothic', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 13% 18%;
+    /* Spacing Units */
+    --spacing-unit: 8px;
+    --spacing-8: 8px;
+    --spacing-16: 16px;
+    --spacing-24: 24px;
+    --spacing-32: 32px;
+    --spacing-40: 40px;
+    --spacing-48: 48px;
+    --spacing-64: 64px;
+    --spacing-80: 80px;
+    --spacing-96: 96px;
 
-    --primary: 217 91% 50%;
-    --primary-foreground: 0 0% 100%;
+    /* Layout & Geometry */
+    --page-max-width: 1200px;
+    --section-gap: 64px;
+    --radius-lg: 8px;
+    --radius: 8px;
 
-    --secondary: 220 14% 96%;
-    --secondary-foreground: 220 13% 18%;
+    /* Subtle Two-Layer Elevation Shadow */
+    --shadow-subtle: rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px;
 
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 8% 52%;
+    /* Theme Tokens (Light Mode - Vellum Paper Surface with Surgical Vermillion Accent) */
+    --background: 0 0% 96%;           /* #f5f5f5 Vellum Canvas */
+    --foreground: 221 43% 11%;        /* #101828 Slate 900 */
 
-    --accent: 217 91% 50%;
+    --card: 0 0% 100%;                /* #ffffff Paper Card */
+    --card-foreground: 221 43% 11%;   /* #101828 Slate 900 */
+
+    --popover: 0 0% 100%;             /* #ffffff Paper Card */
+    --popover-foreground: 221 43% 11%;
+
+    --primary: 9 90% 47%;             /* #e42b0c Vermillion Signal */
+    --primary-foreground: 0 0% 100%;  /* #ffffff */
+
+    --secondary: 0 0% 92%;            /* Crisp neutral secondary */
+    --secondary-foreground: 217 21% 27%; /* #364153 Slate 700 */
+
+    --muted: 0 0% 93%;
+    --muted-foreground: 217 15% 34%;  /* #4a5565 Slate 600 */
+
+    --accent: 9 90% 47%;              /* #e42b0c */
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 4 90% 58%;
+    --destructive: 9 90% 47%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 217 91% 50%;
+    --border: 220 13% 91%;            /* #e5e7eb Frost */
+    --input: 220 13% 91%;             /* #e5e7eb Frost */
+    --ring: 9 90% 47%;                /* Focus indicator */
 
-    --radius: 0.75rem;
-
-    /* Google-style chart palette */
-    --chart-1: 217 91% 50%;
-    --chart-2: 142 71% 45%;
-    --chart-3: 36 100% 50%;
-    --chart-4: 4 90% 58%;
-    --chart-5: 262 52% 55%;
-    --chart-6: 190 95% 39%;
+    /* Chart Palette */
+    --chart-1: 9 90% 47%;             /* Vermillion Signal */
+    --chart-2: 221 43% 11%;           /* Slate 900 */
+    --chart-3: 217 21% 27%;           /* Slate 700 */
+    --chart-4: 0 0% 40%;              /* Steel */
+    --chart-5: 142 71% 45%;           /* Success Green */
+    --chart-6: 36 100% 50%;           /* Amber Warning */
   }
 
   :root.dark {
-    /* Premium Dark Theme — Refined and modern */
-    --background: 222 22% 7%;
-    --foreground: 210 40% 98%;
+    /* Theme Tokens (Dark Mode - Carbon Command Deck Surface) */
+    --background: 0 0% 12%;           /* #1f1f1f Carbon */
+    --foreground: 210 20% 98%;        /* Paper White */
 
-    --card: 222 22% 10%;
-    --card-foreground: 210 40% 98%;
+    --card: 0 0% 10%;                 /* #191919 */
+    --card-foreground: 210 20% 98%;
 
-    --popover: 222 22% 10%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 0 0% 10%;
+    --popover-foreground: 210 20% 98%;
 
-    --primary: 217 91% 60%;
+    --primary: 9 90% 50%;             /* #e42b0c Vermillion Signal */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 222 18% 14%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 0 0% 16%;
+    --secondary-foreground: 210 20% 98%;
 
-    --muted: 222 18% 14%;
-    --muted-foreground: 217 12% 55%;
+    --muted: 0 0% 16%;
+    --muted-foreground: 217 10% 64%;  /* #99a1af Mist */
 
-    --accent: 217 91% 60%;
+    --accent: 9 90% 50%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 9 90% 47%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 222 14% 18%;
-    --input: 222 14% 18%;
-    --ring: 217 91% 60%;
+    --border: 0 0% 22%;
+    --input: 0 0% 22%;
+    --ring: 9 90% 50%;
 
-    --chart-1: 217 91% 60%;
-    --chart-2: 160 84% 39%;
-    --chart-3: 43 96% 56%;
-    --chart-4: 0 72% 51%;
-    --chart-5: 262 83% 68%;
+    --chart-1: 9 90% 52%;
+    --chart-2: 0 0% 90%;
+    --chart-3: 217 10% 64%;
+    --chart-4: 160 84% 39%;
+    --chart-5: 43 96% 56%;
     --chart-6: 190 95% 39%;
   }
 }
@@ -114,9 +152,24 @@
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
 
-  --radius: var(--radius);
+  --radius: 8px;
 
-  --font-sans: 'Inter', 'Google Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'telegraf', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Direct Design Tokens */
+  --color-vermillion-signal: #e42b0c;
+  --color-ink-black: #000000;
+  --color-carbon: #1f1f1f;
+  --color-slate-900: #101828;
+  --color-slate-700: #364153;
+  --color-slate-600: #4a5565;
+  --color-steel: #676767;
+  --color-iron: #8a8a8a;
+  --color-mist: #99a1af;
+  --color-cloud: #d4d4d4;
+  --color-frost: #e5e7eb;
+  --color-paper: #ffffff;
+  --color-vellum: #f5f5f5;
 }
 
 @layer base {
@@ -128,161 +181,137 @@
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
     @apply bg-background text-foreground font-sans;
-    font-feature-settings: "rlig" 1, "calt" 1;
-    transition: background-color 0.3s ease, color 0.3s ease;
-    letter-spacing: -0.01em;
+    font-feature-settings: "case" 1, "rlig" 1, "calt" 1;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    letter-spacing: -0.015em;
+    min-height: 100dvh;
   }
 
-  /* Selection */
+  /* Selection in surgical Vermillion tint */
   ::selection {
-    @apply bg-primary/15 text-foreground;
+    background-color: rgba(228, 43, 12, 0.18);
+    color: #101828;
   }
 
-  /* Custom Scrollbar — thicker and more visible */
+  /* Custom Clean Scrollbar */
   ::-webkit-scrollbar {
-    width: 12px;
-    height: 12px;
+    width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-track {
-    @apply bg-muted/30;
+    @apply bg-muted/40;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-muted-foreground/40 rounded-full;
-    border: 2px solid transparent;
+    @apply bg-muted-foreground/30 rounded;
+    border: 1px solid transparent;
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/70;
+    @apply bg-muted-foreground/60;
   }
 
   .custom-scrollbar::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 6px;
+    height: 6px;
   }
   .custom-scrollbar::-webkit-scrollbar-track {
-    @apply bg-muted/30 rounded-full;
+    @apply bg-transparent;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    @apply bg-muted-foreground/40 rounded-full;
+    @apply bg-muted-foreground/25 rounded;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/70;
+    @apply bg-muted-foreground/50;
   }
 }
 
-/* ====== PREMIUM UTILITY ANIMATIONS ====== */
+/* ====== INDUSTRIAL COMMAND DECK UTILITIES ====== */
 
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+/* Uniform 8px radius card with surgical subtle shadow */
+.premium-card {
+  @apply bg-card border border-border;
+  border-radius: 8px;
+  box-shadow: rgba(0, 0, 0, 0.08) 0px 1px 3px 0px, rgba(0, 0, 0, 0.06) 0px 1px 2px -1px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.premium-card:hover {
+  border-color: rgba(228, 43, 12, 0.35);
+  box-shadow: rgba(0, 0, 0, 0.12) 0px 4px 12px 0px, rgba(0, 0, 0, 0.08) 0px 2px 4px -1px;
+  transform: translateY(-1px);
 }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+:root.dark .premium-card {
+  box-shadow: rgba(0, 0, 0, 0.4) 0px 1px 3px 0px;
+}
+:root.dark .premium-card:hover {
+  border-color: rgba(228, 43, 12, 0.45);
+  box-shadow: rgba(0, 0, 0, 0.6) 0px 4px 12px 0px;
 }
 
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 10px 0 hsl(var(--primary) / 0.15); }
-  50% { box-shadow: 0 0 20px 4px hsl(var(--primary) / 0.25); }
+/* Primary Action CTA Button (Vermillion Signal) */
+.btn-vermillion {
+  background-color: #e42b0c;
+  color: #ffffff;
+  border-radius: 8px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(228, 43, 12, 0.25);
+}
+.btn-vermillion:hover {
+  background-color: #cf2609;
+  box-shadow: 0 4px 14px rgba(228, 43, 12, 0.35);
+  transform: translateY(-1px);
 }
 
-@keyframes slide-up {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Sunset Flux Gradient Button (For Primary Conversion Highlights) */
+.btn-sunset-gradient {
+  background: linear-gradient(94deg, rgb(255, 2, 1) -33.85%, rgb(255, 120, 2) -1.54%, rgb(255, 2, 1) 73.55%);
+  color: #ffffff;
+  border-radius: 8px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  transition: all 0.2s ease;
+}
+.btn-sunset-gradient:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 4px 14px rgba(255, 120, 2, 0.3);
+  transform: translateY(-1px);
 }
 
-@keyframes slide-down {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Eyebrow Outlined Pill */
+.badge-eyebrow {
+  border: 1px solid #d4d4d4;
+  background: transparent;
+  border-radius: 8px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: #4a5565;
+  letter-spacing: 0.3px;
 }
 
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+/* Focus Ring */
+.focus-ring {
+  @apply focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-1 focus:ring-offset-background;
 }
 
-@keyframes scale-in {
-  from { opacity: 0; transform: scale(0.97); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-.animate-float { animation: float 4s ease-in-out infinite; }
-.animate-shimmer { animation: shimmer 2s linear infinite; background-size: 200% 100%; }
-.animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
-.animate-slide-up { animation: slide-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-slide-down { animation: slide-down 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-fade-in { animation: fade-in 0.4s ease-out both; }
-.animate-scale-in { animation: scale-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
-
-/* Stagger delays for card grids */
-.stagger-1 { animation-delay: 0.05s; }
-.stagger-2 { animation-delay: 0.10s; }
-.stagger-3 { animation-delay: 0.15s; }
-.stagger-4 { animation-delay: 0.20s; }
-
-/* ====== GLASSMORPHISM UTILITY ====== */
+/* Glass effect */
 .glass {
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
 }
 
-/* ====== GOOGLE-STYLE CARD ====== */
-.premium-card {
-  @apply bg-card border border-border rounded-xl;
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.04);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.premium-card:hover {
-  box-shadow: 0 4px 12px 0 rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-  transform: translateY(-1px);
-}
-
-:root.dark .premium-card {
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 1px 2px -1px rgb(0 0 0 / 0.3);
-}
-:root.dark .premium-card:hover {
-  @apply border-primary/20;
-  box-shadow: 0 4px 12px 0 rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.3);
-}
-
-/* ====== GRADIENT TEXT UTILITY ====== */
-.gradient-text {
-  @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary;
-}
-
-/* ====== LOADING SKELETON ====== */
-.skeleton {
-  @apply bg-muted rounded-lg;
-  background: linear-gradient(
-    90deg,
-    hsl(var(--muted)) 0%,
-    hsl(var(--muted-foreground) / 0.06) 50%,
-    hsl(var(--muted)) 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-}
-
-/* ====== GOOGLE-STYLE ELEVATION SYSTEM ====== */
-.elevation-0 { box-shadow: none; }
-.elevation-1 { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
-.elevation-2 { box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.05); }
-.elevation-3 { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05); }
-.elevation-4 { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05); }
-.elevation-5 { box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.08), 0 8px 10px -6px rgb(0 0 0 / 0.05); }
-
-:root.dark .elevation-1 { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.3); }
-:root.dark .elevation-2 { box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.3); }
-:root.dark .elevation-3 { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.3); }
-:root.dark .elevation-4 { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.3); }
-:root.dark .elevation-5 { box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.3); }
-
-/* ====== FOCUS RING ====== */
-.focus-ring {
-  @apply focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2 focus:ring-offset-background;
+/* Responsive Table Wrapper helper */
+.responsive-table-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }

@@ -74,7 +74,7 @@ namespace MytechERP.API.BackgroundServices
     <li><strong>Date:</strong> {meeting.MeetingDate.ToString("MMMM dd, yyyy")}</li>
     <li><strong>Time:</strong> {timeStr}</li>
 </ul>
-<p>Please log in to the MyTechERP portal to manage your schedule.</p>
+<p>Please log in to the FieldZenPro portal to manage your schedule.</p>
 ";
                 try
                 {

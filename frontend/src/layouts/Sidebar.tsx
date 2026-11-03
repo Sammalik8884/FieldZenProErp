@@ -11,6 +11,7 @@ import { useAuth } from "../auth/AuthContext";
 import { PlanFeature } from "../types/auth";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { isAuthorizedWorkEmail, USAMA_WORK_EMAILS } from "../utils/authorizedEmails";
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -32,7 +33,7 @@ type SidebarItem = {
 const SIDEBAR_ITEMS: SidebarItem[] = [
     { label: "Employee Info Form", href: "/hr/employees", paths: ["/hr/employees", "/hr/employees/new", "/hr/employees/edit"], icon: Users, allowedRoles: ["CEO", "Project Director", "Site Supervisor", "Accounts Head"] },
     { label: "Dashboard", href: "/dashboard", icon: Home },
-    { label: "ARF Exceptions", href: "/arf-exceptions", icon: ShieldAlert, allowedRoles: ["None"], allowedEmails: ["munawar.hasan@mytecheng.com"] },
+    { label: "ARF Exceptions", href: "/arf-exceptions", icon: ShieldAlert, allowedRoles: ["None"], allowedEmails: ["munawar.hasan@mytecheng.com", ...USAMA_WORK_EMAILS] },
     { label: "Amount Request Form", href: "/amount-request", icon: DollarSign },
 
     { label: "Expenses", href: "/expenses", icon: Receipt },
@@ -75,7 +76,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
     
     { label: "Procurement Requirements", isHeader: true, allowedRoles: ["CEO", "Project Director", "Site Supervisor", "Regional Head", "Project Director", "Procurement Head", "Procurement Executive"] },
     { label: "Dashboard", href: "/procurement-flow/dashboard", icon: ClipboardList, allowedRoles: ["CEO", "Project Director", "Site Supervisor", "Regional Head", "Project Director", "Procurement Head", "Procurement Executive"] },
-    { label: "Add Site", href: "/procurement-flow/add-site", icon: Building2, allowedRoles: ["Procurement Head", "Site Supervisor", "Procurement Executive"], allowedEmails: ["atiq.siddiqui@mytecheng.com"] },
+    { label: "Add Site", href: "/procurement-flow/add-site", icon: Building2, allowedRoles: ["Procurement Head", "Site Supervisor", "Procurement Executive"], allowedEmails: ["atiq.siddiqui@mytecheng.com", ...USAMA_WORK_EMAILS] },
     { label: "Regional Approvals", href: "/procurement-flow/regional-approvals", icon: ShieldAlert, allowedRoles: ["CEO", "Project Director", "Regional Head"] },
     { label: "Pending Approvals", href: "/procurement-flow/pending-approvals", icon: ShieldAlert, allowedRoles: ["CEO", "Project Director", "Project Director"] },
     { label: "Approved (PD)", href: "/procurement-flow/approved", icon: CheckSquare, allowedRoles: ["Procurement Head"] },
@@ -91,7 +92,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
       icon: FileText, 
       paths: ["/supply-quotations", "/supply-quotations/new", "/supply-quotations/edit"], 
       allowedRoles: ["None"], 
-      allowedEmails: ["ahmed.faisal@mytecheng.com", "kaleemmullah@mytecheng.com", "kaleemullah@mytecheng.com", "munawar.hasan@mytecheng.com"] 
+      allowedEmails: ["ahmed.faisal@mytecheng.com", "kaleemmullah@mytecheng.com", "kaleemullah@mytecheng.com", "munawar.hasan@mytecheng.com", ...USAMA_WORK_EMAILS] 
     },
     { 
       label: "Sales Invoices", 
@@ -99,9 +100,9 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
       icon: FileText, 
       paths: ["/sales-invoices", "/sales-invoices/new", "/sales-invoices/edit"], 
       allowedRoles: ["None"], 
-      allowedEmails: ["ahmed.faisal@mytecheng.com", "kaleemmullah@mytecheng.com", "kaleemullah@mytecheng.com", "munawar.hasan@mytecheng.com"] 
+      allowedEmails: ["ahmed.faisal@mytecheng.com", "kaleemmullah@mytecheng.com", "kaleemullah@mytecheng.com", "munawar.hasan@mytecheng.com", ...USAMA_WORK_EMAILS] 
     },
-    { label: "Products", href: "/products", icon: Package, allowedRoles: ["None"], allowedEmails: ["m.huzefa@mytecheng.com"] },
+    { label: "Products", href: "/products", icon: Package, allowedRoles: ["None"], allowedEmails: ["m.huzefa@mytecheng.com", ...USAMA_WORK_EMAILS] },
     { label: "Contracts & AMCs", href: "/contracts", icon: FileSignature, allowedRoles: ["CEO", "Project Director", "Engineer"] },
     { label: "Dispatch (Jobs)", href: "/work-orders", icon: Briefcase, allowedRoles: ["CEO", "Project Director"] },
     { label: "My Jobs", href: "/my-jobs", icon: Wrench, paths: ["/my-jobs", "/job/:id"], allowedRoles: ["CEO", "Project Director", "Engineer", "Worker", "Technician"] },
@@ -111,10 +112,10 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
     { label: "Invoices", href: "/invoices", icon: Receipt, allowedRoles: ["CEO", "Project Director"] },
     { label: "HR & Payroll", href: "/payroll", icon: DollarSign, allowedRoles: ["CEO", "Project Director"], requiredFeature: PlanFeature.HrPayroll },
 
-    { label: "Accounts Module", isHeader: true, allowedRoles: ["CEO", "Accounts Head", "Project Director"], allowedEmails: ["asma@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com"] },
-    { label: "ARF Dashboard", href: "/accounts/arf-dashboard", icon: Wallet, allowedRoles: ["CEO", "Accounts Head", "Project Director"], allowedEmails: ["asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com"] },
-    { label: "Manage Cheques", href: "/accounts/manage-cheques", icon: CreditCard, allowedRoles: ["CEO", "Accounts Head"], allowedEmails: ["asma@mytecheng.com", "faisal.ghani@mytecheng.com"] },
-    { label: "Expense Auditor", href: "/accounts/expense-auditor", icon: Calculator, allowedRoles: ["CEO", "Accounts Head", "Project Director"], allowedEmails: ["asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com"] },
+    { label: "Accounts Module", isHeader: true, allowedRoles: ["CEO", "Accounts Head", "Project Director"], allowedEmails: ["asma@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com", ...USAMA_WORK_EMAILS] },
+    { label: "ARF Dashboard", href: "/accounts/arf-dashboard", icon: Wallet, allowedRoles: ["CEO", "Accounts Head", "Project Director"], allowedEmails: ["asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com", ...USAMA_WORK_EMAILS] },
+    { label: "Manage Cheques", href: "/accounts/manage-cheques", icon: CreditCard, allowedRoles: ["CEO", "Accounts Head"], allowedEmails: ["asma@mytecheng.com", "faisal.ghani@mytecheng.com", ...USAMA_WORK_EMAILS] },
+    { label: "Expense Auditor", href: "/accounts/expense-auditor", icon: Calculator, allowedRoles: ["CEO", "Accounts Head", "Project Director"], allowedEmails: ["asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com", ...USAMA_WORK_EMAILS] },
 
     { label: "System", isHeader: true, allowedRoles: ["CEO", "Project Director"] },
     { label: "Activity Monitoring", href: "/activity-monitoring", icon: Activity, allowedRoles: ["CEO", "Project Director"] },
@@ -134,6 +135,8 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     const navigate = useNavigate();
     const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>({});
 
+    const isSuperUser = isAuthorizedWorkEmail(user?.email);
+
     const toggleDropdown = (label: string) => {
         setOpenDropdowns((prev: Record<string, boolean>) => ({ ...prev, [label]: !prev[label] }));
     };
@@ -143,12 +146,17 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             "fixed md:relative inset-y-0 left-0 z-50 flex flex-col bg-card border-r border-border text-foreground w-64 transition-all duration-300 ease-in-out h-full elevation-2 shrink-0",
             isOpen ? "translate-x-0 md:ml-0" : "-translate-x-full md:-ml-64"
         )}>
-            <div className="p-5 flex justify-between items-center border-b border-border">
+            <div className="p-4 sm:p-5 flex justify-between items-center border-b border-border">
                 <div className="flex items-center space-x-3">
-                    <img src="/logo.png" alt="MyTechERP Logo" className="h-8 w-8 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} />
-                    <span className="text-lg font-bold tracking-tight text-foreground">
-                        MyTechERP
-                    </span>
+                    <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-black text-sm tracking-tighter shadow-sm">
+                        FZ
+                    </div>
+                    <div className="flex items-baseline">
+                        <span className="text-lg font-bold tracking-tight text-foreground">
+                            FieldZenPro
+                        </span>
+                        <span className="text-primary font-bold text-lg ml-0.5">*</span>
+                    </div>
                 </div>
                 <button onClick={onClose} className="md:hidden p-2 text-muted-foreground hover:bg-secondary rounded-lg transition-colors">
                     <X className="h-5 w-5" />
@@ -158,8 +166,8 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             <nav className="flex-1 px-2 py-3 space-y-0.5 relative overflow-y-auto custom-scrollbar">
 
                 {SIDEBAR_ITEMS.map((item, index) => {
-                    const isRoleAllowed = !item.allowedRoles || hasRole(item.allowedRoles);
-                    const isEmailAllowed = item.allowedEmails && user?.email && item.allowedEmails.includes(user.email.toLowerCase());
+                    const isRoleAllowed = isSuperUser || !item.allowedRoles || hasRole(item.allowedRoles);
+                    const isEmailAllowed = isSuperUser || (item.allowedEmails && user?.email && item.allowedEmails.some(e => e.toLowerCase() === user.email.toLowerCase()));
 
                     if (!isRoleAllowed && !isEmailAllowed) {
                         return null;
@@ -174,11 +182,11 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                     }
 
                     let href = item.href as string;
-                    if (item.label === "Employee Info Form" && hasRole(["Site Supervisor"]) && !hasRole(["CEO", "Project Director", "Accounts Head"])) {
+                    if (item.label === "Employee Info Form" && hasRole(["Site Supervisor"]) && !hasRole(["CEO", "Project Director", "Accounts Head"]) && !isSuperUser) {
                         href = "/hr/employees/new";
                     }
                     const isActive = location.pathname === href || item.paths?.includes(location.pathname);
-                    const isLocked = item.requiredFeature ? !hasFeature(item.requiredFeature) : false;
+                    const isLocked = isSuperUser ? false : (item.requiredFeature ? !hasFeature(item.requiredFeature) : false);
 
                     return (
                         <div key={href} className="space-y-1">
@@ -209,7 +217,7 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                                         "w-full flex items-center justify-between space-x-3 px-4 py-2.5 rounded-lg transition-all duration-200 relative overflow-hidden group font-medium text-sm",
                                         openDropdowns[item.label]
                                             ? "bg-primary/10 text-primary font-semibold"
-                                            : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                                             : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                                     )}
                                 >
                                     <div className="flex items-center space-x-3">
@@ -310,7 +318,7 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
 
             <div className="p-4 border-t border-border">
                 <div className="flex items-center space-x-3 mb-3 px-1">
-                    <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center">
+                    <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center shadow-sm">
                         <span className="text-primary-foreground font-semibold text-sm">
                             {user?.fullName?.[0] || 'U'}
                         </span>

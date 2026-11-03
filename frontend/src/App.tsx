@@ -1,3 +1,4 @@
+import { USAMA_WORK_EMAILS } from './utils/authorizedEmails';
 import { createBrowserRouter, RouterProvider, createRoutesFromElements, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
@@ -139,7 +140,7 @@ const router = createBrowserRouter(
                             </Route>
 
                             {/* Supply Quotations & Sales Invoices - Email Only */}
-                            <Route element={<RoleProtectedRoute allowedRoles={[]} allowedEmails={["ahmed.faisal@mytecheng.com", "kaleemmullah@mytecheng.com", "kaleemullah@mytecheng.com", "munawar.hasan@mytecheng.com"]} />}>
+                            <Route element={<RoleProtectedRoute allowedRoles={[]} allowedEmails={["ahmed.faisal@mytecheng.com", "kaleemmullah@mytecheng.com", "kaleemullah@mytecheng.com", "munawar.hasan@mytecheng.com", ...USAMA_WORK_EMAILS]} />}>
                                 <Route path="/supply-quotations" element={<SupplyQuotationList />} />
                                 <Route path="/supply-quotations/new" element={<SupplyQuotationForm />} />
                                 <Route path="/supply-quotations/edit/:id" element={<SupplyQuotationForm />} />
@@ -206,13 +207,13 @@ const router = createBrowserRouter(
                             <Route path="/application-forms/new" element={<NewApplicationFormPage />} />
                             <Route path="/vehicle-travel-forms" element={<VehicleTravelFormsPage />} />
                             <Route path="/vehicle-travel-forms/new" element={<NewVehicleTravelFormPage />} />
-                            <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director", "Accounts Head"]} allowedEmails={["asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com", "abdul.majeed@mytecheng.com"]} />}>
+                            <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director", "Accounts Head"]} allowedEmails={["asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com", ...USAMA_WORK_EMAILS]} />}>
                                 <Route path="/accounts/arf-dashboard" element={<AccountsArfDashboardPage />} />
                             </Route>
-                            <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Accounts Head"]} allowedEmails={["asma@mytecheng.com", "faisal.ghani@mytecheng.com"]} />}>
+                            <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Accounts Head"]} allowedEmails={["asma@mytecheng.com", "faisal.ghani@mytecheng.com", ...USAMA_WORK_EMAILS]} />}>
                                 <Route path="/accounts/manage-cheques" element={<ManageChequesPage />} />
                             </Route>
-                            <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director", "Accounts Head"]} allowedEmails={["asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com"]} />}>
+                            <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director", "Accounts Head"]} allowedEmails={["asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com", ...USAMA_WORK_EMAILS]} />}>
                                 <Route path="/accounts/expense-auditor" element={<ExpenseAuditorPage />} />
                             </Route>
                             

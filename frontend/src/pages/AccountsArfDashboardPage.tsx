@@ -1,3 +1,4 @@
+import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { amountRequestApi, AmountRequestFormDto } from "../api/amountRequestApi";
@@ -46,7 +47,7 @@ const RemarkSelect = ({ name, defaultValue }: { name: string, defaultValue?: str
 
 const AccountsArfDashboardPage = () => {
     const { user } = useAuth();
-    const isMajeed = user?.email?.toLowerCase() === "abdul.majeed@mytecheng.com";
+    const isMajeed = user?.email?.toLowerCase() === "abdul.majeed@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
     const [activeTab, setActiveTab] = useState<"pending" | "partial" | "completed">("pending");
     
     const [pendingForms, setPendingForms] = useState<AmountRequestFormDto[]>([]);

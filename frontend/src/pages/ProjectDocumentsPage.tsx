@@ -469,7 +469,7 @@ export const ProjectDocumentsPage = () => {
             const data = await siteDocumentService.getAllDocuments();
             
             // Letters/Communication By Mytech
-            const letters = data.filter(d => d.documentType === 'Letters/Communication By Mytech')
+            const letters = data.filter(d => d.documentType === 'Letters/Communication By Mytech' || d.documentType === 'Letters/Communication By FieldZenPro')
                                 .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
             
             const groupedLetters: any[] = [];
@@ -906,13 +906,13 @@ export const ProjectDocumentsPage = () => {
 
                 {/* Letters/Communication By Mytech Card */}
                 <button 
-                    onClick={() => window.dispatchEvent(new CustomEvent('OPEN_PROJECT_DOCUMENT_MODAL', { detail: { documentType: 'Letters/Communication By Mytech' } }))}
+                    onClick={() => window.dispatchEvent(new CustomEvent('OPEN_PROJECT_DOCUMENT_MODAL', { detail: { documentType: 'Letters/Communication By FieldZenPro' } }))}
                     className="flex flex-col items-center justify-center p-8 bg-card border border-border rounded-xl hover:border-primary/50 hover:shadow-md transition-all group"
                 >
                     <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                         <FileSignature className="h-8 w-8 text-primary" />
                     </div>
-                    <h3 className="text-xl font-semibold mb-2 text-foreground group-hover:text-primary transition-colors text-center">Letters/Communication By Mytech</h3>
+                    <h3 className="text-xl font-semibold mb-2 text-foreground group-hover:text-primary transition-colors text-center">Letters/Communication By FieldZenPro</h3>
                     <p className="text-sm text-muted-foreground text-center">Upload letter and communication documents and link them to a site and customer.</p>
                     <div className="mt-4 flex items-center text-sm font-medium text-primary">
                         <Plus className="h-4 w-4 mr-1" /> Create Document
@@ -1752,7 +1752,7 @@ export const ProjectDocumentsPage = () => {
             {/* Letters/Communication By Mytech List Section (Footer) */}
             <div className="mt-6 bg-card border border-border rounded-xl p-6 shadow-sm">
                 <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-xl font-bold tracking-tight text-primary">Letters/Communication By Mytech List</h2>
+                    <h2 className="text-xl font-bold tracking-tight text-primary">Letters/Communication By FieldZenPro List</h2>
                     <button 
                         onClick={() => setShowLettersList(!showLettersList)}
                         className="text-sm font-medium text-primary hover:underline"

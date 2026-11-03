@@ -1,3 +1,4 @@
+import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { 
@@ -245,7 +246,7 @@ export const SiteVisitPage = () => {
             }
 
             // Require at least one evidence photo (optional for tahir)
-            const isTahir = user?.email?.toLowerCase() === "tahir.shareef@mytecheng.com";
+            const isTahir = user?.email?.toLowerCase() === "tahir.shareef@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
             if (photos.length === 0 && !isTahir) {
                 toast.error("Please capture at least one Evidence Photo before ending the visit.");
                 return;

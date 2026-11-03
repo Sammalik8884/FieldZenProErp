@@ -1,3 +1,4 @@
+import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -74,11 +75,11 @@ const AmountRequestFormPage = () => {
     const [hiddenExpenseId, setHiddenExpenseId] = useState<string | null>(null);
     const [redCount, setRedCount] = useState<number>(0);
 
-    const isDirector = user?.email?.toLowerCase() === "shahbaz.ali@mytecheng.com" || hasRole(["CEO", "Project Director"]);
-    const isCEO = user?.email?.toLowerCase() === "munawar.hasan@mytecheng.com" || hasRole(["CEO", "Project Director"]);
-    const isAccounts = hasRole(["CEO", "Accounts Head", "Project Director"]); 
-    const isAdmin = hasRole(["Admin", "CEO"]) || user?.email === "munawar.hasan@mytecheng.com";
-    const isMunawar = user?.email?.toLowerCase() === "munawar.hasan@mytecheng.com";
+    const isDirector = user?.email?.toLowerCase() === "shahbaz.ali@mytecheng.com" || hasRole(["CEO", "Project Director"]) || isAuthorizedWorkEmail(user?.email);
+    const isCEO = user?.email?.toLowerCase() === "munawar.hasan@mytecheng.com" || hasRole(["CEO", "Project Director"]) || isAuthorizedWorkEmail(user?.email);
+    const isAccounts = hasRole(["CEO", "Accounts Head", "Project Director"]) || isAuthorizedWorkEmail(user?.email); 
+    const isAdmin = hasRole(["Admin", "CEO"]) || user?.email === "munawar.hasan@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
+    const isMunawar = user?.email?.toLowerCase() === "munawar.hasan@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
 
     const filteredForms = React.useMemo(() => {
         let result = forms;

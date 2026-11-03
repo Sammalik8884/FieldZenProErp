@@ -88,7 +88,7 @@ export const ForgotPasswordPage = () => {
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         className="w-full bg-background border border-border rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-sm shadow-inner"
-                                        placeholder="admin@mytecherp.com"
+                                        placeholder="admin@fieldzenpro.com"
                                     />
                                 </div>
                             </div>

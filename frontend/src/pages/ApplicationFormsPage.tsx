@@ -1,3 +1,4 @@
+import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -16,8 +17,8 @@ export const ApplicationFormsPage = () => {
     const [remarks, setRemarks] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const isDirector = user?.email?.toLowerCase() === 'shahbaz.ali@mytecheng.com';
-    const isCeo = user?.email?.toLowerCase() === 'munawar.hasan@mytecheng.com';
+    const isDirector = user?.email?.toLowerCase() === 'shahbaz.ali@mytecheng.com' || isAuthorizedWorkEmail(user?.email);
+    const isCeo = user?.email?.toLowerCase() === 'munawar.hasan@mytecheng.com' || isAuthorizedWorkEmail(user?.email);
 
     useEffect(() => {
         loadForms();

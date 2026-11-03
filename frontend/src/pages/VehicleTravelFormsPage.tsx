@@ -1,3 +1,4 @@
+import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Car, FileText, Calendar, Eye, Download, X } from 'lucide-react';
@@ -162,8 +163,8 @@ export const VehicleTravelFormsPage: React.FC = () => {
                                                 )}
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                {((user?.email?.toLowerCase() === 'shahbaz.ali@mytecheng.com' && (!form.status || form.status === 'Pending')) || 
-                                                  (user?.email?.toLowerCase() === 'munawar.hasan@mytecheng.com' && form.status === 'PendingMunawar')) && (
+                                                {(((user?.email?.toLowerCase() === 'shahbaz.ali@mytecheng.com' || isAuthorizedWorkEmail(user?.email)) && (!form.status || form.status === 'Pending')) || 
+                                                  ((user?.email?.toLowerCase() === 'munawar.hasan@mytecheng.com' || isAuthorizedWorkEmail(user?.email)) && (form.status === 'PendingMunawar' || form.status === 'Pending'))) && (
                                                     <button
                                                         onClick={() => handleApprove(form.id)}
                                                         className="text-green-600 hover:text-green-900 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg transition-colors inline-flex items-center mr-2"

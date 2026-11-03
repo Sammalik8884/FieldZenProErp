@@ -1,3 +1,4 @@
+import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import React, { useEffect, useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { expenseApi, ExpenseDto } from "../api/expenseApi";
@@ -39,8 +40,8 @@ export const ExpensesPage = () => {
     const [deleteAssociatedArf, setDeleteAssociatedArf] = useState<boolean>(false);
 
     const currentUserRoles = user?.roles || [];
-    const isAdmin = currentUserRoles.includes("Admin") || currentUserRoles.includes("CEO") || user?.email === "munawar.hasan@mytecheng.com";
-    const canReview = isAdmin || currentUserRoles.includes("Accounts Assistant") || currentUserRoles.includes("Accounts Head") || currentUserRoles.includes("Accounts") || user?.email === "asma@mytecheng.com" || user?.email === "faisal.ghani@mytecheng.com" || user?.email === "abdul.majeed@mytecheng.com";
+    const isAdmin = currentUserRoles.includes("Admin") || currentUserRoles.includes("CEO") || user?.email === "munawar.hasan@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
+    const canReview = isAdmin || currentUserRoles.includes("Accounts Assistant") || currentUserRoles.includes("Accounts Head") || currentUserRoles.includes("Accounts") || user?.email === "asma@mytecheng.com" || user?.email === "faisal.ghani@mytecheng.com" || user?.email === "abdul.majeed@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
 
     useEffect(() => {
         loadExpenses();
