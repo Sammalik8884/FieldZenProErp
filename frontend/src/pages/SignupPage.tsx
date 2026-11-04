@@ -64,7 +64,7 @@ export const SignupPage = () => {
                             Create an Account
                         </h1>
                         <p className="text-muted-foreground mt-2 text-sm">
-                            Sign up to get started with MyTechERP.
+                            Sign up to get started with FieldZenPro.
                         </p>
                     </div>
 
@@ -122,7 +122,7 @@ export const SignupPage = () => {
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         className="w-full bg-background border border-border rounded-xl pl-10 pr-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-sm shadow-inner"
-                                        placeholder="admin@mytecherp.com"
+                                        placeholder="admin@fieldzenpro.com"
                                     />
                                 </div>
                             </div>

@@ -224,7 +224,7 @@ export function SuperGatePage() {
                 </div>
 
                 <p className="text-center text-gray-700 text-xs mt-6">
-                    MyTechERP · System Core Access · Unauthorized access is prohibited
+                    FieldZenPro · System Core Access · Unauthorized access is prohibited
                 </p>
             </div>
         </div>
