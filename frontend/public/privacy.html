@@ -4,54 +4,130 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Privacy Policy — FieldZenPro</title>
+<meta name="description" content="FieldZenPro Privacy Policy. How we collect, use, and protect your personal information." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;500;600;700&display=swap" rel="stylesheet" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{ --bg:#050914; --surface:#0d1526; --border:rgba(255,255,255,0.07); --primary:#4f8ef7; --text:#f0f4ff; --muted:#8b98b8; }
-body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:20px 2rem;background:rgba(5,9,20,0.8);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
-.nav-logo{font-size:1.4rem;font-weight:800;background:linear-gradient(135deg,var(--primary),#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none;}
-.container{max-width:800px;margin: 140px auto 100px;padding: 0 2rem;}
-h1{font-size:2.5rem;font-weight:800;margin-bottom:1rem;color:#fff;}
-.last-updated{color:var(--muted);font-size:0.9rem;margin-bottom:3rem;display:block;}
-h2{font-size:1.5rem;font-weight:600;margin:2.5rem 0 1rem;color:#fff;}
-p, li{color:var(--muted);margin-bottom:1rem;}
-ul{margin-left:1.5rem;margin-bottom:1.5rem;}
-a{color:var(--primary);text-decoration:none;}
-a:hover{text-decoration:underline;}
+:root{--carbon:#1f1f1f;--slate-900:#101828;--slate-700:#364153;--slate-600:#4a5565;--iron:#8a8a8a;--cloud:#d4d4d4;--frost:#e5e7eb;--paper:#fff;--vellum:#f5f5f5;--vermillion:#e42b0c;--nav-gradient:linear-gradient(94deg,#ff0201 -33.85%,#ff7802 -1.54%,#ff0201 73.55%);--r:8px}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--vellum);color:var(--slate-600);-webkit-font-smoothing:antialiased}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:64px;background:rgba(255,255,255,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--frost)}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.nav-badge{width:32px;height:32px;background:var(--slate-900);color:#fff;border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.nav-brand{font-size:15px;font-weight:500;color:var(--slate-900)}
+.nav-links{display:flex;gap:8px;align-items:center}
+.nav-links a{color:var(--slate-700);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:var(--r);transition:background .15s}
+.nav-links a:hover{background:var(--vellum)}
+.nav-cta{background:var(--nav-gradient)!important;color:#fff!important;font-weight:600!important;font-size:13px!important;letter-spacing:0.025em;text-transform:uppercase;padding:10px 20px!important;border-radius:var(--r)!important}
+
+.hero{background:var(--paper);border-bottom:1px solid var(--frost);padding:112px 40px 56px;text-align:center}
+.hero h1{font-size:clamp(36px,5vw,56px);font-weight:100;color:var(--slate-900);line-height:1.1;letter-spacing:-1.5px;margin-bottom:12px;font-feature-settings:"case" on}
+.hero p{font-size:14px;color:var(--iron)}
+
+.container{max-width:760px;margin:0 auto;padding:72px 40px 96px}
+h2{font-size:18px;font-weight:500;color:var(--slate-900);margin:40px 0 12px;padding-top:40px;border-top:1px solid var(--frost)}
+h2:first-of-type{margin-top:0;padding-top:0;border-top:none}
+p{font-size:16px;color:var(--slate-600);line-height:1.75;margin-bottom:16px}
+ul{margin:0 0 16px 24px;font-size:16px;color:var(--slate-600);line-height:1.75}
+li{margin-bottom:6px}
+strong{color:var(--slate-900);font-weight:500}
+a{color:var(--vermillion);text-decoration:none}
+a:hover{text-decoration:underline}
+
+footer{background:var(--carbon);color:rgba(255,255,255,0.45);font-size:13px;padding:48px 40px;text-align:center}
+footer a{color:rgba(255,255,255,0.6);text-decoration:none}
+footer a:hover{color:#fff}
+.footer-links{display:flex;gap:24px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+
+@media(max-width:768px){.hero{padding:96px 24px 48px}.container{padding:56px 24px 72px}nav{padding:0 16px}.nav-links a:not(.nav-cta){display:none}}
 </style>
 </head>
 <body>
 <nav>
-  <a href="/" class="nav-logo">⚡ FieldZenPro</a>
+  <a href="/landing.html" class="nav-logo">
+    <div class="nav-badge">FZ</div>
+    <span class="nav-brand">FieldZenPro</span>
+  </a>
+  <div class="nav-links">
+    <a href="/blog.html">Blog</a>
+    <a href="/about.html">About</a>
+    <a href="/" class="nav-cta">Book a Demo</a>
+  </div>
 </nav>
-<div class="container">
+
+<div class="hero">
   <h1>Privacy Policy</h1>
-  <span class="last-updated">Last Updated: March 2026</span>
-  
+  <p>Last updated: March 2026</p>
+</div>
+
+<div class="container">
   <h2>1. Information We Collect</h2>
-  <p>We collect information you provide directly to us when you create an account, update your profile, use the interactive features of our services, participate in a contest or promotion, request customer support, or otherwise communicate with us.</p>
+  <p>We collect information you provide directly, including:</p>
   <ul>
-    <li><strong>Account Information:</strong> Name, email address, company details, phone number, and password.</li>
-    <li><strong>Payment Information:</strong> Credit card details are collected and processed securely by Stripe; we do not store this data on our servers.</li>
-    <li><strong>System Data:</strong> Technical data related to the equipment you manage and work orders you create within the ERP.</li>
+    <li><strong>Account information</strong> — name, email address, company name, and password when you register</li>
+    <li><strong>Business data</strong> — customer records, work orders, invoices, and other data you enter into the platform</li>
+    <li><strong>Usage data</strong> — log files, feature usage, and session data for performance and analytics</li>
+    <li><strong>Payment information</strong> — handled by third-party processors; we do not store card details</li>
   </ul>
 
   <h2>2. How We Use Your Information</h2>
-  <p>We use the information we collect to operate, maintain, and improve our services, communicate with you, process your transactions, and monitor interactions to prevent fraud or abuse.</p>
+  <p>We use the information we collect to:</p>
+  <ul>
+    <li>Provide, maintain, and improve the FieldZenPro service</li>
+    <li>Process transactions and send related information including confirmations and invoices</li>
+    <li>Send technical notices, updates, security alerts, and support messages</li>
+    <li>Respond to your comments and questions</li>
+    <li>Monitor and analyze usage patterns to improve user experience</li>
+  </ul>
+  <p>We do not sell your personal information to third parties.</p>
 
-  <h2>3. Data Sharing and Disclosure</h2>
-  <p>We do not sell your personal data. We only share data with trusted third-party service providers (such as hosting and payment processors) solely to provide and improve our Service. These providers are bound by strict confidentiality agreements.</p>
+  <h2>3. Data Sharing</h2>
+  <p>We share your information only in the following circumstances:</p>
+  <ul>
+    <li><strong>Service providers</strong> — third-party vendors who assist in operating our platform (cloud hosting, email delivery, analytics)</li>
+    <li><strong>Legal compliance</strong> — if required by law, court order, or governmental authority</li>
+    <li><strong>Business transfers</strong> — in connection with a merger, acquisition, or sale of assets</li>
+  </ul>
 
   <h2>4. Data Retention</h2>
-  <p>We retain your information as long as your account is active or as needed to provide you services. If you wish to permanently delete your account and associated data, please contact our support team.</p>
+  <p>We retain your data for as long as your account is active or as needed to provide our services. If you close your account, we will delete your personal data within 90 days, unless we are required to retain it for legal or regulatory purposes.</p>
 
-  <h2>5. Your Rights</h2>
-  <p>Depending on your location (such as under GDPR or CCPA), you may have the right to access, correct, or delete your personal data. You can manage most of this data directly in your account settings.</p>
+  <h2>5. Security</h2>
+  <p>We implement industry-standard security measures including encryption at rest (AES-256), TLS 1.3 in transit, and role-based access controls. For more information, see our <a href="/security.html">Security page</a>.</p>
 
-  <h2>6. Contact Us</h2>
-  <p>If you have any questions or concerns about this Privacy Policy, please contact us at privacy@FieldZenPro.com.</p>
+  <h2>6. Your Rights</h2>
+  <p>Depending on your location, you may have the right to:</p>
+  <ul>
+    <li>Access the personal data we hold about you</li>
+    <li>Correct inaccurate or incomplete data</li>
+    <li>Request deletion of your personal data</li>
+    <li>Restrict or object to certain processing activities</li>
+    <li>Data portability — receive your data in a machine-readable format</li>
+  </ul>
+  <p>To exercise these rights, contact us at <a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a>.</p>
+
+  <h2>7. Cookies</h2>
+  <p>We use essential cookies for authentication and session management. We do not use tracking or advertising cookies. You can disable cookies in your browser settings, but this may affect the functionality of the service.</p>
+
+  <h2>8. Changes to This Policy</h2>
+  <p>We may update this Privacy Policy from time to time. We will notify you of significant changes by email or through a notice on our website. Your continued use of the service after the changes take effect constitutes your acceptance of the revised policy.</p>
+
+  <h2>9. Contact Us</h2>
+  <p>If you have questions about this Privacy Policy or our data practices, please contact us at:</p>
+  <p><strong>FieldZenPro</strong><br>
+  Email: <a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a></p>
 </div>
+
+<footer>
+  <div class="footer-links">
+    <a href="/landing.html">Home</a>
+    <a href="/terms.html">Terms of Service</a>
+    <a href="/gdpr.html">GDPR</a>
+    <a href="/security.html">Security</a>
+    <a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a>
+  </div>
+  &copy; 2026 FieldZenPro. All rights reserved.
+</footer>
 </body>
 </html>

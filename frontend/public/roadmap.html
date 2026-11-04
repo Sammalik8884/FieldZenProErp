@@ -3,83 +3,191 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Roadmap — FieldZenPro</title>
+<title>Product Roadmap — FieldZenPro</title>
+<meta name="description" content="See what's coming next at FieldZenPro. Explore our product roadmap and upcoming features." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;500;600;700&display=swap" rel="stylesheet" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{ --bg:#050914; --surface:#0d1526; --border:rgba(255,255,255,0.07); --primary:#4f8ef7; --accent:#a78bfa; --text:#f0f4ff; --muted:#8b98b8; --success:#34d399; --warning:#fbbf24; }
-body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:20px 2rem;background:rgba(5,9,20,0.8);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
-.nav-logo{font-size:1.4rem;font-weight:800;background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none;}
-.container{max-width:800px;margin:140px auto 100px;padding:0 2rem;}
-h1{font-size:2.5rem;font-weight:800;margin-bottom:.5rem;}
-.subtitle{color:var(--muted);margin-bottom:3rem;}
-.phase{margin-bottom:2.5rem;}
-.phase-header{display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem;}
-.phase-title{font-size:1.2rem;font-weight:700;}
-.phase-badge{font-size:.7rem;padding:.3rem .8rem;border-radius:999px;font-weight:700;}
-.badge-done{background:rgba(52,211,153,0.15);color:var(--success);border:1px solid rgba(52,211,153,0.3);}
-.badge-progress{background:rgba(251,191,36,0.15);color:var(--warning);border:1px solid rgba(251,191,36,0.3);}
-.badge-planned{background:rgba(79,142,247,0.1);color:var(--primary);border:1px solid rgba(79,142,247,0.2);}
-.item-list{display:flex;flex-direction:column;gap:.75rem;}
-.item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;display:flex;align-items:center;gap:1rem;}
-.item-icon{font-size:1rem;flex-shrink:0;}
-.item-text{font-size:.9rem;color:var(--muted);}
-.item.done{border-color:rgba(52,211,153,0.2);}
-.item.done .item-text{text-decoration:line-through;opacity:.6;}
-a{color:var(--primary);text-decoration:none;}
+:root{--carbon:#1f1f1f;--slate-900:#101828;--slate-700:#364153;--slate-600:#4a5565;--iron:#8a8a8a;--cloud:#d4d4d4;--frost:#e5e7eb;--paper:#fff;--vellum:#f5f5f5;--vermillion:#e42b0c;--nav-gradient:linear-gradient(94deg,#ff0201 -33.85%,#ff7802 -1.54%,#ff0201 73.55%);--shadow:rgba(0,0,0,0.1) 0px 1px 3px 0px,rgba(0,0,0,0.1) 0px 1px 2px -1px;--r:8px}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--vellum);color:var(--slate-600);-webkit-font-smoothing:antialiased}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:64px;background:rgba(255,255,255,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--frost)}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.nav-badge{width:32px;height:32px;background:var(--slate-900);color:#fff;border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.nav-brand{font-size:15px;font-weight:500;color:var(--slate-900)}
+.nav-links{display:flex;gap:8px;align-items:center}
+.nav-links a{color:var(--slate-700);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:var(--r);transition:background .15s}
+.nav-links a:hover{background:var(--vellum)}
+.nav-cta{background:var(--nav-gradient)!important;color:#fff!important;font-weight:600!important;font-size:13px!important;letter-spacing:0.025em;text-transform:uppercase;padding:10px 20px!important;border-radius:var(--r)!important}
+
+.hero{background:var(--paper);border-bottom:1px solid var(--frost);padding:120px 40px 72px;text-align:center}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:0.3px;color:var(--slate-600);border:1px solid var(--cloud);border-radius:var(--r);padding:4px 12px;margin-bottom:32px}
+.hero h1{font-size:clamp(40px,6vw,64px);font-weight:100;color:var(--slate-900);line-height:1.05;letter-spacing:-2px;margin-bottom:20px;font-feature-settings:"case" on,"dlig" on}
+.hero p{font-size:17px;font-weight:300;color:var(--slate-600);line-height:1.65;max-width:520px;margin:0 auto}
+
+.container{max-width:860px;margin:0 auto;padding:80px 40px}
+
+/* Quarter sections */
+.quarter{margin-bottom:64px}
+.quarter-label{display:inline-flex;align-items:center;gap:10px;margin-bottom:32px}
+.quarter-name{font-size:20px;font-weight:300;color:var(--slate-900);letter-spacing:-0.5px}
+.quarter-badge{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.3px;padding:3px 10px;border-radius:var(--r);border:1px solid var(--cloud);color:var(--iron)}
+.quarter-badge.shipped{background:var(--slate-900);color:#fff;border-color:var(--slate-900)}
+.quarter-badge.active{background:var(--vermillion);color:#fff;border-color:var(--vermillion)}
+
+.items{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.item{background:var(--paper);border:1px solid var(--frost);border-radius:var(--r);padding:20px 24px;box-shadow:var(--shadow)}
+.item-status{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.3px;color:var(--iron);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--cloud);flex-shrink:0}
+.dot.shipped{background:#16a34a}
+.dot.active{background:var(--vermillion)}
+.dot.planned{background:var(--cloud)}
+.item h3{font-size:15px;font-weight:500;color:var(--slate-900);margin-bottom:6px}
+.item p{font-size:13px;color:var(--slate-600);line-height:1.5;margin:0}
+
+.cta-panel{background:var(--carbon);border-radius:var(--r);padding:48px 40px;text-align:center;margin-top:48px}
+.cta-panel h2{font-size:28px;font-weight:300;color:#fff;letter-spacing:-0.5px;margin-bottom:12px}
+.cta-panel p{color:rgba(255,255,255,0.6);font-size:15px;margin-bottom:28px}
+.btn-vermillion{display:inline-flex;align-items:center;gap:8px;background:var(--vermillion);color:#fff;padding:13px 26px;border-radius:var(--r);font-size:14px;font-weight:500;text-transform:uppercase;letter-spacing:0.025em;text-decoration:none;transition:opacity .15s}
+.btn-vermillion:hover{opacity:.88}
+.btn-vermillion svg{width:16px;height:16px}
+
+footer{background:var(--carbon);color:rgba(255,255,255,0.45);font-size:13px;padding:48px 40px;text-align:center}
+footer a{color:rgba(255,255,255,0.6);text-decoration:none}
+footer a:hover{color:#fff}
+.footer-links{display:flex;gap:24px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+
+@media(max-width:768px){.items{grid-template-columns:1fr}.hero{padding:100px 24px 60px}.container{padding:60px 24px}nav{padding:0 16px}.nav-links a:not(.nav-cta){display:none}}
 </style>
 </head>
 <body>
 <nav>
-  <a href="/landing" class="nav-logo">⚡ FieldZenPro</a>
+  <a href="/landing.html" class="nav-logo">
+    <div class="nav-badge">FZ</div>
+    <span class="nav-brand">FieldZenPro</span>
+  </a>
+  <div class="nav-links">
+    <a href="/blog.html">Blog</a>
+    <a href="/about.html">About</a>
+    <a href="/" class="nav-cta">Book a Demo</a>
+  </div>
 </nav>
+
+<div class="hero">
+  <div class="hero-eyebrow">Product Roadmap</div>
+  <h1>What we're<br>building next.</h1>
+  <p>Transparent view of our product direction. Shipped, in-progress, and planned features for 2026.</p>
+</div>
+
 <div class="container">
-  <h1>Product Roadmap</h1>
-  <p class="subtitle">Where we've been, where we are, and where we're going.</p>
 
-  <div class="phase">
-    <div class="phase-header">
-      <span class="phase-title">Q1 2026 — Core Platform</span>
-      <span class="phase-badge badge-done">✓ Shipped</span>
+  <div class="quarter">
+    <div class="quarter-label">
+      <span class="quarter-name">Q1 2026</span>
+      <span class="quarter-badge shipped">Shipped</span>
     </div>
-    <div class="item-list">
-      <div class="item done"><span class="item-icon">✅</span><span class="item-text">Multi-tenant SaaS architecture</span></div>
-      <div class="item done"><span class="item-icon">✅</span><span class="item-text">CRM, Work Orders, Inventory, Invoicing</span></div>
-      <div class="item done"><span class="item-icon">✅</span><span class="item-text">HR & Payroll module</span></div>
-      <div class="item done"><span class="item-icon">✅</span><span class="item-text">Stripe subscription billing</span></div>
-      <div class="item done"><span class="item-icon">✅</span><span class="item-text">Offline-first mobile sync</span></div>
-      <div class="item done"><span class="item-icon">✅</span><span class="item-text">Full mobile responsiveness</span></div>
+    <div class="items">
+      <div class="item">
+        <div class="item-status"><span class="dot shipped"></span>Shipped</div>
+        <h3>Customer Portal</h3>
+        <p>Self-service portal for clients to view invoices, work orders, and history.</p>
+      </div>
+      <div class="item">
+        <div class="item-status"><span class="dot shipped"></span>Shipped</div>
+        <h3>Digital Checklists</h3>
+        <p>Drag-and-drop checklist builder with photo evidence and GPS timestamps.</p>
+      </div>
+      <div class="item">
+        <div class="item-status"><span class="dot shipped"></span>Shipped</div>
+        <h3>Auto-Invoicing</h3>
+        <p>Automatic invoice generation when a work order is marked complete.</p>
+      </div>
+      <div class="item">
+        <div class="item-status"><span class="dot shipped"></span>Shipped</div>
+        <h3>Multi-Warehouse Inventory</h3>
+        <p>Track stock across multiple warehouses with purchase order management.</p>
+      </div>
     </div>
   </div>
 
-  <div class="phase">
-    <div class="phase-header">
-      <span class="phase-title">Q2 2026 — Intelligence & Integrations</span>
-      <span class="phase-badge badge-progress">🔨 In Progress</span>
+  <div class="quarter">
+    <div class="quarter-label">
+      <span class="quarter-name">Q2 2026</span>
+      <span class="quarter-badge active">In Progress</span>
     </div>
-    <div class="item-list">
-      <div class="item"><span class="item-icon">🔄</span><span class="item-text">QuickBooks & Xero accounting integration</span></div>
-      <div class="item"><span class="item-icon">🔄</span><span class="item-text">WhatsApp notifications for field technicians</span></div>
-      <div class="item"><span class="item-icon">🔄</span><span class="item-text">AI-powered work order auto-assignment</span></div>
-      <div class="item"><span class="item-icon">🔄</span><span class="item-text">Native mobile apps (iOS & Android)</span></div>
+    <div class="items">
+      <div class="item">
+        <div class="item-status"><span class="dot active"></span>In Progress</div>
+        <h3>Mobile App (iOS &amp; Android)</h3>
+        <p>Native mobile app for field technicians — offline-capable work orders and checklists.</p>
+      </div>
+      <div class="item">
+        <div class="item-status"><span class="dot active"></span>In Progress</div>
+        <h3>Recurring Contracts</h3>
+        <p>Auto-generate work orders on a schedule from service contracts.</p>
+      </div>
+      <div class="item">
+        <div class="item-status"><span class="dot planned"></span>Planned</div>
+        <h3>Client e-Signature</h3>
+        <p>Collect digital signatures on quotes, contracts, and work completion reports.</p>
+      </div>
+      <div class="item">
+        <div class="item-status"><span class="dot planned"></span>Planned</div>
+        <h3>Advanced Analytics Dashboard</h3>
+        <p>Revenue by site, technician performance, SLA compliance reporting.</p>
+      </div>
     </div>
   </div>
 
-  <div class="phase">
-    <div class="phase-header">
-      <span class="phase-title">Q3–Q4 2026 — Scale & Enterprise</span>
-      <span class="phase-badge badge-planned">📋 Planned</span>
+  <div class="quarter">
+    <div class="quarter-label">
+      <span class="quarter-name">Q3–Q4 2026</span>
+      <span class="quarter-badge">Planned</span>
     </div>
-    <div class="item-list">
-      <div class="item"><span class="item-icon">📍</span><span class="item-text">GPS real-time technician tracking on map</span></div>
-      <div class="item"><span class="item-icon">📍</span><span class="item-text">Drag-and-drop dispatch scheduler</span></div>
-      <div class="item"><span class="item-icon">📍</span><span class="item-text">Custom report builder with PDF export</span></div>
-      <div class="item"><span class="item-icon">📍</span><span class="item-text">SSO / SAML enterprise login</span></div>
-      <div class="item"><span class="item-icon">📍</span><span class="item-text">Public REST API for third-party integrations</span></div>
+    <div class="items">
+      <div class="item">
+        <div class="item-status"><span class="dot planned"></span>Planned</div>
+        <h3>Payment Gateway Integration</h3>
+        <p>Accept online payments directly from client invoices via Stripe.</p>
+      </div>
+      <div class="item">
+        <div class="item-status"><span class="dot planned"></span>Planned</div>
+        <h3>Asset QR Scanning</h3>
+        <p>Scan QR codes to pull up asset history, attach work orders on the spot.</p>
+      </div>
+      <div class="item">
+        <div class="item-status"><span class="dot planned"></span>Planned</div>
+        <h3>API &amp; Webhooks</h3>
+        <p>Open API for integrations with accounting, ERP, and third-party tools.</p>
+      </div>
+      <div class="item">
+        <div class="item-status"><span class="dot planned"></span>Planned</div>
+        <h3>AI Work Order Routing</h3>
+        <p>Automatically assign work orders to the right technician based on skills and location.</p>
+      </div>
     </div>
+  </div>
+
+  <div class="cta-panel">
+    <h2>Have a feature request?</h2>
+    <p>We build what our customers need. Tell us what's missing.</p>
+    <a href="mailto:fieldzenpro@gmail.com?subject=Feature Request" class="btn-vermillion">
+      Send Feedback
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+    </a>
   </div>
 </div>
+
+<footer>
+  <div class="footer-links">
+    <a href="/landing.html">Home</a>
+    <a href="/about.html">About</a>
+    <a href="/changelog.html">Changelog</a>
+    <a href="/blog.html">Blog</a>
+    <a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a>
+  </div>
+  &copy; 2026 FieldZenPro. All rights reserved.
+</footer>
 </body>
 </html>

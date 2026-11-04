@@ -4,77 +4,147 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>GDPR Compliance — FieldZenPro</title>
+<meta name="description" content="FieldZenPro GDPR compliance information. How we handle EU personal data and your rights under the General Data Protection Regulation." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;500;600;700&display=swap" rel="stylesheet" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{ --bg:#050914; --surface:#0d1526; --border:rgba(255,255,255,0.07); --primary:#4f8ef7; --text:#f0f4ff; --muted:#8b98b8; }
-body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:20px 2rem;background:rgba(5,9,20,0.8);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
-.nav-logo{font-size:1.4rem;font-weight:800;background:linear-gradient(135deg,var(--primary),#a78bfa);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none;}
-.container{max-width:800px;margin:140px auto 100px;padding:0 2rem;}
-h1{font-size:2.5rem;font-weight:800;margin-bottom:1rem;}
-.last-updated{color:var(--muted);font-size:.9rem;margin-bottom:3rem;display:block;}
-h2{font-size:1.4rem;font-weight:700;margin:2.5rem 0 1rem;color:#fff;}
-p,li{color:var(--muted);margin-bottom:.75rem;}
-ul{margin-left:1.5rem;margin-bottom:1rem;}
-a{color:var(--primary);text-decoration:none;}
-a:hover{text-decoration:underline;}
-.right-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.2rem 1.5rem;margin-bottom:1rem;display:flex;gap:1rem;align-items:flex-start;}
-.right-icon{font-size:1.3rem;flex-shrink:0;}
-.right-item h3{font-size:.95rem;font-weight:700;margin-bottom:.3rem;color:#fff;}
-.right-item p{margin:0;font-size:.875rem;}
+:root{--carbon:#1f1f1f;--slate-900:#101828;--slate-700:#364153;--slate-600:#4a5565;--iron:#8a8a8a;--cloud:#d4d4d4;--frost:#e5e7eb;--paper:#fff;--vellum:#f5f5f5;--vermillion:#e42b0c;--nav-gradient:linear-gradient(94deg,#ff0201 -33.85%,#ff7802 -1.54%,#ff0201 73.55%);--shadow:rgba(0,0,0,0.1) 0px 1px 3px 0px,rgba(0,0,0,0.1) 0px 1px 2px -1px;--r:8px}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--vellum);color:var(--slate-600);-webkit-font-smoothing:antialiased}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:64px;background:rgba(255,255,255,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--frost)}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.nav-badge{width:32px;height:32px;background:var(--slate-900);color:#fff;border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.nav-brand{font-size:15px;font-weight:500;color:var(--slate-900)}
+.nav-links{display:flex;gap:8px;align-items:center}
+.nav-links a{color:var(--slate-700);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:var(--r);transition:background .15s}
+.nav-links a:hover{background:var(--vellum)}
+.nav-cta{background:var(--nav-gradient)!important;color:#fff!important;font-weight:600!important;font-size:13px!important;letter-spacing:0.025em;text-transform:uppercase;padding:10px 20px!important;border-radius:var(--r)!important}
+
+.hero{background:var(--paper);border-bottom:1px solid var(--frost);padding:112px 40px 56px;text-align:center}
+.hero h1{font-size:clamp(36px,5vw,56px);font-weight:100;color:var(--slate-900);line-height:1.1;letter-spacing:-1.5px;margin-bottom:12px;font-feature-settings:"case" on}
+.hero p{font-size:14px;color:var(--iron)}
+
+.container{max-width:760px;margin:0 auto;padding:72px 40px 96px}
+
+/* Rights grid */
+.rights-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:24px 0 40px}
+.right-card{background:var(--paper);border:1px solid var(--frost);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.right-card h3{font-size:14px;font-weight:500;color:var(--slate-900);margin-bottom:6px}
+.right-card p{font-size:13px;color:var(--slate-600);line-height:1.5;margin:0}
+
+h2{font-size:18px;font-weight:500;color:var(--slate-900);margin:40px 0 12px;padding-top:40px;border-top:1px solid var(--frost)}
+h2:first-of-type{margin-top:0;padding-top:0;border-top:none}
+p{font-size:16px;color:var(--slate-600);line-height:1.75;margin-bottom:16px}
+ul{margin:0 0 16px 24px;font-size:16px;color:var(--slate-600);line-height:1.75}
+li{margin-bottom:6px}
+strong{color:var(--slate-900);font-weight:500}
+a{color:var(--vermillion);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.contact-box{background:var(--paper);border:1px solid var(--frost);border-left:3px solid var(--vermillion);border-radius:0 var(--r) var(--r) 0;padding:24px 24px 24px 28px;margin-top:40px;box-shadow:var(--shadow)}
+.contact-box h3{font-size:16px;font-weight:500;color:var(--slate-900);margin-bottom:8px}
+.contact-box p{margin:0;font-size:15px}
+
+footer{background:var(--carbon);color:rgba(255,255,255,0.45);font-size:13px;padding:48px 40px;text-align:center}
+footer a{color:rgba(255,255,255,0.6);text-decoration:none}
+footer a:hover{color:#fff}
+.footer-links{display:flex;gap:24px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+
+@media(max-width:768px){.rights-grid{grid-template-columns:1fr}.hero{padding:96px 24px 48px}.container{padding:56px 24px 72px}nav{padding:0 16px}.nav-links a:not(.nav-cta){display:none}}
 </style>
 </head>
 <body>
 <nav>
-  <a href="/landing" class="nav-logo">⚡ FieldZenPro</a>
+  <a href="/landing.html" class="nav-logo">
+    <div class="nav-badge">FZ</div>
+    <span class="nav-brand">FieldZenPro</span>
+  </a>
+  <div class="nav-links">
+    <a href="/blog.html">Blog</a>
+    <a href="/about.html">About</a>
+    <a href="/" class="nav-cta">Book a Demo</a>
+  </div>
 </nav>
-<div class="container">
-  <h1>GDPR Compliance</h1>
-  <span class="last-updated">Last Updated: March 2026</span>
 
-  <p>FieldZenPro is committed to compliance with the General Data Protection Regulation (GDPR). This page explains how we handle personal data for users in the European Economic Area (EEA).</p>
+<div class="hero">
+  <h1>GDPR Compliance</h1>
+  <p>Last updated: March 2026</p>
+</div>
+
+<div class="container">
+  <h2>Our Commitment to GDPR</h2>
+  <p>FieldZenPro is committed to full compliance with the General Data Protection Regulation (GDPR) for users in the European Economic Area (EEA). We act as both a <strong>data controller</strong> (for account and billing data) and a <strong>data processor</strong> (for business data you enter into the platform).</p>
 
   <h2>Your Rights Under GDPR</h2>
-
-  <div class="right-item">
-    <div class="right-icon">📋</div>
-    <div><h3>Right to Access</h3><p>You can request a copy of all personal data we hold about you at any time.</p></div>
+  <div class="rights-grid">
+    <div class="right-card">
+      <h3>Right to Access</h3>
+      <p>Request a copy of all personal data we hold about you.</p>
+    </div>
+    <div class="right-card">
+      <h3>Right to Rectification</h3>
+      <p>Correct inaccurate or incomplete personal data we hold.</p>
+    </div>
+    <div class="right-card">
+      <h3>Right to Erasure</h3>
+      <p>Request deletion of your personal data ("right to be forgotten").</p>
+    </div>
+    <div class="right-card">
+      <h3>Right to Restrict Processing</h3>
+      <p>Limit how we use your data in certain circumstances.</p>
+    </div>
+    <div class="right-card">
+      <h3>Right to Data Portability</h3>
+      <p>Receive your data in a structured, machine-readable format.</p>
+    </div>
+    <div class="right-card">
+      <h3>Right to Object</h3>
+      <p>Object to processing of your data for specific purposes.</p>
+    </div>
   </div>
-  <div class="right-item">
-    <div class="right-icon">✏️</div>
-    <div><h3>Right to Rectification</h3><p>You can update or correct inaccurate personal data directly from your account settings.</p></div>
-  </div>
-  <div class="right-item">
-    <div class="right-icon">🗑️</div>
-    <div><h3>Right to Erasure</h3><p>You can request permanent deletion of your account and all associated personal data.</p></div>
-  </div>
-  <div class="right-item">
-    <div class="right-icon">⏸️</div>
-    <div><h3>Right to Restrict Processing</h3><p>You can ask us to limit how we use your personal data in certain circumstances.</p></div>
-  </div>
-  <div class="right-item">
-    <div class="right-icon">📦</div>
-    <div><h3>Right to Data Portability</h3><p>You can request your data in a machine-readable format (JSON/CSV) to transfer to another service.</p></div>
-  </div>
-  <div class="right-item">
-    <div class="right-icon">🚫</div>
-    <div><h3>Right to Object</h3><p>You can object to data processing for direct marketing or profiling purposes at any time.</p></div>
-  </div>
-
-  <h2>Data Controller</h2>
-  <p>FieldZenPro acts as the Data Controller for personal data collected through our SaaS platform. Our customers act as Data Processors for any personal data they store within the system.</p>
 
   <h2>Legal Basis for Processing</h2>
+  <p>We process personal data under the following legal bases:</p>
   <ul>
-    <li><strong>Contract performance</strong> — processing necessary to deliver our services</li>
-    <li><strong>Legitimate interests</strong> — fraud prevention, security, system improvements</li>
-    <li><strong>Consent</strong> — for marketing communications (always opt-in)</li>
+    <li><strong>Contract performance</strong> — processing necessary to deliver the service you've subscribed to</li>
+    <li><strong>Legitimate interests</strong> — service improvement, security monitoring, fraud prevention</li>
+    <li><strong>Legal obligation</strong> — compliance with applicable laws and regulations</li>
+    <li><strong>Consent</strong> — where we explicitly request and obtain consent (e.g., marketing communications)</li>
   </ul>
 
-  <h2>Contact Our DPO</h2>
-  <p>To exercise your rights or raise a GDPR concern, contact us at <a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a>. We will respond within 30 days as required by GDPR.</p>
+  <h2>Data Transfers Outside the EEA</h2>
+  <p>Where we transfer personal data outside the EEA, we ensure appropriate safeguards are in place, including Standard Contractual Clauses (SCCs) approved by the European Commission, or transfers to countries deemed to have adequate data protection by the EU.</p>
+
+  <h2>Data Retention</h2>
+  <p>We retain personal data only for as long as necessary for the purposes described in this notice:</p>
+  <ul>
+    <li><strong>Account data</strong> — retained while your account is active, deleted within 90 days of account closure</li>
+    <li><strong>Transaction records</strong> — retained for 7 years to comply with financial regulations</li>
+    <li><strong>Log data</strong> — retained for 12 months for security and debugging purposes</li>
+  </ul>
+
+  <h2>Data Processing Agreements (DPA)</h2>
+  <p>If you are using FieldZenPro as a business that processes EU personal data, you may require a Data Processing Agreement (DPA) in accordance with Article 28 of the GDPR. Contact us to request a DPA.</p>
+
+  <h2>Supervisory Authority</h2>
+  <p>You have the right to lodge a complaint with your local data protection supervisory authority if you believe we have not handled your data in accordance with GDPR. We encourage you to contact us first so we can address your concerns directly.</p>
+
+  <div class="contact-box">
+    <h3>Exercise Your GDPR Rights</h3>
+    <p>To make a data subject request or for any GDPR-related enquiry, contact our data protection team at <a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a>. We will respond within 30 days.</p>
+  </div>
 </div>
+
+<footer>
+  <div class="footer-links">
+    <a href="/landing.html">Home</a>
+    <a href="/privacy.html">Privacy Policy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/security.html">Security</a>
+    <a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a>
+  </div>
+  &copy; 2026 FieldZenPro. All rights reserved.
+</footer>
 </body>
 </html>
