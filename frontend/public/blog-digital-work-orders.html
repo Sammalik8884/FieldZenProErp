@@ -12,46 +12,7 @@
 <meta name="robots" content="index, follow" />
 <link rel="canonical" href="https://fieldzenpro.com/blog-digital-work-orders.html" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
-<style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#050914;--surface:#0d1526;--surface2:#131d35;--border:rgba(255,255,255,0.07);--primary:#4f8ef7;--accent:#a78bfa;--green:#34d399;--text:#f0f4ff;--muted:#8b98b8;--radius:14px}
-body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.8}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:18px 2rem;background:rgba(5,9,20,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
-.nav-logo{font-size:1.4rem;font-weight:800;background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none}
-.nav-links{display:flex;gap:1.5rem;align-items:center}
-.nav-links a{color:var(--muted);text-decoration:none;font-size:.88rem;font-weight:500;transition:color .2s}
-.nav-links a:hover{color:var(--text)}
-.cta-btn{background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff!important;padding:8px 20px;border-radius:8px;font-weight:600;font-size:.85rem;-webkit-text-fill-color:#fff}
-article{max-width:760px;margin:120px auto 80px;padding:0 2rem}
-.breadcrumb{font-size:.82rem;color:var(--muted);margin-bottom:1.5rem}
-.breadcrumb a{color:var(--primary);text-decoration:none}
-.post-tag{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--green);display:inline-block;margin-bottom:1rem;background:rgba(52,211,153,0.1);padding:4px 12px;border-radius:20px}
-h1{font-size:2.4rem;font-weight:800;line-height:1.2;margin-bottom:1rem;background:linear-gradient(135deg,#fff,#c8d8f8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.post-meta{font-size:.82rem;color:var(--muted);margin-bottom:2.5rem;display:flex;gap:1rem;flex-wrap:wrap}
-h2{font-size:1.5rem;font-weight:700;color:#fff;margin:2.5rem 0 1rem;padding-top:1.5rem;border-top:1px solid var(--border)}
-h3{font-size:1.15rem;font-weight:700;color:var(--text);margin:1.8rem 0 .6rem}
-p{color:var(--muted);margin-bottom:1.2rem;font-size:.95rem}
-ul,ol{color:var(--muted);margin:0 0 1.5rem 1.5rem;font-size:.95rem}
-li{margin-bottom:.5rem}
-strong{color:var(--text);font-weight:600}
-.step-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;margin:1.5rem 0;position:relative;padding-left:4rem}
-.step-num{position:absolute;left:1.2rem;top:1.4rem;width:32px;height:32px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;color:#fff}
-.step-box h3{margin-top:0}
-.highlight-box{background:linear-gradient(135deg,rgba(52,211,153,0.08),rgba(79,142,247,0.08));border:1px solid rgba(52,211,153,0.2);border-radius:var(--radius);padding:1.5rem;margin:2rem 0}
-.highlight-box h3{margin-top:0;color:var(--green)}
-.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:2rem 0}
-.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;text-align:center}
-.stat-card .number{font-size:2rem;font-weight:800;color:var(--primary);display:block}
-.stat-card .label{font-size:.78rem;color:var(--muted)}
-.cta-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:2.5rem;text-align:center;margin:3rem 0}
-.cta-section h2{border:none;padding-top:0;margin-top:0;font-size:1.6rem}
-.cta-section p{max-width:500px;margin:0 auto 1.5rem}
-.btn-primary{display:inline-block;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;padding:12px 32px;border-radius:10px;font-weight:700;font-size:.95rem;text-decoration:none;transition:transform .2s,box-shadow .2s}
-.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(79,142,247,0.3)}
-footer{text-align:center;padding:40px 2rem;color:var(--muted);font-size:.82rem;border-top:1px solid var(--border)}
-@media(max-width:600px){h1{font-size:1.7rem}article{margin-top:100px}.stats-grid{grid-template-columns:1fr}nav{padding:14px 1rem}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;500;600;700&display=swap" rel="stylesheet" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -67,113 +28,206 @@ footer{text-align:center;padding:40px 2rem;color:var(--muted);font-size:.82rem;b
   ]
 }
 </script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#000;--carbon:#1f1f1f;--slate-900:#101828;--slate-700:#364153;--slate-600:#4a5565;
+  --steel:#676767;--iron:#8a8a8a;--mist:#99a1af;--cloud:#d4d4d4;--frost:#e5e7eb;
+  --paper:#fff;--vellum:#f5f5f5;
+  --vermillion:#e42b0c;--nav-gradient:linear-gradient(94deg,#ff0201 -33.85%,#ff7802 -1.54%,#ff0201 73.55%);
+  --shadow:rgba(0,0,0,0.1) 0px 1px 3px 0px,rgba(0,0,0,0.1) 0px 1px 2px -1px;
+  --r:8px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--vellum);color:var(--slate-600);line-height:1.6;-webkit-font-smoothing:antialiased}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:64px;background:rgba(255,255,255,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--frost)}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.nav-badge{width:32px;height:32px;background:var(--slate-900);color:#fff;border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;letter-spacing:-0.5px}
+.nav-brand{font-size:15px;font-weight:500;color:var(--slate-900);letter-spacing:-0.2px}
+.nav-links{display:flex;gap:8px;align-items:center}
+.nav-links a{color:var(--slate-700);text-decoration:none;font-size:14px;font-weight:400;padding:6px 12px;border-radius:var(--r);transition:background .15s,color .15s}
+.nav-links a:hover{background:var(--vellum);color:var(--slate-900)}
+.nav-cta{background:var(--nav-gradient)!important;color:#fff!important;font-weight:600!important;font-size:13px!important;letter-spacing:0.025em;text-transform:uppercase;padding:10px 20px!important;border-radius:var(--r)!important}
+
+.article-wrap{max-width:760px;margin:0 auto;padding:112px 24px 96px}
+.breadcrumb{font-size:13px;color:var(--iron);margin-bottom:24px}
+.breadcrumb a{color:var(--slate-600);text-decoration:none}
+.breadcrumb a:hover{color:var(--vermillion)}
+.breadcrumb span{margin:0 8px;color:var(--mist)}
+.article-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:0.3px;color:var(--slate-600);border:1px solid var(--cloud);border-radius:var(--r);padding:4px 12px;margin-bottom:24px}
+h1.article-h1{font-size:clamp(32px,5vw,52px);font-weight:300;color:var(--slate-900);line-height:1.15;letter-spacing:-1.2px;margin-bottom:24px;font-feature-settings:"case" on,"dlig" on}
+.post-meta{display:flex;gap:24px;flex-wrap:wrap;font-size:13px;color:var(--iron);margin-bottom:40px;padding-bottom:32px;border-bottom:1px solid var(--frost)}
+
+.article-body p{color:var(--slate-600);font-size:16px;line-height:1.75;margin-bottom:20px}
+.article-body strong{color:var(--slate-900);font-weight:500}
+.article-body h2{font-size:24px;font-weight:400;color:var(--slate-900);letter-spacing:-0.5px;margin:48px 0 16px;padding-top:48px;border-top:1px solid var(--frost)}
+.article-body h3{font-size:18px;font-weight:500;color:var(--slate-900);margin:32px 0 12px}
+.article-body ul,.article-body ol{color:var(--slate-600);margin:0 0 20px 24px;font-size:16px;line-height:1.75}
+.article-body li{margin-bottom:8px}
+
+/* Stats grid */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:32px 0}
+.stat-card{background:var(--paper);border:1px solid var(--frost);border-radius:var(--r);padding:24px 20px;text-align:center;box-shadow:var(--shadow)}
+.stat-num{display:block;font-size:40px;font-weight:100;color:var(--slate-900);letter-spacing:-1.5px;line-height:1}
+.stat-label{display:block;font-size:13px;color:var(--iron);margin-top:8px;line-height:1.4}
+
+/* Step boxes */
+.step-box{background:var(--paper);border:1px solid var(--frost);border-radius:var(--r);padding:24px 24px 24px 72px;margin:16px 0;position:relative;box-shadow:var(--shadow)}
+.step-num{position:absolute;left:20px;top:50%;transform:translateY(-50%);width:36px;height:36px;background:var(--vermillion);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:14px;color:#fff}
+.step-box h3{margin:0 0 8px;font-size:16px;font-weight:500;color:var(--slate-900)}
+.step-box p{margin:0;font-size:15px;color:var(--slate-600)}
+
+.highlight-box{background:var(--paper);border-left:3px solid var(--vermillion);border-radius:0 var(--r) var(--r) 0;padding:24px 24px 24px 28px;margin:32px 0;box-shadow:var(--shadow)}
+.highlight-box h3{margin-top:0;font-size:16px;font-weight:500;color:var(--slate-900);margin-bottom:12px}
+.highlight-box p{margin-bottom:0;font-size:15px}
+
+.article-cta{background:var(--carbon);border-radius:var(--r);padding:48px 40px;text-align:center;margin:48px 0}
+.article-cta h2{font-size:28px;font-weight:300;color:#fff;letter-spacing:-0.5px;margin-bottom:16px;padding:0;border:none;margin-top:0}
+.article-cta p{color:rgba(255,255,255,0.65);font-size:16px;max-width:480px;margin:0 auto 32px}
+.btn-vermillion{display:inline-flex;align-items:center;gap:8px;background:var(--vermillion);color:#fff;padding:14px 28px;border-radius:var(--r);font-size:14px;font-weight:500;text-transform:uppercase;letter-spacing:0.025em;text-decoration:none;transition:opacity .15s}
+.btn-vermillion:hover{opacity:.88}
+.btn-vermillion svg{width:16px;height:16px}
+
+footer{background:var(--carbon);color:rgba(255,255,255,0.45);font-size:13px;padding:48px 40px;text-align:center}
+footer a{color:rgba(255,255,255,0.6);text-decoration:none}
+footer a:hover{color:#fff}
+footer .footer-links{display:flex;gap:24px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+
+@media(max-width:768px){
+  .article-wrap{padding:96px 20px 64px}
+  h1.article-h1{font-size:30px;letter-spacing:-0.8px}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  nav{padding:0 16px}
+  .nav-links a:not(.nav-cta){display:none}
+}
+</style>
 </head>
 <body>
+
 <nav>
-  <a href="/landing" class="nav-logo">⚡ FieldZenPro</a>
+  <a href="/landing.html" class="nav-logo">
+    <div class="nav-badge">FZ</div>
+    <span class="nav-brand">FieldZenPro</span>
+  </a>
   <div class="nav-links">
     <a href="/blog.html">Blog</a>
     <a href="/about.html">About</a>
-    <a href="/" class="cta-btn">Start Free Trial</a>
+    <a href="/" class="nav-cta">Book a Demo</a>
   </div>
 </nav>
 
-<article>
-  <div class="breadcrumb"><a href="/blog.html">Blog</a> → Digital Work Orders</div>
-  <span class="post-tag">🔧 Field Service</span>
-  <h1>How to Manage Work Orders Digitally in 2026</h1>
+<div class="article-wrap">
+  <div class="breadcrumb">
+    <a href="/blog.html">Blog</a><span>→</span>Digital Work Orders
+  </div>
+  <div class="article-eyebrow">🔧 Field Service</div>
+  <h1 class="article-h1">How to Manage Work Orders Digitally in 2026</h1>
   <div class="post-meta">
-    <span>📅 March 15, 2026</span>
-    <span>⏱️ 8 min read</span>
-    <span>✍️ FieldZenPro Team</span>
+    <span>March 15, 2026</span>
+    <span>8 min read</span>
+    <span>FieldZenPro Team</span>
   </div>
 
-  <p>If your work orders still live in spreadsheets, WhatsApp groups, or — worse — on paper, you're losing <strong>10–20 hours per week</strong> to manual processes. Here's how to go fully digital in 5 steps.</p>
+  <div class="article-body">
+    <p>If your work orders still live in spreadsheets, WhatsApp groups, or — worse — on paper, you're losing <strong>10–20 hours per week</strong> to manual processes. Here's how to go fully digital in 5 steps.</p>
 
-  <div class="stats-grid">
-    <div class="stat-card"><span class="number">73%</span><span class="label">of FM companies still use manual work orders</span></div>
-    <div class="stat-card"><span class="number">18hrs</span><span class="label">weekly wasted on admin per team</span></div>
-    <div class="stat-card"><span class="number">40%</span><span class="label">faster completion with digital WOs</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-num">73%</span><span class="stat-label">of FM companies still use manual work orders</span></div>
+      <div class="stat-card"><span class="stat-num">18h</span><span class="stat-label">weekly wasted on admin per team</span></div>
+      <div class="stat-card"><span class="stat-num">40%</span><span class="stat-label">faster completion with digital WOs</span></div>
+    </div>
+
+    <h2>The Problem with Paper &amp; Spreadsheet Work Orders</h2>
+    <p>Most facilities management and maintenance companies start with simple tools: a shared spreadsheet, a WhatsApp group, or even a physical logbook. This works when you have 2–3 technicians and a handful of clients.</p>
+    <p>But as you grow beyond 5 employees or 3 client sites, these manual systems break down:</p>
+    <ul>
+      <li><strong>Work orders get lost</strong> — messages buried in chat, pages torn from notebooks</li>
+      <li><strong>No accountability</strong> — who was assigned? When did they start? When did they finish?</li>
+      <li><strong>Invoicing delays</strong> — completed work sits un-invoiced for days or weeks</li>
+      <li><strong>No visibility</strong> — managers can't see real-time status of active work</li>
+      <li><strong>Compliance gaps</strong> — no audit trail, no evidence of completed inspections</li>
+    </ul>
+
+    <h2>5 Steps to Go Fully Digital</h2>
+
+    <div class="step-box">
+      <div class="step-num">1</div>
+      <h3>Audit Your Current Process</h3>
+      <p>Before selecting a tool, map out how work orders currently flow: Who creates them? How are they assigned? How does a completed work order become an invoice? Write down every step and every bottleneck.</p>
+    </div>
+
+    <div class="step-box">
+      <div class="step-num">2</div>
+      <h3>Choose a Platform with Full Lifecycle Coverage</h3>
+      <p>Don't just pick a "work order app." You need a system that covers the entire lifecycle: <strong>Customer request → Work order creation → Assignment → Execution → Evidence capture → Invoice generation → Payment</strong>. Otherwise, you'll need 3–4 separate tools that don't talk to each other.</p>
+    </div>
+
+    <div class="step-box">
+      <div class="step-num">3</div>
+      <h3>Set Up Your Site Structure</h3>
+      <p>Organize your client sites hierarchically: <strong>Site → Building → Floor → Room</strong>. This way, every work order is tied to an exact location, making reporting and SLA tracking automatic.</p>
+    </div>
+
+    <div class="step-box">
+      <div class="step-num">4</div>
+      <h3>Build Checklists &amp; Templates</h3>
+      <p>Create reusable checklists for your most common jobs (e.g., monthly HVAC inspection, daily cleaning rounds). Digital checklists with <strong>photo evidence requirements</strong> ensure every job is completed to standard.</p>
+    </div>
+
+    <div class="step-box">
+      <div class="step-num">5</div>
+      <h3>Train Your Field Team (It Takes 1 Day)</h3>
+      <p>Modern work order software is designed for mobile use. Most technicians can learn to create, update, and complete work orders on their phone within a single training session. Start with a pilot group of 2–3 technicians before rolling out company-wide.</p>
+    </div>
+
+    <div class="highlight-box">
+      <h3>Pro Tip: Start with One Client Site</h3>
+      <p>Don't try to digitize everything at once. Pick your busiest client site, migrate all work orders to the digital system, and run it for 2 weeks. Once your team is comfortable, expand to the rest.</p>
+    </div>
+
+    <h2>What to Look For in Work Order Software</h2>
+    <ul>
+      <li><strong>Mobile-first design</strong> — your technicians will use it on phones, not desktops</li>
+      <li><strong>Photo evidence capture</strong> — before/after photos for proof of work</li>
+      <li><strong>Automatic invoicing</strong> — completed work orders should generate invoices instantly</li>
+      <li><strong>Real-time status tracking</strong> — managers need to see what's happening right now</li>
+      <li><strong>Checklist/inspection forms</strong> — standardize quality across your team</li>
+      <li><strong>Multi-site support</strong> — manage all your client locations from one dashboard</li>
+      <li><strong>Audit trail</strong> — every action logged for compliance and dispute resolution</li>
+    </ul>
+
+    <h2>Results You Can Expect</h2>
+    <p>Companies that switch from manual to digital work orders typically see:</p>
+    <ul>
+      <li><strong>40–60% reduction</strong> in work order processing time</li>
+      <li><strong>30% improvement</strong> in first-time fix rates</li>
+      <li><strong>2× faster</strong> invoice-to-payment cycle</li>
+      <li><strong>Zero lost</strong> work orders (vs. 5–10% loss rate with paper)</li>
+      <li><strong>100% audit compliance</strong> with digital evidence trails</li>
+    </ul>
   </div>
 
-  <h2>The Problem with Paper & Spreadsheet Work Orders</h2>
-  <p>Most facilities management and maintenance companies start with simple tools: a shared spreadsheet, a WhatsApp group, or even a physical logbook. This works when you have 2–3 technicians and a handful of clients.</p>
-  <p>But as you grow beyond 5 employees or 3 client sites, these manual systems break down:</p>
-  <ul>
-    <li><strong>Work orders get lost</strong> — messages buried in chat, pages torn from notebooks</li>
-    <li><strong>No accountability</strong> — who was assigned? When did they start? When did they finish?</li>
-    <li><strong>Invoicing delays</strong> — completed work sits un-invoiced for days or weeks</li>
-    <li><strong>No visibility</strong> — managers can't see real-time status of active work</li>
-    <li><strong>Compliance gaps</strong> — no audit trail, no evidence of completed inspections</li>
-  </ul>
-
-  <h2>5 Steps to Go Fully Digital</h2>
-
-  <div class="step-box">
-    <span class="step-num">1</span>
-    <h3>Audit Your Current Process</h3>
-    <p>Before selecting a tool, map out how work orders currently flow: Who creates them? How are they assigned? How does a completed work order become an invoice? Write down every step and every bottleneck.</p>
-  </div>
-
-  <div class="step-box">
-    <span class="step-num">2</span>
-    <h3>Choose a Platform with Full Lifecycle Coverage</h3>
-    <p>Don't just pick a "work order app." You need a system that covers the entire lifecycle: <strong>Customer request → Work order creation → Assignment → Execution → Evidence capture → Invoice generation → Payment</strong>. Otherwise, you'll need 3–4 separate tools that don't talk to each other.</p>
-  </div>
-
-  <div class="step-box">
-    <span class="step-num">3</span>
-    <h3>Set Up Your Site Structure</h3>
-    <p>Organize your client sites hierarchically: <strong>Site → Building → Floor → Room</strong>. This way, every work order is tied to an exact location, making reporting and SLA tracking automatic.</p>
-  </div>
-
-  <div class="step-box">
-    <span class="step-num">4</span>
-    <h3>Build Checklists & Templates</h3>
-    <p>Create reusable checklists for your most common jobs (e.g., monthly HVAC inspection, daily cleaning rounds). Digital checklists with <strong>photo evidence requirements</strong> ensure every job is completed to standard.</p>
-  </div>
-
-  <div class="step-box">
-    <span class="step-num">5</span>
-    <h3>Train Your Field Team (It Takes 1 Day)</h3>
-    <p>Modern work order software is designed for mobile use. Most technicians can learn to create, update, and complete work orders on their phone within a single training session. Start with a pilot group of 2–3 technicians before rolling out company-wide.</p>
-  </div>
-
-  <div class="highlight-box">
-    <h3>💡 Pro Tip: Start with One Client Site</h3>
-    <p>Don't try to digitize everything at once. Pick your busiest client site, migrate all work orders to the digital system, and run it for 2 weeks. Once your team is comfortable, expand to the rest.</p>
-  </div>
-
-  <h2>What to Look For in Work Order Software</h2>
-  <ul>
-    <li><strong>Mobile-first design</strong> — your technicians will use it on phones, not desktops</li>
-    <li><strong>Photo evidence capture</strong> — before/after photos for proof of work</li>
-    <li><strong>Automatic invoicing</strong> — completed work orders should generate invoices instantly</li>
-    <li><strong>Real-time status tracking</strong> — managers need to see what's happening right now</li>
-    <li><strong>Checklist/inspection forms</strong> — standardize quality across your team</li>
-    <li><strong>Multi-site support</strong> — manage all your client locations from one dashboard</li>
-    <li><strong>Audit trail</strong> — every action logged for compliance and dispute resolution</li>
-  </ul>
-
-  <h2>Results You Can Expect</h2>
-  <p>Companies that switch from manual to digital work orders typically see:</p>
-  <ul>
-    <li><strong>40–60% reduction</strong> in work order processing time</li>
-    <li><strong>30% improvement</strong> in first-time fix rates</li>
-    <li><strong>2x faster</strong> invoice-to-payment cycle</li>
-    <li><strong>Zero lost</strong> work orders (vs. 5–10% loss rate with paper)</li>
-    <li><strong>100% audit compliance</strong> with digital evidence trails</li>
-  </ul>
-
-  <div class="cta-section">
+  <div class="article-cta">
     <h2>Digitize Your Work Orders Today</h2>
     <p>FieldZenPro handles the entire work order lifecycle — from creation to invoice — on any device. Try it free for 14 days.</p>
-    <a href="/" class="btn-primary">Start Free Trial →</a>
+    <a href="/" class="btn-vermillion">
+      Start Free Trial
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+    </a>
   </div>
-</article>
+</div>
 
 <footer>
-  © 2026 FieldZenPro. All rights reserved. | <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/blog.html">Blog</a>
+  <div class="footer-links">
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/blog.html">Blog</a>
+    <a href="/about.html">About</a>
+    <a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a>
+  </div>
+  &copy; 2026 FieldZenPro. All rights reserved.
 </footer>
+
 </body>
 </html>
