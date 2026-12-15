@@ -1,0 +1,64 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using FieldZenPro.Application.DTOs.Finance;
+using FieldZenPro.Application.Interfaces;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace FieldZenPro.Api.Controllers
+{
+    [Authorize]
+    [ApiController]
+    [Route("api/[controller]")]
+    public class ArfExceptionsController : ControllerBase
+    {
+        private readonly IArfExceptionService _service;
+
+        public ArfExceptionsController(IArfExceptionService service)
+        {
+            _service = service;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<ArfExceptionRequestDto>> Create([FromBody] CreateArfExceptionRequestDto dto)
+        {
+            try
+            {
+                var result = await _service.CreateAsync(dto);
+                return Ok(result);
+            }
+            catch (System.Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpPost("{id}/approve")]
+        public async Task<ActionResult<ArfExceptionRequestDto>> Approve(int id, [FromBody] ApproveArfExceptionRequestDto dto)
+        {
+            try
+            {
+                var result = await _service.ApproveAsync(id, dto);
+                return Ok(result);
+            }
+            catch (System.Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpGet("all")]
+        public async Task<ActionResult<IEnumerable<ArfExceptionRequestDto>>> GetAll()
+        {
+            var result = await _service.GetAllAsync();
+            return Ok(result);
+        }
+
+        [HttpGet("my")]
+        public async Task<ActionResult<IEnumerable<ArfExceptionRequestDto>>> GetMyRequests()
+        {
+            var result = await _service.GetMyRequestsAsync();
+            return Ok(result);
+        }
+    }
+}

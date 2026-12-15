@@ -79,7 +79,7 @@ const ArfExceptionsPage = () => {
                                             {r.status}
                                         </span>
                                     </td>
-                                    <td className="p-3 text-muted-foreground max-w-[200px] truncate" title={r.munawarComment}>{r.munawarComment || "-"}</td>
+                                    <td className="p-3 text-muted-foreground max-w-[200px] truncate" title={r.approverComment}>{r.approverComment || "-"}</td>
                                     <td className="p-3 text-right">
                                         {r.status === 'Pending' && (
                                             <button 

@@ -20,10 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MytechERP.API\MytechERP.API.csproj" />
-    <ProjectReference Include="..\MytechERP.Application\MytechERP.Application.csproj" />
-    <ProjectReference Include="..\MytechERP.domain\MytechERP.domain.csproj" />
-    <ProjectReference Include="..\MyTechERP.Infrastructure\MyTechERP.Infrastructure.csproj" />
+    <ProjectReference Include="..\FieldZenPro.Api\FieldZenPro.Api.csproj" />
+    <ProjectReference Include="..\FieldZenPro.Application\FieldZenPro.Application.csproj" />
+    <ProjectReference Include="..\FieldZenPro.Domain\FieldZenPro.Domain.csproj" />
+    <ProjectReference Include="..\FieldZenPro.Infrastructure\FieldZenPro.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

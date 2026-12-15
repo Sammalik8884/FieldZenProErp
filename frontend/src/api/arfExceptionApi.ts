@@ -6,7 +6,7 @@ export interface ArfExceptionRequestDto {
     requestedAmount: number;
     reason: string;
     status: string;
-    munawarComment?: string;
+    approverComment?: string;
     isUsed: boolean;
     createdAt: string;
     updatedAt?: string;

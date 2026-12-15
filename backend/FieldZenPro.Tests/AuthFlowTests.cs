@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using MytechERP.domain.Entities;
-using MytechERP.Infrastructure.Persistance;
+using FieldZenPro.Domain.Entities;
+using FieldZenPro.Infrastructure.Persistence;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using Xunit;

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using MytechERP.Infrastructure.Persistance;
+using FieldZenPro.Infrastructure.Persistence;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using Xunit;
@@ -101,7 +101,7 @@ public class SuperGateTests
         // And it can be shut off server-side.
         var sid = Guid.Parse(jwt.Claims.First(c => c.Type == "sid").Value);
         await db.UserSessions.Where(s => s.Id == sid).ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, DateTime.UtcNow));
-        var sessions = scope.ServiceProvider.GetRequiredService<MytechERP.Application.Interfaces.ISessionService>();
+        var sessions = scope.ServiceProvider.GetRequiredService<FieldZenPro.Application.Interfaces.ISessionService>();
         await sessions.RevokeAsync(sid, "test"); // also clears the in-memory cache
         var (revoked, revokedBody) = await _f.GetJsonAsync(_client, "/api/Auth/me", impToken);
         Assert.Equal(HttpStatusCode.Unauthorized, revoked.StatusCode);

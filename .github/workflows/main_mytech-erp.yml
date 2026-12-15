@@ -21,7 +21,7 @@ jobs:
           dotnet-version: '8.x'
 
       - name: Build with dotnet
-        run: dotnet build backend/MytechERP.sln --configuration Release
+        run: dotnet build backend/FieldZenPro.sln --configuration Release
 
       - name: Run integration tests
         shell: pwsh
@@ -38,7 +38,7 @@ jobs:
           dotnet test backend/FieldZenPro.Tests/FieldZenPro.Tests.csproj --configuration Release --no-build
 
       - name: dotnet publish
-        run: dotnet publish backend/MytechERP.API/MytechERP.API.csproj -c Release -o ./myapp
+        run: dotnet publish backend/FieldZenPro.Api/FieldZenPro.Api.csproj -c Release -o ./myapp
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4

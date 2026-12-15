@@ -36,7 +36,7 @@ export function SalesInvoiceForm() {
     const [scopeOfWork, setScopeOfWork] = useState("");
     const [poRef, setPoRef] = useState("");
     const [sesRef, setSesRef] = useState("");
-    const [myTechNtnRef, setMyTechNtnRef] = useState("7600035-3");
+    const [companyNtnRef, setCompanyNtnRef] = useState("7600035-3");
     
     const [items, setItems] = useState<any[]>([{ sNo: 1, description: "", itemReferenceNumber: "", quantity: 1, unit: "", rate: 0, amount: 0 }]);
 
@@ -69,7 +69,7 @@ export function SalesInvoiceForm() {
             setScopeOfWork(d.scopeOfWork || "");
             setPoRef(d.poRef || "");
             setSesRef(d.sesRef || "");
-            setMyTechNtnRef(d.myTechNtnRef || "7600035-3");
+            setCompanyNtnRef(d.companyNtnRef || "7600035-3");
             
             if (d.items && d.items.length > 0) {
                 setItems(d.items);
@@ -130,7 +130,7 @@ export function SalesInvoiceForm() {
             scopeOfWork,
             poRef,
             sesRef,
-            myTechNtnRef,
+            companyNtnRef,
             subTotal,
             gstPercentage,
             gstAmount,
@@ -232,8 +232,8 @@ export function SalesInvoiceForm() {
                         <input type="text" value={sesRef} onChange={e => setSesRef(e.target.value)} className="w-full border rounded p-2" />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1">My Tech NTN Ref.</label>
-                        <input type="text" value={myTechNtnRef} onChange={e => setMyTechNtnRef(e.target.value)} className="w-full border rounded p-2" />
+                        <label className="block text-sm font-medium mb-1">Company NTN Ref.</label>
+                        <input type="text" value={companyNtnRef} onChange={e => setCompanyNtnRef(e.target.value)} className="w-full border rounded p-2" />
                     </div>
                 </div>
 
