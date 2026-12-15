@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -39,6 +40,27 @@ namespace FieldZenPro.Api.BackgroundServices
         }
 
         private async Task CheckSalesmanVisitsAsync()
+        {
+            // One pass per active company so a job can never read or write another company's data.
+            List<int> tenantIds;
+            using (var rootScope = _serviceProvider.CreateScope())
+            {
+                tenantIds = await rootScope.ServiceProvider.GetRequiredService<ApplicationDbContext>()
+                    .Tenants.AsNoTracking().Where(t => t.IsActive).Select(t => t.Id).ToListAsync();
+            }
+
+            var tenantScope = _serviceProvider.GetRequiredService<ITenantScope>();
+            foreach (var tenantId in tenantIds)
+            {
+                using (tenantScope.Begin(tenantId))
+                {
+                    try { await CheckSalesmanVisitsForTenantAsync(); }
+                    catch (Exception ex) { _logger.LogError(ex, "CheckSalesmanVisitsAsync failed for tenant {TenantId}", tenantId); }
+                }
+            }
+        }
+
+        private async Task CheckSalesmanVisitsForTenantAsync()
         {
             using var scope = _serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

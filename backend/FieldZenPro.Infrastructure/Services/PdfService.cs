@@ -16,10 +16,12 @@ namespace FieldZenPro.Infrastructure.Services
     public class PdfService  : IPdfService
     {
         private readonly ApplicationDbContext _context;
+        private readonly FieldZenPro.Application.Interfaces.ICurrentUserService _currentUserService;
 
-        public PdfService(ApplicationDbContext context)
+        public PdfService(ApplicationDbContext context, FieldZenPro.Application.Interfaces.ICurrentUserService currentUserService)
         {
             _context = context;
+            _currentUserService = currentUserService;
 
             QuestPDF.Settings.License = LicenseType.Community;
         }
@@ -184,7 +186,7 @@ namespace FieldZenPro.Infrastructure.Services
                 .Include(p => p.Items)
                     .ThenInclude(i => i.Product)
                 .IgnoreQueryFilters()
-                .FirstOrDefaultAsync(p => p.Id == poId);
+                .FirstOrDefaultAsync(p => p.Id == poId && p.TenantId == _currentUserService.TenantId && !p.IsDeleted);
 
             if (invoice == null) throw new Exception("Purchase Order not found.");
 

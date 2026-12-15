@@ -4,7 +4,7 @@ using FieldZenPro.Domain.Entities.System;
 
 namespace FieldZenPro.Domain.Entities.CRM
 {
-    public class MeetingMinutesExecution
+    public class MeetingMinutesExecution : FieldZenPro.Domain.Interfaces.ITenantEntity, FieldZenPro.Domain.Interfaces.ISoftDeletable
     {
         public int Id { get; set; }
         

@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace FieldZenPro.Domain.Entities.CRM
 {
-    public class SiteDocument : BaseEntity
+    public class SiteDocument : BaseEntity, FieldZenPro.Domain.Interfaces.ISoftDeletable
     {
         public int SiteId { get; set; }
         public Site? Site { get; set; }

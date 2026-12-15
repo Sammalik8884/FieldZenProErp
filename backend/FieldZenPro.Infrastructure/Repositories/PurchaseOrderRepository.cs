@@ -72,7 +72,7 @@ namespace FieldZenPro.Infrastructure.Repositories
             return await _context.Warehouses
                 .AsNoTracking()
                 .IgnoreQueryFilters()
-                .FirstOrDefaultAsync(w => w.Id == warehouseId);
+                .FirstOrDefaultAsync(w => w.Id == warehouseId && w.TenantId == _currentUserService.TenantId);
         }
 
         public async Task<PurchaseOrder> CreatePOAsync(PurchaseOrder po)

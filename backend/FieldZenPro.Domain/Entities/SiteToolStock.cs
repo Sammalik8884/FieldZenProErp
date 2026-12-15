@@ -7,8 +7,11 @@ namespace FieldZenPro.Domain.Entities
     /// Tracks how many of a given StoreTool are available at a specific Site.
     /// This replaces the global StoreTool.CurrentQuantity for checkout/checkin purposes.
     /// </summary>
-    public class SiteToolStock
+    public class SiteToolStock : FieldZenPro.Domain.Interfaces.ITenantEntity
     {
+        [global::System.Text.Json.Serialization.JsonIgnore]
+        public int TenantId { get; set; }
+
         public int Id { get; set; }
         public int SiteId { get; set; }
         public Site Site { get; set; } = null!;

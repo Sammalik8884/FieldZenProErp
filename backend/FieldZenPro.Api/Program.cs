@@ -84,6 +84,7 @@ builder.Services.AddScoped<ICheckListService, CheckListService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IArfReturnService, ArfReturnService>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<ITenantScope, TenantScope>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -372,201 +373,15 @@ if (!isTesting) using (var scope = app.Services.CreateScope())
     {
         var context = services.GetRequiredService<ApplicationDbContext>();
         var dbConnection = builder.Configuration.GetConnectionString("DefaultConnection");
-        
+
         if (!string.IsNullOrEmpty(dbConnection) && dbConnection != "CONFIGURE_IN_AZURE_APP_SERVICE")
         {
-            // Add SiteId to AspNetUsers for isolation BEFORE any EF operations
-            try
-            {
-                var alterUsersSql = @"
-                    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE Name = N'SiteId' AND Object_ID = Object_ID(N'AspNetUsers'))
-                    BEGIN
-                        ALTER TABLE AspNetUsers ADD SiteId INT NULL;
-                        ALTER TABLE AspNetUsers ADD CONSTRAINT FK_AspNetUsers_Sites_SiteId FOREIGN KEY (SiteId) REFERENCES Sites(Id);
-                    END";
-                await context.Database.ExecuteSqlRawAsync(alterUsersSql);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"SiteId alter table warning: {ex.Message}");
-            }
-              try
-              {
-                  if (context.Database.GetPendingMigrations().Any())
-                  {
-                      context.Database.Migrate();
-                  }
-              }
-              catch (Exception migEx)
-              {
-                  Console.WriteLine($"Migration warning (non-fatal): {migEx.Message}");
-              }
-
-              // Ensure Store entity sync columns exist (safe to run even if already present)
-            try
-            {
-                var ensureColumnsSql = @"
-                    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'StoreTools') AND name = N'TenantId')
-                        ALTER TABLE StoreTools ADD TenantId int NOT NULL DEFAULT 0;
-                    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'StoreTools') AND name = N'IsDeleted')
-                        ALTER TABLE StoreTools ADD IsDeleted bit NOT NULL DEFAULT 0;
-                    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'StoreTools') AND name = N'UpdatedAt')
-                        ALTER TABLE StoreTools ADD UpdatedAt datetime2 NOT NULL DEFAULT '2000-01-01';
-
-                    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'StoreDailyLogs') AND name = N'TenantId')
-                        ALTER TABLE StoreDailyLogs ADD TenantId int NOT NULL DEFAULT 0;
-                    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'StoreDailyLogs') AND name = N'IsDeleted')
-                        ALTER TABLE StoreDailyLogs ADD IsDeleted bit NOT NULL DEFAULT 0;
-                    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'StoreDailyLogs') AND name = N'UpdatedAt')
-                        ALTER TABLE StoreDailyLogs ADD UpdatedAt datetime2 NOT NULL DEFAULT '2000-01-01';
-
-                    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'StoreDailyLogItems') AND name = N'TenantId')
-                        ALTER TABLE StoreDailyLogItems ADD TenantId int NOT NULL DEFAULT 0;
-                    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'StoreDailyLogItems') AND name = N'IsDeleted')
-                        ALTER TABLE StoreDailyLogItems ADD IsDeleted bit NOT NULL DEFAULT 0;
-                    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'StoreDailyLogItems') AND name = N'UpdatedAt')
-                        ALTER TABLE StoreDailyLogItems ADD UpdatedAt datetime2 NOT NULL DEFAULT '2000-01-01';
-
-                    -- Fix existing records that got TenantId = 0 (assign them to Tenant 3 = MytechEngineering)
-                    UPDATE StoreTools SET TenantId = 3 WHERE TenantId = 0;
-                    UPDATE StoreDailyLogs SET TenantId = 3 WHERE TenantId = 0;
-                    UPDATE StoreDailyLogItems SET TenantId = 3 WHERE TenantId = 0;
-                    
-                    -- Deduplicate StoreTools
-                    IF OBJECT_ID('tempdb..#ToolMapping') IS NOT NULL DROP TABLE #ToolMapping;
-                    
-                    SELECT dt.KeepId, st.Id AS OldId
-                    INTO #ToolMapping
-                    FROM StoreTools st
-                    JOIN (
-                        SELECT Description, MIN(Id) as KeepId
-                        FROM StoreTools
-                        GROUP BY Description
-                        HAVING COUNT(*) > 1
-                    ) dt ON st.Description = dt.Description AND st.Id <> dt.KeepId;
-
-                    IF EXISTS (SELECT 1 FROM #ToolMapping)
-                    BEGIN
-                        -- Update StoreDailyLogItems
-                        UPDATE dli
-                        SET StoreToolId = tm.KeepId
-                        FROM StoreDailyLogItems dli
-                        JOIN #ToolMapping tm ON dli.StoreToolId = tm.OldId;
-
-                        -- Merge SiteToolStocks quantities
-                        UPDATE keepSts
-                        SET AvailableQuantity = keepSts.AvailableQuantity + oldSts.AvailableQuantity
-                        FROM SiteToolStocks keepSts
-                        JOIN SiteToolStocks oldSts ON keepSts.SiteId = oldSts.SiteId
-                        JOIN #ToolMapping tm ON oldSts.StoreToolId = tm.OldId AND keepSts.StoreToolId = tm.KeepId;
-
-                        DELETE oldSts
-                        FROM SiteToolStocks oldSts
-                        JOIN SiteToolStocks keepSts ON keepSts.SiteId = oldSts.SiteId
-                        JOIN #ToolMapping tm ON oldSts.StoreToolId = tm.OldId AND keepSts.StoreToolId = tm.KeepId;
-
-                        -- For remaining oldSts, just update StoreToolId
-                        UPDATE oldSts
-                        SET StoreToolId = tm.KeepId
-                        FROM SiteToolStocks oldSts
-                        JOIN #ToolMapping tm ON oldSts.StoreToolId = tm.OldId;
-
-                        -- Delete duplicates first, so they don't keep adding up
-                        DELETE st
-                        FROM StoreTools st
-                        JOIN #ToolMapping tm ON st.Id = tm.OldId;
-                    END
-                    DROP TABLE #ToolMapping;
-
-                    -- Recalculate inflated TotalQuantity based on SiteToolStocks to fix the exponential growth bug
-                    UPDATE st
-                    SET TotalQuantity = ISNULL(sts.TotalStock, 0),
-                        CurrentQuantity = ISNULL(sts.TotalStock, 0)
-                    FROM StoreTools st
-                    LEFT JOIN (
-                        SELECT StoreToolId, SUM(AvailableQuantity) as TotalStock
-                        FROM SiteToolStocks
-                        GROUP BY StoreToolId
-                    ) sts ON st.Id = sts.StoreToolId
-                    WHERE st.TotalQuantity > ISNULL(sts.TotalStock, 0) + 100; -- Only fix massively inflated ones to be safe
-                ";
-                await context.Database.ExecuteSqlRawAsync(ensureColumnsSql);
-                Console.WriteLine("Store entity columns verified/created successfully.");
-            }
-            catch (Exception colEx)
-            {
-                Console.WriteLine($"Store column ensure warning: {colEx.Message}");
-            }
-
-            // Step 1: Create SiteToolStocks table if missing
-            try
-            {
-                await context.Database.ExecuteSqlRawAsync(@"
-                    IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = N'SiteToolStocks')
-                    CREATE TABLE SiteToolStocks (
-                        Id                int IDENTITY(1,1) NOT NULL PRIMARY KEY,
-                        SiteId            int NOT NULL REFERENCES Sites(Id),
-                        StoreToolId       int NOT NULL REFERENCES StoreTools(Id),
-                        AvailableQuantity int NOT NULL DEFAULT 0
-                    );
-                ");
-                Console.WriteLine("SiteToolStocks: table OK.");
-            }
-            catch (Exception ex) { Console.WriteLine($"SiteToolStocks create: {ex.Message}"); }
-
-            // Step 2: Remove duplicate (SiteId, StoreToolId) rows — keep highest quantity row
-            try
-            {
-                await context.Database.ExecuteSqlRawAsync(@"
-                    DELETE a
-                    FROM SiteToolStocks a
-                    INNER JOIN SiteToolStocks b
-                        ON  a.SiteId      = b.SiteId
-                        AND a.StoreToolId = b.StoreToolId
-                        AND (
-                            a.AvailableQuantity < b.AvailableQuantity
-                            OR (a.AvailableQuantity = b.AvailableQuantity AND a.Id > b.Id)
-                        );
-                ");
-                Console.WriteLine("SiteToolStocks: duplicates removed.");
-            }
-            catch (Exception ex) { Console.WriteLine($"SiteToolStocks dedup: {ex.Message}"); }
-
-            // Step 3: Ensure unique constraint exists (only possible after dedup)
-            try
-            {
-                await context.Database.ExecuteSqlRawAsync(@"
-                    IF NOT EXISTS (
-                        SELECT 1 FROM sys.indexes
-                        WHERE name = N'UQ_SiteToolStocks_Site_Tool'
-                          AND object_id = OBJECT_ID(N'SiteToolStocks')
-                    )
-                    ALTER TABLE SiteToolStocks
-                    ADD CONSTRAINT UQ_SiteToolStocks_Site_Tool UNIQUE (SiteId, StoreToolId);
-                ");
-                Console.WriteLine("SiteToolStocks: unique constraint OK.");
-            }
-            catch (Exception ex) { Console.WriteLine($"SiteToolStocks constraint: {ex.Message}"); }
-
-            // Step 4: Fix any tools still with TenantId=0
-            try
-            {
-                await context.Database.ExecuteSqlRawAsync(
-                    "UPDATE StoreTools SET TenantId = 3 WHERE TenantId = 0;");
-                Console.WriteLine("StoreTools: TenantId fixed.");
-            }
-            catch (Exception ex) { Console.WriteLine($"StoreTools TenantId fix: {ex.Message}"); }
-
-            // NOTE: Auto-seeding of (Site x Tool) pairs is intentionally NOT done here.
-            // It is handled by SitesController.Create and StoreToolsController.Create.
-            // Running an INSERT here on every startup was causing duplicate rows.
-
+            // The schema is owned by EF migrations only (no ad-hoc DDL / data fixes at startup).
+            await context.Database.MigrateAsync();
 
             var userManager = services.GetRequiredService<UserManager<AppUser>>();
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-
             await DefaultRoles.SeedAsync(userManager, roleManager);
-            await DefaultSuperAdmin.SeedAsync(userManager, roleManager);
 
             // Seed Subscription Plans
             var configuration = services.GetRequiredService<IConfiguration>();
@@ -630,10 +445,9 @@ if (!isTesting) using (var scope = app.Services.CreateScope())
     }
     catch (Exception ex)
     {
-        Console.WriteLine($" Error seeding database: {ex.Message}");
+        app.Logger.LogCritical(ex, "Database migration/seeding failed at startup.");
     }
 }
-
 // Integration tests: only run migrations + role seeding (no ad-hoc SQL, no demo data, no background work).
 if (isTesting)
 {
@@ -689,56 +503,6 @@ app.UseStaticFiles();
 app.MapControllers();
 app.MapHub<FieldZenPro.Api.Hubs.SyncHub>("/hubs/sync");
 app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow }));
-
-if (!isTesting) using (var scope = app.Services.CreateScope())
-{
-    var dbContext = scope.ServiceProvider.GetRequiredService<FieldZenPro.Infrastructure.Persistence.ApplicationDbContext>();
-    try
-    {
-        dbContext.Database.Migrate();
-        
-        if (!dbContext.StoreTools.Any())
-        {
-            try 
-            {
-                var seedFile = Path.Combine(AppContext.BaseDirectory, "seed_tools.json");
-                if (!File.Exists(seedFile)) 
-                {
-                    seedFile = "seed_tools.json"; // fallback to current dir
-                }
-                
-                if (File.Exists(seedFile))
-                {
-                    var json = File.ReadAllText(seedFile);
-                    var tools = System.Text.Json.JsonSerializer.Deserialize<List<FieldZenPro.Domain.Entities.StoreTool>>(json);
-                    if (tools != null && tools.Any())
-                    {
-                        dbContext.StoreTools.AddRange(tools);
-                        dbContext.SaveChanges();
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error occurred while seeding the store tools: {ex.Message}");
-            }
-        }
-
-        if (!dbContext.Offices.Any())
-        {
-            dbContext.Offices.AddRange(
-                new FieldZenPro.Domain.Entities.CRM.Office { Name = "Lahore", City = "Lahore" },
-                new FieldZenPro.Domain.Entities.CRM.Office { Name = "Karachi", City = "Karachi" },
-                new FieldZenPro.Domain.Entities.CRM.Office { Name = "Islamabad", City = "Islamabad" }
-            );
-            dbContext.SaveChanges();
-        }
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine("Error migrating database: " + ex.Message);
-    }
-}
 
 app.Run();
 

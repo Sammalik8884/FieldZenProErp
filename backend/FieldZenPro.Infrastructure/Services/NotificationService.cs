@@ -45,8 +45,10 @@ namespace FieldZenPro.Infrastructure.Services
 
         public async Task<Notification> CreateNotificationAsync(string userId, string title, string message, string type, int? targetId = null)
         {
+            var recipientTenantId = await _context.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.TenantId).FirstOrDefaultAsync();
             var notification = new Notification
             {
+                TenantId = recipientTenantId,
                 UserId = userId,
                 Title = title,
                 Message = message,

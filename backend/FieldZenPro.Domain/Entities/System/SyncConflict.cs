@@ -2,7 +2,7 @@ using System;
 
 namespace FieldZenPro.Domain.Entities.System
 {
-    public class SyncConflict
+    public class SyncConflict : FieldZenPro.Domain.Interfaces.ITenantEntity
     {
         public int Id { get; set; }
         public int TenantId { get; set; }

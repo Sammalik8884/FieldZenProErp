@@ -18,21 +18,26 @@ namespace FieldZenPro.Infrastructure.Services.Finance
         private readonly ApplicationDbContext _context;
         private readonly IEmailService _emailService;
         private readonly ILogger<MonthlyReportGenerator> _logger;
+        private readonly ITenantScope _tenantScope;
 
         public MonthlyReportGenerator(
             ApplicationDbContext context,
             IEmailService emailService,
-            ILogger<MonthlyReportGenerator> logger)
+            ILogger<MonthlyReportGenerator> logger,
+            ITenantScope tenantScope)
         {
             _context = context;
             _emailService = emailService;
             _logger = logger;
+            _tenantScope = tenantScope;
             
             QuestPDF.Settings.License = LicenseType.Community;
         }
 
         public async Task GenerateAndSendMonthlyReportAsync()
         {
+            // TODO(phase 3): recipients/branding come from TenantSettings. Until then this report is MyTech (tenant 3) only.
+            using var tenantScope = _tenantScope.Begin(3);
             try
             {
                 var today = DateTime.UtcNow;

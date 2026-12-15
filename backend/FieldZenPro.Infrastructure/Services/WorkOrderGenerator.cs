@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Domain.Entities;
 using FieldZenPro.Domain.Entities.CRM;
@@ -16,17 +16,31 @@ namespace FieldZenPro.Infrastructure.Services
     {
         
             private readonly ApplicationDbContext _context;
+            private readonly ITenantScope _tenantScope;
 
-            public WorkOrderGenerator(ApplicationDbContext context)
+            public WorkOrderGenerator(ApplicationDbContext context, ITenantScope tenantScope)
             {
                 _context = context;
+                _tenantScope = tenantScope;
             }
 
             public async Task GenerateMonthlyJobs()
             {
-              
+                // Each company is processed on its own, so one company's contracts can never leak into another's jobs.
+                var tenantIds = await _context.Tenants.AsNoTracking().Where(t => t.IsActive).Select(t => t.Id).ToListAsync();
+                foreach (var tenantId in tenantIds)
+                {
+                    using (_tenantScope.Begin(tenantId))
+                    {
+                        await GenerateMonthlyJobsForCurrentTenant();
+                    }
+                    _context.ChangeTracker.Clear();
+                }
+            }
+
+            private async Task GenerateMonthlyJobsForCurrentTenant()
+            {
                 var activeContracts = await _context.Contracts
-                    .IgnoreQueryFilters() 
                     .Where(c => c.StartDate <= DateTime.UtcNow && c.EndDate >= DateTime.UtcNow)
                     .ToListAsync();
 
@@ -34,7 +48,6 @@ namespace FieldZenPro.Infrastructure.Services
                 {
                   
                     var lastJob = await _context.WorkOrders
-                        .IgnoreQueryFilters()
                         .Where(w => w.ContractId == contract.Id)
                         .OrderByDescending(w => w.ScheduledDate)
                         .FirstOrDefaultAsync();
@@ -65,7 +78,6 @@ namespace FieldZenPro.Infrastructure.Services
                 var prefix = $"JOB-{today:yyMM}";
                 
                 var lastJob = await _context.WorkOrders
-                    .IgnoreQueryFilters()
                     .Where(w => w.TenantId == contract.TenantId && w.JobNumber.StartsWith(prefix))
                     .OrderByDescending(w => w.JobNumber)
                     .FirstOrDefaultAsync();

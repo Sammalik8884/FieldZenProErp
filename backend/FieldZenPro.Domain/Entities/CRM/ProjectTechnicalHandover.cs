@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace FieldZenPro.Domain.Entities.CRM
 {
-    public class ProjectTechnicalHandover
+    public class ProjectTechnicalHandover : FieldZenPro.Domain.Interfaces.ITenantEntity, FieldZenPro.Domain.Interfaces.ISoftDeletable
     {
         public int Id { get; set; }
         public int TenantId { get; set; }

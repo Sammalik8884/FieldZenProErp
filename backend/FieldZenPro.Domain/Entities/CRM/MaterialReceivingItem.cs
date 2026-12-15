@@ -1,7 +1,10 @@
 namespace FieldZenPro.Domain.Entities.CRM
 {
-    public class MaterialReceivingItem
+    public class MaterialReceivingItem : FieldZenPro.Domain.Interfaces.ITenantEntity
     {
+        [global::System.Text.Json.Serialization.JsonIgnore]
+        public int TenantId { get; set; }
+
         public int Id { get; set; }
         
         public int MaterialReceivingFormId { get; set; }

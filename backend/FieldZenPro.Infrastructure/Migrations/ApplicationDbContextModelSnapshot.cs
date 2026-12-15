@@ -737,6 +737,9 @@ namespace FieldZenPro.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.Property<string>("ToWhom")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -897,6 +900,9 @@ namespace FieldZenPro.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("MaterialReceivingFormId");
@@ -1005,6 +1011,9 @@ namespace FieldZenPro.Infrastructure.Migrations
                     b.Property<int>("MeetingMinutesExecutionId")
                         .HasColumnType("int");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("MeetingMinutesExecutionId");
@@ -1035,6 +1044,9 @@ namespace FieldZenPro.Infrastructure.Migrations
                     b.Property<int>("MeetingMinutesExecutionId")
                         .HasColumnType("int");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("MeetingMinutesExecutionId");
@@ -1059,6 +1071,9 @@ namespace FieldZenPro.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("MomMeetingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -1089,6 +1104,9 @@ namespace FieldZenPro.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("MomMeetingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -1361,6 +1379,9 @@ namespace FieldZenPro.Infrastructure.Migrations
                     b.Property<int>("ProjectTechnicalHandoverId")
                         .HasColumnType("int");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectTechnicalHandoverId");
@@ -1424,6 +1445,9 @@ namespace FieldZenPro.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -1793,6 +1817,9 @@ namespace FieldZenPro.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -2028,6 +2055,9 @@ namespace FieldZenPro.Infrastructure.Migrations
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -2961,6 +2991,9 @@ namespace FieldZenPro.Infrastructure.Migrations
                     b.Property<int?>("TargetId")
                         .HasColumnType("int");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -3334,9 +3367,14 @@ namespace FieldZenPro.Infrastructure.Migrations
                     b.Property<int>("StoreToolId")
                         .HasColumnType("int");
 
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("StoreToolId");
+
+                    b.HasIndex("TenantId");
 
                     b.HasIndex("SiteId", "StoreToolId")
                         .IsUnique();

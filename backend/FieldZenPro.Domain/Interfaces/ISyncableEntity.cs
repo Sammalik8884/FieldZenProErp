@@ -2,11 +2,9 @@ using System;
 
 namespace FieldZenPro.Domain.Interfaces
 {
-    public interface ISyncableEntity
+    public interface ISyncableEntity : ITenantEntity, ISoftDeletable
     {
         int Id { get; set; }
-        int TenantId { get; set; }
         DateTime UpdatedAt { get; set; }
-        bool IsDeleted { get; set; }
     }
 }

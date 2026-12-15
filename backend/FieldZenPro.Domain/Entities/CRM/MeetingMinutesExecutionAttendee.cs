@@ -2,8 +2,11 @@ using System;
 
 namespace FieldZenPro.Domain.Entities.CRM
 {
-    public class MeetingMinutesExecutionAttendee
+    public class MeetingMinutesExecutionAttendee : FieldZenPro.Domain.Interfaces.ITenantEntity
     {
+        [global::System.Text.Json.Serialization.JsonIgnore]
+        public int TenantId { get; set; }
+
         public int Id { get; set; }
         
         public int MeetingMinutesExecutionId { get; set; }

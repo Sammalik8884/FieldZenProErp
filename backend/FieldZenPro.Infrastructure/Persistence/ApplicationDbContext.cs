@@ -276,58 +276,9 @@ namespace FieldZenPro.Infrastructure.Persistence
                 .WithMany()
                 .HasForeignKey(sl => sl.CustomerId)
                 .OnDelete(DeleteBehavior.Restrict); 
-            builder.Entity<Customer>().HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
-            builder.Entity<Site>().HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
-            builder.Entity<ToolBoxTalk>().HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
-            builder.Entity<ToolBoxTalkAttendee>().HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
-            builder.Entity<TrainingDetail>().HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
-            builder.Entity<TrainingDetailParticipant>().HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
-            builder.Entity<Building>().HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
-            builder.Entity<Floor>().HasQueryFilter(x => x.TenantId == _currentUserService.TenantId);
-            builder.Entity<Room>().HasQueryFilter(x => x.TenantId == _currentUserService.TenantId);
-            builder.Entity<Contract>().HasQueryFilter(x => x.TenantId == _currentUserService.TenantId && !x.IsDeleted);
-            builder.Entity<ContractItem>().HasQueryFilter(ci => ci.TenantId == _currentUserService.TenantId && !ci.IsDeleted);
-            builder.Entity<Asset>().HasQueryFilter(a => a.TenantId == _currentUserService.TenantId && !a.IsDeleted);
-            builder.Entity<WorkOrder>().HasQueryFilter(w => w.TenantId == _currentUserService.TenantId && !w.IsDeleted);
             builder.Entity<Quotation>()
                 .HasIndex(q => new { q.TenantId, q.QuoteNumber })
                 .IsUnique();
-            builder.Entity<Quotation>().HasQueryFilter(q => q.TenantId == _currentUserService.TenantId && !q.IsDeleted);
-            builder.Entity<QuotationItem>().HasQueryFilter(qi => qi.TenantId == _currentUserService.TenantId && !qi.IsDeleted);
-            builder.Entity<SupplyQuotation>().HasQueryFilter(q => q.TenantId == _currentUserService.TenantId && !q.IsDeleted);
-            builder.Entity<SupplyQuotationItem>().HasQueryFilter(qi => qi.TenantId == _currentUserService.TenantId && !qi.IsDeleted);
-            builder.Entity<QuotationSettings>().HasQueryFilter(qs => qs.TenantId == _currentUserService.TenantId && !qs.IsDeleted);
-            builder.Entity<TermsAndConditionsTemplate>().HasQueryFilter(t => t.TenantId == _currentUserService.TenantId && !t.IsDeleted);
-            builder.Entity<Invoice>().HasQueryFilter(i => i.TenantId == _currentUserService.TenantId && !i.IsDeleted);
-            builder.Entity<Payslip>().HasQueryFilter(p => p.TenantId == _currentUserService.TenantId && !p.IsDeleted);
-            builder.Entity<PayrollEntry>().HasQueryFilter(p => p.TenantId == _currentUserService.TenantId && !p.IsDeleted);
-            builder.Entity<Warehouse>().HasQueryFilter(w => w.TenantId == _currentUserService.TenantId && !w.IsDeleted);
-            builder.Entity<InventoryStock>().HasQueryFilter(s => s.TenantId == _currentUserService.TenantId && !s.IsDeleted);
-            builder.Entity<PurchaseOrder>().HasQueryFilter(po => po.TenantId == _currentUserService.TenantId && !po.IsDeleted);
-            builder.Entity<PurchaseOrderItem>().HasQueryFilter(poi => poi.TenantId == _currentUserService.TenantId && !poi.IsDeleted);
-            builder.Entity<Vendor>().HasQueryFilter(v => v.TenantId == _currentUserService.TenantId && !v.IsDeleted);
-            builder.Entity<StockTransfer>().HasQueryFilter(st => st.TenantId == _currentUserService.TenantId && !st.IsDeleted);
-            builder.Entity<StockAdjustment>().HasQueryFilter(sa => sa.TenantId == _currentUserService.TenantId && !sa.IsDeleted);
-            builder.Entity<PaymentTransaction>().HasQueryFilter(pt => pt.TenantId == _currentUserService.TenantId && !pt.IsDeleted);
-            builder.Entity<BankAccount>().HasQueryFilter(ba => ba.TenantId == _currentUserService.TenantId && !ba.IsDeleted);
-            builder.Entity<Product>().HasQueryFilter(p => p.TenantId == _currentUserService.TenantId && !p.IsDeleted);
-            builder.Entity<Category>().HasQueryFilter(c => c.TenantId == _currentUserService.TenantId && !c.IsDeleted);
-            builder.Entity<TimeLog>().HasQueryFilter(tl => tl.TenantId == _currentUserService.TenantId);
-            builder.Entity<SyncLog>().HasQueryFilter(sl => sl.TenantId == _currentUserService.TenantId);
-            builder.Entity<SyncConflict>().HasQueryFilter(sc => sc.TenantId == _currentUserService.TenantId);
-            builder.Entity<AuditLog>().HasQueryFilter(al => al.TenantId == _currentUserService.TenantId);
-            builder.Entity<EmployeePayrollProfile>().HasQueryFilter(epp => epp.TenantId == _currentUserService.TenantId);
-            builder.Entity<SalesLead>().HasQueryFilter(sl => sl.TenantId == _currentUserService.TenantId && !sl.IsDeleted);
-            builder.Entity<SiteVisit>().HasQueryFilter(sv => sv.TenantId == _currentUserService.TenantId && !sv.IsDeleted);
-            builder.Entity<VisitPhoto>().HasQueryFilter(vp => vp.TenantId == _currentUserService.TenantId && !vp.IsDeleted);
-            builder.Entity<AmountRequestForm>().HasQueryFilter(arf => arf.TenantId == _currentUserService.TenantId && !arf.IsDeleted);
-            builder.Entity<Expense>().HasQueryFilter(e => e.TenantId == _currentUserService.TenantId && !e.IsDeleted);
-            builder.Entity<ExpenseItem>().HasQueryFilter(ei => ei.TenantId == _currentUserService.TenantId);
-            builder.Entity<MaterialReceivingForm>().HasQueryFilter(mrf => mrf.TenantId == _currentUserService.TenantId && !mrf.IsDeleted);
-            builder.Entity<ApplicationForm>().HasQueryFilter(af => af.TenantId == _currentUserService.TenantId && !af.IsDeleted);
-            builder.Entity<StoreTool>().HasQueryFilter(st => st.TenantId == _currentUserService.TenantId && !st.IsDeleted);
-            builder.Entity<StoreDailyLog>().HasQueryFilter(sdl => sdl.TenantId == _currentUserService.TenantId && !sdl.IsDeleted);
-            builder.Entity<StoreDailyLogItem>().HasQueryFilter(sdli => sdli.TenantId == _currentUserService.TenantId && !sdli.IsDeleted);
 
             // SiteToolStock: per-site inventory
             builder.Entity<SiteToolStock>()
@@ -343,7 +294,7 @@ namespace FieldZenPro.Infrastructure.Persistence
             builder.Entity<SiteToolStock>()
                 .HasIndex(s => new { s.SiteId, s.StoreToolId })
                 .IsUnique();
-            builder.Entity<VehicleTravelForm>().HasQueryFilter(vtf => vtf.TenantId == _currentUserService.TenantId && !vtf.IsDeleted);
+            builder.Entity<SiteToolStock>().HasIndex(s => s.TenantId);
 
 
             builder.Entity<AmountRequestPayment>()
@@ -378,7 +329,6 @@ namespace FieldZenPro.Infrastructure.Persistence
                 .OnDelete(DeleteBehavior.Restrict);
                 
             
-            builder.Entity<DailyProgressReport>().HasQueryFilter(mrf => mrf.TenantId == _currentUserService.TenantId && !mrf.IsDeleted);
             
             builder.Entity<DailyProgressReport>()
                 .HasOne(m => m.CreatedByUser)
@@ -386,12 +336,7 @@ namespace FieldZenPro.Infrastructure.Persistence
                 .HasForeignKey(m => m.CreatedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.Entity<DprActivity>().HasQueryFilter(mrf => mrf.TenantId == _currentUserService.TenantId && !mrf.IsDeleted);
-            builder.Entity<DprEmployee>().HasQueryFilter(mrf => mrf.TenantId == _currentUserService.TenantId && !mrf.IsDeleted);
-            builder.Entity<DprMaterial>().HasQueryFilter(mrf => mrf.TenantId == _currentUserService.TenantId && !mrf.IsDeleted);
-            builder.Entity<DprAttachment>().HasQueryFilter(mrf => mrf.TenantId == _currentUserService.TenantId && !mrf.IsDeleted);
 
-            builder.Entity<MomMeeting>().HasQueryFilter(m => m.TenantId == _currentUserService.TenantId && !m.IsDeleted);
             
             builder.Entity<MomMeeting>()
                 .HasOne(m => m.CreatedByUser)
@@ -399,7 +344,6 @@ namespace FieldZenPro.Infrastructure.Persistence
                 .HasForeignKey(m => m.CreatedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.Entity<MeetingMinutesExecution>().HasQueryFilter(m => m.TenantId == _currentUserService.TenantId && !m.IsDeleted);
             
             builder.Entity<MeetingMinutesExecution>()
                 .HasOne(m => m.CreatedByUser)
@@ -407,8 +351,6 @@ namespace FieldZenPro.Infrastructure.Persistence
                 .HasForeignKey(m => m.CreatedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.Entity<ItemProcurement>().HasQueryFilter(ip => ip.TenantId == _currentUserService.TenantId && !ip.IsDeleted);
-            builder.Entity<ItemProcurementItem>().HasQueryFilter(ipi => ipi.TenantId == _currentUserService.TenantId && !ipi.IsDeleted);
 
             builder.Entity<ItemProcurement>()
                 .HasOne(ip => ip.CreatedByUser)
@@ -436,8 +378,6 @@ namespace FieldZenPro.Infrastructure.Persistence
                 .HasForeignKey(p => p.TrainingDetailId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            builder.Entity<ProjectSpotCheckSite>()
-                .HasQueryFilter(e => !e.IsDeleted && e.TenantId == _currentUserService.TenantId);
 
             builder.Entity<ProjectSpotCheckSiteItem>()
                 .HasOne(i => i.ProjectSpotCheckSite)
@@ -445,11 +385,7 @@ namespace FieldZenPro.Infrastructure.Persistence
                 .HasForeignKey(i => i.ProjectSpotCheckSiteId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            builder.Entity<ProjectSpotCheckSiteItem>()
-                .HasQueryFilter(e => !e.IsDeleted && e.TenantId == _currentUserService.TenantId);
 
-            builder.Entity<IncidentRecord>()
-                .HasQueryFilter(e => !e.IsDeleted && e.TenantId == _currentUserService.TenantId);
 
             builder.Entity<IncidentRecordItem>()
                 .HasOne(i => i.IncidentRecord)
@@ -476,30 +412,51 @@ namespace FieldZenPro.Infrastructure.Persistence
             builder.Entity<TenantSubscription>()
                 .HasIndex(ts => ts.StripeSubscriptionId);
 
+            // ─── Tenant isolation by convention ──────────────────────────────────────
+            // EVERY company-owned entity (ITenantEntity) gets the tenant filter automatically (+ soft-delete when
+            // ISoftDeletable). New entities can therefore never be forgotten. CurrentTenantId is read per query.
+            foreach (var entityType in builder.Model.GetEntityTypes().Where(e => e.BaseType == null && !e.IsOwned()).ToList())
+            {
+                var clr = entityType.ClrType;
+                if (!typeof(ITenantEntity).IsAssignableFrom(clr)) continue;
+                var method = typeof(ApplicationDbContext).GetMethod(
+                    typeof(ISoftDeletable).IsAssignableFrom(clr) ? nameof(ApplyTenantSoftDeleteFilter) : nameof(ApplyTenantFilter),
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                method.MakeGenericMethod(clr).Invoke(this, new object[] { builder });
+            }
         }
+
+        /// <summary>The company of the signed-in user (or of the background-job scope). Evaluated per query.</summary>
+        private int? CurrentTenantId => _currentUserService?.TenantId;
+
+        private void ApplyTenantFilter<TEntity>(ModelBuilder builder) where TEntity : class, ITenantEntity
+            => builder.Entity<TEntity>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+
+        private void ApplyTenantSoftDeleteFilter<TEntity>(ModelBuilder builder) where TEntity : class, ITenantEntity, ISoftDeletable
+            => builder.Entity<TEntity>().HasQueryFilter(e => e.TenantId == CurrentTenantId && !e.IsDeleted);
         public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = new CancellationToken())
         {
-            foreach (var entry in ChangeTracker.Entries())
+            var currentTenant = CurrentTenantId;
+            foreach (var entry in ChangeTracker.Entries<ITenantEntity>())
             {
                 if (entry.State == EntityState.Added)
                 {
-                    var tenantProperty = entry.Entity.GetType().GetProperty("TenantId");
-
-                    if (tenantProperty != null && tenantProperty.PropertyType == typeof(int))
+                    if (currentTenant is int tid && tid > 0)
                     {
-                        var loggedInTenantId = _currentUserService.TenantId ?? 0;
-
-                        var existingTenantId = (int)tenantProperty.GetValue(entry.Entity);
-
-                       
-                        if (loggedInTenantId != 0 && existingTenantId == 0)
-                        {
-                            tenantProperty.SetValue(entry.Entity, loggedInTenantId);
-                        }
+                        if (entry.Entity.TenantId == 0) entry.Entity.TenantId = tid;
+                        else if (entry.Entity.TenantId != tid && entry.Entity is not Notification && entry.Entity is not AuditLog)
+                            throw new UnauthorizedAccessException("Cross-tenant write blocked.");
                     }
                 }
+                else if (entry.State == EntityState.Modified || entry.State == EntityState.Deleted)
+                {
+                    var tenantProp = entry.Property(nameof(ITenantEntity.TenantId));
+                    var originalTenant = tenantProp.OriginalValue is int o ? o : 0;
+                    if (currentTenant is int tid2 && tid2 > 0 && originalTenant != 0 && originalTenant != tid2)
+                        throw new UnauthorizedAccessException("Cross-tenant modification blocked.");
+                    if (entry.State == EntityState.Modified) tenantProp.IsModified = false; // a row never changes company
+                }
             }
-
             foreach (var entry in ChangeTracker.Entries<ISyncableEntity>())
             {
                 switch (entry.State)
@@ -521,7 +478,7 @@ namespace FieldZenPro.Infrastructure.Persistence
 
             var auditEntries = new List<AuditEntry>();
             var userId = _currentUserService.UserId ?? "System";
-            var tenantId = _currentUserService.TenantId ?? 0;
+            var tenantId = CurrentTenantId ?? 0;
 
             foreach (var entry in ChangeTracker.Entries())
             {

@@ -9,15 +9,26 @@ namespace FieldZenPro.Api.Services
     public class SignalRSyncNotifier : ISyncNotifier
     {
         private readonly IHubContext<SyncHub> _hubContext;
+        private readonly ICurrentUserService _currentUser;
 
-        public SignalRSyncNotifier(IHubContext<SyncHub> hubContext)
+        public SignalRSyncNotifier(IHubContext<SyncHub> hubContext, ICurrentUserService currentUser)
         {
             _hubContext = hubContext;
+            _currentUser = currentUser;
         }
 
         public async Task NotifySyncCompletedAsync(string entityType, List<int> affectedServerIds)
         {
-            await _hubContext.Clients.All.SendAsync("SyncCompleted", entityType, affectedServerIds);
+            var tenantId = _currentUser.TenantId;
+            if (tenantId is not > 0) return; // never broadcast without a company
+            await _hubContext.Clients.Group(SyncHub.TenantGroup(tenantId.Value))
+                .SendAsync("SyncCompleted", entityType, affectedServerIds);
+        }
+
+        public async Task NotifyUserAsync(string userId, string eventName, object? payload = null)
+        {
+            if (string.IsNullOrWhiteSpace(userId)) return;
+            await _hubContext.Clients.Group(SyncHub.UserGroup(userId)).SendAsync(eventName, payload);
         }
     }
 }

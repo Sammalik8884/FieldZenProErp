@@ -2,7 +2,7 @@ using System;
 
 namespace FieldZenPro.Domain.Entities.System
 {
-    public class SyncLog
+    public class SyncLog : FieldZenPro.Domain.Interfaces.ITenantEntity
     {
         public int Id { get; set; }
         public int TenantId { get; set; }

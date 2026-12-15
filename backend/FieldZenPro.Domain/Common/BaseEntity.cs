@@ -1,4 +1,4 @@
-﻿using FieldZenPro.Domain.Entities;
+using FieldZenPro.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace FieldZenPro.Domain.Common
 {
-    public abstract class BaseEntity
+    public abstract class BaseEntity : FieldZenPro.Domain.Interfaces.ITenantEntity
     {
         public int Id {  get; set; }
         [JsonIgnore]

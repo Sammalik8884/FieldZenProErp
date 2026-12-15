@@ -3,8 +3,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FieldZenPro.Domain.Entities.Finance
 {
-    public class ArfExceptionRequest
+    public class ArfExceptionRequest : FieldZenPro.Domain.Interfaces.ITenantEntity
     {
+        [global::System.Text.Json.Serialization.JsonIgnore]
+        public int TenantId { get; set; }
+
         [Key]
         public int Id { get; set; }
         public string EmployeeEmail { get; set; } = string.Empty;

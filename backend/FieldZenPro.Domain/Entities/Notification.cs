@@ -4,8 +4,11 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace FieldZenPro.Domain.Entities
 {
-    public class Notification
+    public class Notification : FieldZenPro.Domain.Interfaces.ITenantEntity
     {
+        [global::System.Text.Json.Serialization.JsonIgnore]
+        public int TenantId { get; set; }
+
         [Key]
         public int Id { get; set; }
 

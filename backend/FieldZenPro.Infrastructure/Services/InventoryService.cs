@@ -1,4 +1,4 @@
-﻿using FieldZenPro.Application.DTOs.Inventory;
+using FieldZenPro.Application.DTOs.Inventory;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Domain.Interfaces;
 using FieldZenPro.Domain.Inventory;
@@ -151,7 +151,7 @@ namespace FieldZenPro.Infrastructure.Services
                     ToWarehouseId = toWarehouseId,
                     Status = TransferStatus.Completed,
                     TransferDate = DateTime.UtcNow,
-                    TenantId = 1, 
+                    TenantId = _CurrentUserService.TenantId ?? throw new UnauthorizedAccessException("Tenant context required."), 
                     Items = items 
                 };
 

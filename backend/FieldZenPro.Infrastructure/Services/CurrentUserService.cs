@@ -12,11 +12,13 @@ namespace FieldZenPro.Infrastructure.Services
     {
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IServiceScopeFactory _scopeFactory;
+        private readonly ITenantScope _tenantScope;
 
-        public CurrentUserService(IHttpContextAccessor httpContextAccessor, IServiceScopeFactory scopeFactory)
+        public CurrentUserService(IHttpContextAccessor httpContextAccessor, IServiceScopeFactory scopeFactory, ITenantScope tenantScope)
         {
             _httpContextAccessor = httpContextAccessor;
             _scopeFactory = scopeFactory;
+            _tenantScope = tenantScope;
         }
 
         public string? UserId => _httpContextAccessor.HttpContext?.User?.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -35,7 +37,9 @@ namespace FieldZenPro.Infrastructure.Services
         {
             get
             {
-                var claim = _httpContextAccessor.HttpContext?.User?.FindFirst("TenantId")?.Value;
+                // Inside an HTTP request ONLY the signed-in user's claim counts. Outside one (background jobs) the ambient scope applies.
+                if (_httpContextAccessor.HttpContext == null) return _tenantScope.CurrentTenantId;
+                var claim = _httpContextAccessor.HttpContext.User?.FindFirst("TenantId")?.Value;
                 if (!string.IsNullOrEmpty(claim) && int.TryParse(claim, out int result))
                 {
                     return result;

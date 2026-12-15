@@ -4,8 +4,11 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace FieldZenPro.Domain.Entities.CRM
 {
-    public class SalesMeetingReminder
+    public class SalesMeetingReminder : FieldZenPro.Domain.Interfaces.ITenantEntity
     {
+        [global::System.Text.Json.Serialization.JsonIgnore]
+        public int TenantId { get; set; }
+
         [Key]
         public int Id { get; set; }
 

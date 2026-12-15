@@ -6,7 +6,7 @@ using FieldZenPro.Domain;
 
 namespace FieldZenPro.Domain.Entities.CRM
 {
-    public class MaterialReceivingForm
+    public class MaterialReceivingForm : FieldZenPro.Domain.Interfaces.ITenantEntity, FieldZenPro.Domain.Interfaces.ISoftDeletable
     {
         public int Id { get; set; }
         
