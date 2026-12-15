@@ -1,18 +1,18 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Logging;
 using MytechERP.Application.DTOs;
 using MytechERP.Application.DTOs.CRM;
+using MytechERP.Application.Exceptions;
 using MytechERP.Application.Interfaces;
 using MytechERP.domain.Entities;
 using MytechERP.Infrastructure.Persistance;
-using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace MyTechERP.Infrastructure.Services
@@ -20,26 +20,38 @@ namespace MyTechERP.Infrastructure.Services
     public class AuthService : IAuthService
     {
         private readonly UserManager<AppUser> _userManager;
-        private readonly RoleManager<IdentityRole> _roleManager; 
+        private readonly RoleManager<IdentityRole> _roleManager;
         private readonly ApplicationDbContext _context;
         private readonly IConfiguration _configuration;
         private readonly ISubscriptionService _subscriptionService;
+        private readonly ITokenService _tokens;
+        private readonly ISessionService _sessions;
+        private readonly IHttpContextAccessor _http;
+        private readonly ILogger<AuthService> _logger;
 
         public AuthService(
              UserManager<AppUser> userManager,
              RoleManager<IdentityRole> roleManager,
              ApplicationDbContext context,
              IConfiguration configuration,
-             ISubscriptionService subscriptionService)
+             ISubscriptionService subscriptionService,
+             ITokenService tokens,
+             ISessionService sessions,
+             IHttpContextAccessor http,
+             ILogger<AuthService> logger)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _context = context;
             _configuration = configuration;
             _subscriptionService = subscriptionService;
+            _tokens = tokens;
+            _sessions = sessions;
+            _http = http;
+            _logger = logger;
         }
 
-       
+
         public async Task<string> RegisterAsync(RegisterRequest request)
         {
             var newTenant = new Tenant
@@ -62,7 +74,7 @@ namespace MyTechERP.Infrastructure.Services
                 UserName = $"{request.Email}_{newTenant.Id}",
                 Email = request.Email,
                 FullName = request.FullName,
-                TenantId = newTenant.Id, 
+                TenantId = newTenant.Id,
                 IsActive = true
             };
 
@@ -83,11 +95,11 @@ namespace MyTechERP.Infrastructure.Services
             }
         }
 
-       
+
         public async Task<string> CreateUserAsync(CreateUserRequest request, string currentAdminTenantId)
         {
             int tenantId = int.Parse(currentAdminTenantId);
-            
+
             var currentUserCount = await _userManager.Users
                 .CountAsync(u => u.TenantId == tenantId);
 
@@ -164,103 +176,191 @@ namespace MyTechERP.Infrastructure.Services
         }
 
 
-        
+        // ───────────────────────── LOGIN ─────────────────────────
+
+        /// <summary>
+        /// Step 1. Checks the password against EVERY account that shares this email (one per company).
+        /// Only accounts whose own password matches, that are active, whose company is active and that are not
+        /// locked out are eligible. One eligible account logs in directly; several require a company choice.
+        /// </summary>
         public async Task<AuthResponse> LoginAsync(LoginRequest request)
         {
-            var allUsersWithEmail = await _context.Users
-                .Where(u => u.Email == request.Email)
-                .ToListAsync();
+            var email = (request.Email ?? string.Empty).Trim();
+            if (email.Length == 0 || string.IsNullOrEmpty(request.Password))
+                throw AuthFailureException.InvalidCredentials();
 
-            if (allUsersWithEmail.Count == 0)
+            var candidates = await _context.Users.Where(u => u.Email == email).ToListAsync();
+            if (candidates.Count == 0)
             {
-                Console.WriteLine($"[AUTH DEBUG] No user found for email: {request.Email}");
-                throw new Exception("Invalid Credentials");
+                // Spend comparable time so response timing doesn't reveal whether the email exists.
+                _ = _userManager.PasswordHasher.HashPassword(new AppUser(), request.Password);
+                throw AuthFailureException.InvalidCredentials();
             }
 
-            bool isPasswordValid = await _userManager.CheckPasswordAsync(allUsersWithEmail.First(), request.Password);
-
-            if (!isPasswordValid)
+            var matched = new List<AppUser>();
+            bool anyLockedOut = false;
+            foreach (var candidate in candidates)
             {
-                Console.WriteLine($"[AUTH DEBUG] Incorrect password for email: {request.Email}");
-                throw new Exception("Invalid Credentials");
+                if (await _userManager.IsLockedOutAsync(candidate)) { anyLockedOut = true; continue; }
+                if (await _userManager.CheckPasswordAsync(candidate, request.Password)) matched.Add(candidate);
             }
 
-            var validUsers = allUsersWithEmail;
-
-            if (validUsers.Count > 1)
+            if (matched.Count == 0)
             {
-                var authClaims = new List<Claim> { new Claim(ClaimTypes.Email, request.Email) };
-                var keyString = _configuration["JwtSettings:Key"] ?? "ThisIsMySecretKeyForMyTechERPProject123!";
-                var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
-                var tokenDescriptor = new SecurityTokenDescriptor
+                // Count the failure only when NO account accepted the password, so signing in to one
+                // company never penalises the person's account in another company.
+                foreach (var candidate in candidates)
                 {
-                    Subject = new ClaimsIdentity(authClaims),
-                    Expires = DateTime.UtcNow.AddMinutes(15), 
-                    SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature),
-                    Issuer = _configuration["JwtSettings:Issuer"] ?? "MyTechERP",
-                    Audience = _configuration["JwtSettings:Audience"] ?? "MyTechERP_Users"
-                };
-                var tokenHandler = new JwtSecurityTokenHandler();
-                var token = tokenHandler.CreateToken(tokenDescriptor);
+                    if (await _userManager.GetLockoutEnabledAsync(candidate))
+                        await _userManager.AccessFailedAsync(candidate);
+                }
+                if (anyLockedOut)
+                    throw new AuthFailureException("account_locked", "Too many failed attempts. Try again in 15 minutes.", 429);
+                throw AuthFailureException.InvalidCredentials();
+            }
 
-                var tenantIds = validUsers.Select(u => u.TenantId).ToList();
-                var tenantsDict = await _context.Tenants.Where(t => tenantIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.CompanyName);
+            foreach (var user in matched) await _userManager.ResetAccessFailedCountAsync(user);
 
+            // From here the password is proven, so it is safe to explain WHY a login is refused.
+            var tenantIds = matched.Select(u => u.TenantId).Distinct().ToList();
+            var tenants = await _context.Tenants.AsNoTracking()
+                .Where(t => tenantIds.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id);
+
+            var eligible = new List<AppUser>();
+            bool sawInactiveUser = false, sawSuspendedCompany = false;
+            foreach (var user in matched.GroupBy(u => u.TenantId).Select(g => g.First()))
+            {
+                if (!user.IsActive) { sawInactiveUser = true; continue; }
+                if (user.TenantId != 0 && (!tenants.TryGetValue(user.TenantId, out var tenant) || !tenant.IsActive))
+                { sawSuspendedCompany = true; continue; }
+                eligible.Add(user);
+            }
+
+            if (eligible.Count == 0)
+            {
+                if (sawSuspendedCompany)
+                    throw new AuthFailureException("company_suspended", "This company account is suspended. Please contact support.", 403);
+                if (sawInactiveUser)
+                    throw new AuthFailureException("account_inactive", "Your account has been deactivated. Please contact your administrator.", 403);
+                throw AuthFailureException.InvalidCredentials();
+            }
+
+            if (eligible.Count > 1)
+            {
+                var eligibleTenantIds = eligible.Select(u => u.TenantId).ToList();
                 return new AuthResponse
                 {
                     RequiresTenantSelection = true,
-                    TempToken = tokenHandler.WriteToken(token),
-                    Tenants = validUsers.Select(u => new TenantInfo
+                    TempToken = _tokens.CreateTempToken(email, eligibleTenantIds),
+                    Tenants = eligible.Select(u => new TenantInfo
                     {
                         TenantId = u.TenantId,
-                        CompanyName = tenantsDict.ContainsKey(u.TenantId) ? tenantsDict[u.TenantId] : "Unknown Workspace",
+                        CompanyName = tenants.TryGetValue(u.TenantId, out var t) ? t.CompanyName : "Unknown Workspace",
                         UserId = u.Id
                     }).ToList()
                 };
             }
 
-            return await GenerateAuthResponse(validUsers.First());
+            return await CreateSessionAndResponse(eligible[0]);
         }
 
+        /// <summary>Step 2 (only when the email belongs to several companies): pick one of the companies whose password already matched.</summary>
         public async Task<AuthResponse> LoginStepTwoAsync(string tempToken, int tenantId)
         {
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var keyString = _configuration["JwtSettings:Key"] ?? "ThisIsMySecretKeyForMyTechERPProject123!";
-            var key = Encoding.UTF8.GetBytes(keyString);
-            
+            string email;
+            IReadOnlyList<int> allowed;
             try
             {
-                tokenHandler.ValidateToken(tempToken, new TokenValidationParameters
-                {
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(key),
-                    ValidateIssuer = true,
-                    ValidIssuer = _configuration["JwtSettings:Issuer"] ?? "MyTechERP",
-                    ValidateAudience = true,
-                    ValidAudience = _configuration["JwtSettings:Audience"] ?? "MyTechERP_Users",
-                    ValidateLifetime = true,
-                    ClockSkew = TimeSpan.Zero
-                }, out SecurityToken validatedToken);
-
-                var jwtToken = (JwtSecurityToken)validatedToken;
-                var emailClaim = jwtToken.Claims.FirstOrDefault(x => x.Type == ClaimTypes.Email || x.Type == "email");
-                if (emailClaim == null) throw new Exception("Token does not contain an email claim.");
-                var email = emailClaim.Value;
-
-                var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email && u.TenantId == tenantId);
-                if (user == null) throw new Exception($"Invalid tenant selection. User not found for email {email} in tenant {tenantId}.");
-
-                return await GenerateAuthResponse(user);
+                (email, allowed) = _tokens.ReadTempToken(tempToken);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[AUTH DEBUG] Token validation failed: {ex.GetType().Name} - {ex.Message}");
-                Console.WriteLine(ex.StackTrace);
-                throw new Exception($"Temporary token validation failed: {ex.Message}");
+                _logger.LogInformation("Tenant selection token rejected: {Type}", ex.GetType().Name);
+                throw new AuthFailureException("selection_expired", "Your sign-in session expired. Please sign in again.");
+            }
+
+            if (!allowed.Contains(tenantId))
+                throw new AuthFailureException("invalid_selection", "Invalid company selection. Please sign in again.");
+
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email && u.TenantId == tenantId);
+            if (user == null) throw new AuthFailureException("invalid_selection", "Invalid company selection. Please sign in again.");
+
+            await EnsureCanSignInAsync(user);
+            return await CreateSessionAndResponse(user);
+        }
+
+        /// <summary>Exchanges a refresh token for a new access token + a new (rotated) refresh token.</summary>
+        public async Task<AuthResponse> RefreshAsync(string refreshToken)
+        {
+            var ip = ClientIp();
+            var ua = _http.HttpContext?.Request.Headers["User-Agent"].ToString();
+
+            var rotated = await _sessions.RotateAsync(refreshToken, ip, ua);
+            if (!rotated.Success)
+            {
+                var status = rotated.Error == "concurrent_refresh" ? 409 : 401;
+                throw new AuthFailureException(rotated.Error ?? "invalid_refresh_token", "Please sign in again.", status);
+            }
+
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == rotated.UserId);
+            if (user == null)
+            {
+                await _sessions.RevokeAsync(rotated.SessionId, "user_missing");
+                throw new AuthFailureException("invalid_refresh_token", "Please sign in again.");
+            }
+
+            try { await EnsureCanSignInAsync(user); }
+            catch
+            {
+                await _sessions.RevokeAsync(rotated.SessionId, "account_blocked");
+                throw;
+            }
+
+            return await BuildAuthResponse(user, rotated.SessionId, rotated.RefreshToken);
+        }
+
+        public async Task LogoutAsync(Guid? sessionId, string? refreshToken)
+        {
+            if (sessionId.HasValue)
+            {
+                await _sessions.RevokeAsync(sessionId.Value, "logout");
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(refreshToken))
+            {
+                var hash = _tokens.HashToken(refreshToken);
+                var id = await _context.UserSessions.AsNoTracking()
+                    .Where(s => s.RefreshTokenHash == hash)
+                    .Select(s => (Guid?)s.Id).FirstOrDefaultAsync();
+                if (id.HasValue) await _sessions.RevokeAsync(id.Value, "logout");
             }
         }
 
-        private async Task<AuthResponse> GenerateAuthResponse(AppUser user)
+        private async Task EnsureCanSignInAsync(AppUser user)
+        {
+            if (await _userManager.IsLockedOutAsync(user))
+                throw new AuthFailureException("account_locked", "Too many failed attempts. Try again in 15 minutes.", 429);
+            if (!user.IsActive)
+                throw new AuthFailureException("account_inactive", "Your account has been deactivated. Please contact your administrator.", 403);
+            if (user.TenantId != 0)
+            {
+                var tenantActive = await _context.Tenants.AsNoTracking()
+                    .Where(t => t.Id == user.TenantId).Select(t => (bool?)t.IsActive).FirstOrDefaultAsync();
+                if (tenantActive != true)
+                    throw new AuthFailureException("company_suspended", "This company account is suspended. Please contact support.", 403);
+            }
+        }
+
+        private async Task<AuthResponse> CreateSessionAndResponse(AppUser user)
+        {
+            var ua = _http.HttpContext?.Request.Headers["User-Agent"].ToString();
+            var session = await _sessions.CreateAsync(user.Id, user.TenantId, ClientIp(), ua);
+            return await BuildAuthResponse(user, session.SessionId, session.RefreshToken);
+        }
+
+        private async Task<AuthResponse> BuildAuthResponse(AppUser user, Guid sessionId, string refreshToken)
         {
             var authClaims = new List<Claim>
             {
@@ -268,7 +368,8 @@ namespace MyTechERP.Infrastructure.Services
                 new Claim(ClaimTypes.Email, user.Email ?? ""),
                 new Claim("TenantId", user.TenantId.ToString()),
                 new Claim("FullName", user.FullName ?? ""),
-                new Claim(ClaimTypes.Name, user.FullName ?? "")
+                new Claim(ClaimTypes.Name, user.FullName ?? ""),
+                new Claim("sid", sessionId.ToString())
             };
 
             var userRoles = await _userManager.GetRolesAsync(user);
@@ -277,20 +378,7 @@ namespace MyTechERP.Infrastructure.Services
                 authClaims.Add(new Claim(ClaimTypes.Role, role));
             }
 
-            var keyString = _configuration["JwtSettings:Key"] ?? "ThisIsMySecretKeyForMyTechERPProject123!";
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
-            var durationString = _configuration["JwtSettings:DurationInMinutes"] ?? "60";
-            var tokenDescriptor = new SecurityTokenDescriptor
-            {
-                Subject = new ClaimsIdentity(authClaims),
-                Expires = DateTime.UtcNow.AddMinutes(double.Parse(durationString)),
-                SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature),
-                Issuer = _configuration["JwtSettings:Issuer"] ?? "MyTechERP",
-                Audience = _configuration["JwtSettings:Audience"] ?? "MyTechERP_Users"
-            };
-
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var token = tokenHandler.CreateToken(tokenDescriptor);
+            var token = _tokens.CreateAccessToken(authClaims);
 
             int planFeaturesVal = 0;
             if (user.TenantId > 0)
@@ -301,7 +389,9 @@ namespace MyTechERP.Infrastructure.Services
 
             return new AuthResponse
             {
-                Token = tokenHandler.WriteToken(token),
+                Token = token,
+                RefreshToken = refreshToken,
+                ExpiresInSeconds = (int)_tokens.AccessTokenLifetime.TotalSeconds,
                 Email = user.Email,
                 FullName = user.FullName,
                 Designation = user.Designation,
@@ -309,6 +399,8 @@ namespace MyTechERP.Infrastructure.Services
                 PlanFeatures = planFeaturesVal
             };
         }
+
+        private string? ClientIp() => _http.HttpContext?.Connection.RemoteIpAddress?.ToString();
 
         public async Task<string> GeneratePasswordResetTokenAsync(string email)
         {
@@ -321,27 +413,29 @@ namespace MyTechERP.Infrastructure.Services
         {
             // Reset for ALL accounts sharing this email (multi-tenant)
             var users = await _context.Users.Where(u => u.Email == dto.Email).ToListAsync();
-            if(!users.Any()) return (false, new[] { "User not found." });
-            
+            if (!users.Any()) return (false, new[] { "User not found." });
+
             string decodedToken = dto.Token;
-            try 
+            try
             {
                 var decodedTokenBytes = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlDecode(dto.Token);
                 decodedToken = System.Text.Encoding.UTF8.GetString(decodedTokenBytes);
-            } 
-            catch (Exception ex)
+            }
+            catch (Exception)
             {
-                return (false, new[] { "Token decode error: " + ex.Message });
+                return (false, new[] { "The reset link is invalid or has expired." });
             }
 
             bool anySuccess = false;
             var errors = new List<string>();
-            foreach(var user in users)
+            foreach (var user in users)
             {
                 var result = await _userManager.ResetPasswordAsync(user, decodedToken, dto.NewPassword);
-                if(result.Succeeded) 
+                if (result.Succeeded)
                 {
                     anySuccess = true;
+                    // A password reset must end every existing login of that account.
+                    await _sessions.RevokeAllForUserAsync(user.Id, "password_reset");
                 }
                 else
                 {
@@ -350,7 +444,7 @@ namespace MyTechERP.Infrastructure.Services
             }
             return (anySuccess, errors.Distinct().ToArray());
         }
-        
+
         private async Task EnsureRolesExist()
         {
             string[] roleNames = { "CEO", "Project Director", "Engineer", "Technician", "Customer", "Estimation", "Salesman", "Accounts Head", "Software Developer", "Procurement Head", "Procurement Executive", "Site Supervisor", "Temporary Employee", "Permanent Employee", "Accounts Assistant", "Document Controller", "Regional Head" };
@@ -405,6 +499,8 @@ namespace MyTechERP.Infrastructure.Services
             if (user.TenantId.ToString() != tenantId)
                 throw new Exception("You do not have permission to update this user.");
 
+            var wasActive = user.IsActive;
+
             user.FullName = request.FullName;
             user.Designation = request.Designation;
             user.SiteId = request.SiteId;
@@ -419,10 +515,14 @@ namespace MyTechERP.Infrastructure.Services
                 throw new Exception($"Failed to update user details: {errors}");
             }
 
+            // Deactivating a user signs them out everywhere immediately.
+            if (wasActive && !user.IsActive)
+                await _sessions.RevokeAllForUserAsync(user.Id, "user_deactivated");
+
             if (request.Roles != null)
             {
                 var currentRoles = await _userManager.GetRolesAsync(user);
-                
+
                 var removeResult = await _userManager.RemoveFromRolesAsync(user, currentRoles);
                 if (!removeResult.Succeeded)
                     throw new Exception("Failed to remove existing roles.");
@@ -452,6 +552,8 @@ namespace MyTechERP.Infrastructure.Services
             {
                 throw new Exception("Cannot delete a CEO user.");
             }
+
+            await _sessions.RevokeAllForUserAsync(user.Id, "user_deleted");
 
             var deleteResult = await _userManager.DeleteAsync(user);
             if (!deleteResult.Succeeded)

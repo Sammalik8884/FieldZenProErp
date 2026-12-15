@@ -1,60 +1,55 @@
-# .NET Core
+# .NET
 bin/
 obj/
 .vs/
 *.user
 *.suo
-# SECRETS stored as Azure App Service environment variables - NOT in appsettings.json
-appsettings.Development.json
+# Secrets live in Azure App Service settings / user-secrets, never in the repo
 appsettings.json
+appsettings.*.json
+azure_settings.json
+*publish_profile*
+profile.xml
+**/PublishProfiles/
+**/ServiceDependencies/
+**/serviceDependencies*.json
 
-# Node.js
-node_modules/
-dist/
-build/
-.env
-.env.local
-.azurite/
-azurite_data/
-__blobstorage__/
-azurite_workspace/
-npm-debug.log*
-
-# OS
-.DS_Store
-Thumbs.db
-# .NET Core
-bin/
-obj/
-.vs/
-*.user
-*.suo
-# SECRETS stored as Azure App Service environment variables - NOT in appsettings.json
-appsettings.Development.json
-appsettings.json
-
-# Node.js
-node_modules/
-dist/
-build/
-.env
-.env.local
-.azurite/
-azurite_data/
-__blobstorage__/
-azurite_workspace/
-npm-debug.log*
-
-# OS
-.DS_Store
-Thumbs.db
-s e t u p _ a z u r e _ c o n f i g . c m d  
- p u b l i s h _ t e s t /  
- p u b l i s h _ r o o t _ t e s t /  
- b a c k e n d / M y t e c h E R P . A P I / p u b l i s h /  
- 
-backend/MytechERP.API/publish2/
-backend/MytechERP.API/deploy2.zip
-.vercel
+# Build / publish output and archives
 publish/
-publish.zip
+publish*/
+Publish/
+**/publish/
+**/Publish/
+*.zip
+*.tsbuildinfo
+*.log
+*_log.txt
+build_*.txt
+
+# Node
+node_modules/
+dist/
+build/
+.env
+.env.local
+npm-debug.log*
+.vercel
+
+# Local storage emulators
+.azurite/
+azurite*/
+azurite_data/
+__*storage__/
+__azurite*
+azurite_workspace/
+
+# Personal / customer data must never be committed
+/*.xlsx
+/*.csv
+/*.docx
+/*.pdf
+/~$*
+
+# OS
+.DS_Store
+Thumbs.db

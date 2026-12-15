@@ -7,6 +7,7 @@ namespace MytechERP.API.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Microsoft.AspNetCore.Authorization.Authorize]
     public class TermsAndConditionsController : ControllerBase
     {
         private readonly ITermsAndConditionsService _service;

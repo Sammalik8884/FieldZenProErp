@@ -138,7 +138,7 @@ namespace MytechERP.API.Controllers
             {
                 Console.WriteLine($"PDF GENERATION ERROR for ID {id}: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
-                return BadRequest(new { Error = "Failed to generate PDF.", Details = ex.ToString() });
+                return BadRequest(new { Error = "Failed to generate PDF.", Details = ex.Message });
             }
         }
 
@@ -160,7 +160,7 @@ namespace MytechERP.API.Controllers
             {
                 Console.WriteLine($"EXCEL GENERATION ERROR for ID {id}: {ex.Message}");
                 Console.WriteLine(ex.StackTrace);
-                return BadRequest(new { Error = "Failed to generate Excel.", Details = ex.ToString() });
+                return BadRequest(new { Error = "Failed to generate Excel.", Details = ex.Message });
             }
         }
 

@@ -3,7 +3,7 @@ import * as signalR from '@microsoft/signalr';
 import { useAuth } from '../auth/AuthContext';
 import { notificationApi, NotificationDto } from '../api/notificationApi';
 import toast from 'react-hot-toast';
-import { apiClient } from '../services/apiClient';
+import { getAccessToken, SERVER_BASE_URL } from '../services/apiClient';
 
 interface NotificationContextType {
     unreadCount: number;
@@ -31,13 +31,11 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         if (isAuthenticated) {
             fetchNotifications();
             
-            const token = localStorage.getItem('token');
-            const baseUrl = apiClient.defaults.baseURL || "http://localhost:5269/api";
-            const hubUrl = baseUrl.replace('/api', '') + '/hubs/sync';
+            const hubUrl = SERVER_BASE_URL + '/hubs/sync';
             
             const newConnection = new signalR.HubConnectionBuilder()
                 .withUrl(hubUrl, {
-                    accessTokenFactory: () => token || ''
+                    accessTokenFactory: () => getAccessToken() || ''
                 })
                 .withAutomaticReconnect()
                 .build();

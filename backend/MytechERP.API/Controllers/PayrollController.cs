@@ -108,7 +108,6 @@ namespace MytechERP.API.Controllers
         
 
         [HttpGet("payslips/{id}/download")]
-        [AllowAnonymous] 
         public async Task<IActionResult> DownloadPayslipPdf(int id)
         {
             try

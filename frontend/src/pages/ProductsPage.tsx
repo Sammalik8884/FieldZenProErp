@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Package, Plus, Edit, Trash2, Loader2, Search, ImageIcon, UploadCloud, AlertTriangle } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { StatCard } from "../components/dashboard/StatCard";
-import { apiClient } from "../services/apiClient";
+import { apiClient, SERVER_BASE_URL } from "../services/apiClient";
 import { productService } from "../services/productService";
 import { categoryService } from "../services/categoryService";
 import { ProductDto, CreateProductDto } from "../types/product";
@@ -13,10 +13,8 @@ import { ConfirmModal } from "../components/common/ConfirmModal";
 const getImageUrl = (url: string | null | undefined) => {
     if (!url) return "";
     if (url.startsWith("http")) return url;
-    let base = import.meta.env.VITE_API_URL || "http://localhost:5269";
-    base = base.replace(/\/api\/?$/, "").replace(/\/$/, "");
     const safePath = url.startsWith("/") ? url : `/${url}`;
-    return `${base}${safePath}`;
+    return `${SERVER_BASE_URL}${safePath}`;
 };
 
 export const ProductsPage = () => {

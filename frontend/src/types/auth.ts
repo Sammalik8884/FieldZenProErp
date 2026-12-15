@@ -37,6 +37,8 @@ export interface AuthResponse {
     roles: string[];
     planFeatures: number;
     requiresTenantSelection?: boolean;
+    refreshToken?: string;
+    expiresInSeconds?: number;
     tempToken?: string;
     tenants?: { tenantId: number; companyName: string; userId: string }[];
 }

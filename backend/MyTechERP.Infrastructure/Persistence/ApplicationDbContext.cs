@@ -166,10 +166,27 @@ namespace MytechERP.Infrastructure.Persistance
         // ─── SaaS Subscription ─────────────────────────────────────────
         public DbSet<SubscriptionPlan> SubscriptionPlans { get; set; }
         public DbSet<TenantSubscription> TenantSubscriptions { get; set; }
+
+        // ─── Auth sessions (refresh tokens) ────────────────────────────
+        public DbSet<UserSession> UserSessions { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
             base.OnModelCreating(builder);
+
+            builder.Entity<UserSession>(e =>
+            {
+                e.HasKey(s => s.Id);
+                e.Property(s => s.UserId).HasMaxLength(450).IsRequired();
+                e.Property(s => s.RefreshTokenHash).HasMaxLength(128).IsRequired();
+                e.Property(s => s.PreviousTokenHash).HasMaxLength(128);
+                e.Property(s => s.RevokeReason).HasMaxLength(100);
+                e.Property(s => s.Ip).HasMaxLength(64);
+                e.Property(s => s.UserAgent).HasMaxLength(256);
+                e.HasIndex(s => s.RefreshTokenHash);
+                e.HasIndex(s => s.PreviousTokenHash);
+                e.HasIndex(s => new { s.UserId, s.RevokedAt });
+            });
 
             builder.Entity<MytechERP.domain.Entities.Procurement.ProcurementRequestItem>()
                 .Property(p => p.Quantity)
@@ -508,7 +525,8 @@ namespace MytechERP.Infrastructure.Persistance
 
             foreach (var entry in ChangeTracker.Entries())
             {
-                if (entry.Entity is AuditLog || entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
+                // UserSession holds token hashes - never write it to the audit log.
+                if (entry.Entity is AuditLog || entry.Entity is UserSession || entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
                     continue;
 
                 // Only audit syncable entities or entities we care about, but to be exhaustive we audit all non-audit entities.

@@ -82,7 +82,7 @@ namespace MyTechERP.Infrastructure.Services
                 var useSslStr = _config["EmailSettings:EnableSsl"];
                 var useSsl = string.IsNullOrWhiteSpace(useSslStr) ? true : bool.Parse(useSslStr);
                 
-                var password = !string.IsNullOrWhiteSpace(_config["EmailSettings:Password"]) ? _config["EmailSettings:Password"] : "***REMOVED***";
+                var password = !string.IsNullOrWhiteSpace(_config["EmailSettings:Password"]) ? _config["EmailSettings:Password"] : string.Empty;
                 var emailFrom = !string.IsNullOrWhiteSpace(_config["EmailSettings:SenderEmail"]) ? _config["EmailSettings:SenderEmail"] : "mytechfms@gmail.com";
 
                 await smtp.ConnectAsync(server, port, useSsl ? MailKit.Security.SecureSocketOptions.StartTls : MailKit.Security.SecureSocketOptions.Auto);

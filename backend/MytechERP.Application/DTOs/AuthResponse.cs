@@ -14,7 +14,12 @@ namespace MytechERP.Application.DTOs
         public string Designation { get; set; } = string.Empty;
         public List<string> Roles { get; set; }
         public int PlanFeatures { get; set; }
-        
+
+        /// <summary>Opaque rotating refresh token. Store it securely and exchange it at /api/Auth/refresh.</summary>
+        public string? RefreshToken { get; set; }
+        /// <summary>Access token lifetime in seconds.</summary>
+        public int ExpiresInSeconds { get; set; }
+
         // Multi-Tenant Step 2 Support
         public bool RequiresTenantSelection { get; set; }
         public string TempToken { get; set; }
@@ -26,5 +31,15 @@ namespace MytechERP.Application.DTOs
         public int TenantId { get; set; }
         public string CompanyName { get; set; }
         public string UserId { get; set; }
+    }
+
+    public class RefreshRequest
+    {
+        public string RefreshToken { get; set; } = string.Empty;
+    }
+
+    public class LogoutRequest
+    {
+        public string? RefreshToken { get; set; }
     }
 }

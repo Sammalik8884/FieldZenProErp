@@ -1,65 +1,98 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.EntityFrameworkCore;
+using MyTechERP.Infrastructure.Services;
 using MytechERP.Application.Interfaces;
 using MytechERP.domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
+using MytechERP.Infrastructure.Persistance;
 using System.Security.Claims;
-using System.Text;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace MytechERP.API.Controllers
 {
+    /// <summary>
+    /// Platform-owner tooling (cross-company). Interim version: owner-only, uses the caller's own login,
+    /// every impersonation is a revocable, time-limited, audited session. Replaced by the full
+    /// platform Control Center in a later phase.
+    /// </summary>
     [Route("api/supergate")]
     [ApiController]
-    [AllowAnonymous]
+    [Authorize]
     public class SuperGateController : ControllerBase
     {
-        private readonly IConfiguration _configuration;
         private readonly UserManager<AppUser> _userManager;
+        private readonly ApplicationDbContext _db;
+        private readonly IPlatformAccess _platform;
+        private readonly ITokenService _tokens;
+        private readonly ISessionService _sessions;
+        private readonly ISubscriptionService _subscriptions;
 
-        private const string SA_USER = "admin123";
-        private const string SA_PASS = "Admin@1234";
-
-        public SuperGateController(IConfiguration configuration, UserManager<AppUser> userManager)
+        public SuperGateController(
+            UserManager<AppUser> userManager,
+            ApplicationDbContext db,
+            IPlatformAccess platform,
+            ITokenService tokens,
+            ISessionService sessions,
+            ISubscriptionService subscriptions)
         {
-            _configuration = configuration;
             _userManager = userManager;
+            _db = db;
+            _platform = platform;
+            _tokens = tokens;
+            _sessions = sessions;
+            _subscriptions = subscriptions;
         }
 
-        // POST api/supergate/enter  — verify superadmin credentials
-        [HttpPost("enter")]
-        public IActionResult Enter([FromBody] SuperGateRequest request)
+        private string? CallerEmail => User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email");
+        private bool CallerIsOwner => !User.HasClaim("SuperAdminImpersonation", "true") && _platform.IsPlatformOwner(CallerEmail);
+
+        /// <summary>Lets the UI decide whether to show the page at all.</summary>
+        [HttpGet("me")]
+        public IActionResult Me() => Ok(new { isOwner = CallerIsOwner });
+
+        /// <summary>All active users across all companies (platform owners only).</summary>
+        [HttpGet("users")]
+        public async Task<IActionResult> GetUsers()
         {
-            if (request?.Username != SA_USER || request?.Password != SA_PASS)
-                return Unauthorized(new { error = "Invalid credentials." });
+            if (!CallerIsOwner) return Forbid();
 
-            // Issue a special superadmin token (not tied to any real user)
-            var token = MintSuperAdminToken();
-            return Ok(new { token });
+            var users = await (from u in _db.Users.AsNoTracking()
+                               join t in _db.Tenants.AsNoTracking() on u.TenantId equals t.Id into tj
+                               from t in tj.DefaultIfEmpty()
+                               where u.IsActive
+                               orderby t.CompanyName, u.FullName
+                               select new
+                               {
+                                   id = u.Id,
+                                   fullName = u.FullName,
+                                   email = u.Email,
+                                   designation = u.Designation,
+                                   tenantId = u.TenantId,
+                                   companyName = t != null ? t.CompanyName : "(no company)"
+                               }).ToListAsync();
+
+            return Ok(users);
         }
 
-        // POST api/supergate/impersonate  — issue a JWT that looks like the target user
+        /// <summary>Signs the owner in as another user. Time-limited (60 min), revocable, audited.</summary>
         [HttpPost("impersonate")]
         public async Task<IActionResult> Impersonate([FromBody] ImpersonateRequest request)
         {
-            // Validate the superadmin token first
-            if (!ValidateSuperAdminToken(request?.SuperToken))
-                return Unauthorized(new { error = "Not authorized." });
+            if (!CallerIsOwner) return Forbid();
+            if (request == null || string.IsNullOrWhiteSpace(request.UserId))
+                return BadRequest(new { error = "userId is required." });
 
-            if (string.IsNullOrWhiteSpace(request?.Email))
-                return BadRequest(new { error = "Email is required." });
-
-            var user = await _userManager.FindByEmailAsync(request.Email);
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == request.UserId && u.TenantId == request.TenantId);
             if (user == null) return NotFound(new { error = "User not found." });
 
             var roles = await _userManager.GetRolesAsync(user);
+            var ownerEmail = CallerEmail ?? "unknown";
+
+            var session = await _sessions.CreateAsync(
+                user.Id, user.TenantId,
+                HttpContext.Connection.RemoteIpAddress?.ToString(),
+                Request.Headers["User-Agent"].ToString(),
+                isImpersonation: true);
 
             var claims = new List<Claim>
             {
@@ -69,109 +102,46 @@ namespace MytechERP.API.Controllers
                 new Claim(ClaimTypes.Name, user.FullName ?? ""),
                 new Claim("FullName", user.FullName ?? ""),
                 new Claim("TenantId", user.TenantId.ToString()),
-                new Claim("SuperAdminImpersonation", "true")
+                new Claim("sid", session.SessionId.ToString()),
+                new Claim("SuperAdminImpersonation", "true"),
+                new Claim("impersonatedBy", ownerEmail)
             };
-            foreach (var role in roles)
-                claims.Add(new Claim(ClaimTypes.Role, role));
+            claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
 
-            var keyString = _configuration["JwtSettings:Key"] ?? "ThisIsMySecretKeyForMyTechERPProject123!";
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
-            var tokenDescriptor = new SecurityTokenDescriptor
+            var token = _tokens.CreateAccessToken(claims, TimeSpan.FromMinutes(60));
+
+            // Audit trail: who impersonated whom, when and why.
+            _db.AuditLogs.Add(new AuditLog
             {
-                Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddHours(8),
-                SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature),
-                Issuer = _configuration["JwtSettings:Issuer"] ?? "MyTechERP",
-                Audience = _configuration["JwtSettings:Audience"] ?? "MyTechERP_Users"
-            };
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var jwt = tokenHandler.CreateToken(tokenDescriptor);
+                TenantId = user.TenantId,
+                EntityName = "Impersonation",
+                EntityId = 0,
+                Action = "Impersonate",
+                UserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ownerEmail,
+                Details = $"{ownerEmail} signed in as {user.Email} (tenant {user.TenantId}). Reason: {request.Reason ?? "(none given)"}",
+                Timestamp = DateTime.UtcNow
+            });
+            await _db.SaveChangesAsync();
 
-            int planFeatures = 2147483647; // All features ON for superadmin impersonation
+            int planFeatures = user.TenantId > 0 ? (int)await _subscriptions.GetPlanFeaturesAsync(user.TenantId) : 0;
 
             return Ok(new
             {
-                token = tokenHandler.WriteToken(jwt),
+                token,
                 email = user.Email,
                 fullName = user.FullName,
                 designation = user.Designation,
-                roles = roles,
-                planFeatures
+                roles,
+                planFeatures = int.MaxValue, // owners see every feature while supporting a customer
+                actualPlanFeatures = planFeatures
             });
         }
-
-        // GET api/supergate/users  — list all users for impersonation dropdown
-        [HttpGet("users")]
-        public async Task<IActionResult> GetUsers([FromQuery] string superToken)
-        {
-            if (!ValidateSuperAdminToken(superToken))
-                return Unauthorized(new { error = "Not authorized." });
-
-            var users = await _userManager.Users
-                .Where(u => u.IsActive)
-                .OrderBy(u => u.FullName)
-                .Select(u => new { u.Id, u.FullName, u.Email, u.Designation })
-                .ToListAsync();
-
-            return Ok(users);
-        }
-
-        // ── Helpers ──────────────────────────────────────────────
-
-        private string MintSuperAdminToken()
-        {
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.Name, "SuperAdmin"),
-                new Claim("SuperAdmin", "true")
-            };
-            var keyString = _configuration["JwtSettings:Key"] ?? "ThisIsMySecretKeyForMyTechERPProject123!";
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
-            var tokenDescriptor = new SecurityTokenDescriptor
-            {
-                Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddHours(4),
-                SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature),
-                Issuer = _configuration["JwtSettings:Issuer"] ?? "MyTechERP",
-                Audience = _configuration["JwtSettings:Audience"] ?? "MyTechERP_Users"
-            };
-            var handler = new JwtSecurityTokenHandler();
-            return handler.WriteToken(handler.CreateToken(tokenDescriptor));
-        }
-
-        private bool ValidateSuperAdminToken(string? token)
-        {
-            if (string.IsNullOrWhiteSpace(token)) return false;
-            try
-            {
-                var keyString = _configuration["JwtSettings:Key"] ?? "ThisIsMySecretKeyForMyTechERPProject123!";
-                var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
-                var handler = new JwtSecurityTokenHandler();
-                handler.ValidateToken(token, new TokenValidationParameters
-                {
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = key,
-                    ValidateIssuer = false,
-                    ValidateAudience = false,
-                    ClockSkew = TimeSpan.Zero
-                }, out var validatedToken);
-
-                var jwt = (JwtSecurityToken)validatedToken;
-                return jwt.Claims.Any(c => c.Type == "SuperAdmin" && c.Value == "true");
-            }
-            catch { return false; }
-        }
-    }
-
-    public class SuperGateRequest
-    {
-        public string Username { get; set; } = string.Empty;
-        public string Password { get; set; } = string.Empty;
     }
 
     public class ImpersonateRequest
     {
-        public string SuperToken { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
+        public int TenantId { get; set; }
+        public string UserId { get; set; } = string.Empty;
+        public string? Reason { get; set; }
     }
 }

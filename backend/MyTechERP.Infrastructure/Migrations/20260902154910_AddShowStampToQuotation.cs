@@ -17,12 +17,8 @@ namespace MyTechERP.Infrastructure.Migrations
                 nullable: false,
                 defaultValue: false);
 
-            migrationBuilder.AddColumn<bool>(
-                name: "IsDebt",
-                table: "ArfReturns",
-                type: "bit",
-                nullable: false,
-                defaultValue: false);
+            // Idempotent: 20260829132611_AddArfReturnsAndDebt already creates ArfReturns with IsDebt.
+            migrationBuilder.Sql("IF COL_LENGTH('ArfReturns', 'IsDebt') IS NULL ALTER TABLE [ArfReturns] ADD [IsDebt] bit NOT NULL DEFAULT CAST(0 AS bit);");
         }
 
         /// <inheritdoc />

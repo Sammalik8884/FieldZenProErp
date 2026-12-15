@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using MytechERP.Application.Interfaces;
 using System;
@@ -18,16 +18,13 @@ namespace MyTechERP.Infrastructure.Services
         }
         public async Task<string> SaveFileAsync(IFormFile file,string folderName)
         {
-            if (file == null || file.Length == 0) {
-
-                throw new Exception("File is empty");
-            }
+            UploadValidator.Validate(file);
             var uploadsFolder = Path.Combine(_env.WebRootPath, folderName);
-            if (Directory.Exists(uploadsFolder)) { 
+            if (!Directory.Exists(uploadsFolder)) { 
             
             Directory.CreateDirectory(uploadsFolder);
             }
-            var uniqueFileName = Guid.NewGuid().ToString() + "_" + file.FileName;
+            var uniqueFileName = Guid.NewGuid().ToString("N") + "_" + UploadValidator.SafeFileName(file.FileName);
             var filePath=Path.Combine(uploadsFolder, uniqueFileName);
             using (var fileStream = new FileStream(filePath, FileMode.Create))
             {

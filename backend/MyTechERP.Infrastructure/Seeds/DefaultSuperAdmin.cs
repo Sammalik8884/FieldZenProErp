@@ -1,40 +1,17 @@
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using MytechERP.domain.Entities;
-using MytechERP.domain.Roles;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace MyTechERP.Infrastructure.Seeds
 {
+    /// <summary>
+    /// Intentionally a no-op. The platform no longer seeds a well-known default administrator account
+    /// (admin@mytecherp.com / Password@123). Platform owners are configured via Platform:OwnerEmails
+    /// and sign in with their own company login.
+    /// </summary>
     public static class DefaultSuperAdmin
     {
-        public static async Task SeedAsync(UserManager<AppUser> userManager, RoleManager<IdentityRole> roleManager)
-        {
-           var defaultUser = new AppUser
-           {
-               UserName="admin@mytecherp.com",
-               Email="admin@mytecherp.com",
-               FullName= "Super Admin",
-               EmailConfirmed= true,
-               PhoneNumberConfirmed= true,
-               IsActive=true,
-               TenantId=0
-           };
-            if (userManager.Users.All(u => u.Id != defaultUser.Id))
-            {
-                var user= await userManager.FindByEmailAsync(defaultUser.Email);
-                if (user == null)
-                { 
-                await userManager.CreateAsync(defaultUser,"Password@123");
-                    await userManager.AddToRoleAsync(defaultUser, Roles.Admin);
-                
-                }
-            }
-        }
+        public static Task SeedAsync(UserManager<AppUser> userManager, RoleManager<IdentityRole> roleManager)
+            => Task.CompletedTask;
     }
-
-
 }

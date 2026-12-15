@@ -26,6 +26,7 @@ namespace MyTechERP.Infrastructure.Services
 
         public async Task<string> UploadAsync(IFormFile file, string fileName)
         {
+            UploadValidator.Validate(file);
             var containerClient = _blobServiceClient.GetBlobContainerClient(_containerName);
 
             try
@@ -46,7 +47,7 @@ namespace MyTechERP.Infrastructure.Services
 
             using (var stream = file.OpenReadStream())
             {
-                var safeFileName = file.FileName.Replace("\"", "\\\"");
+                var safeFileName = UploadValidator.SafeFileName(file.FileName);
                 var blobHttpHeaders = new BlobHttpHeaders { 
                     ContentType = file.ContentType,
                     ContentDisposition = $"attachment; filename=\"{safeFileName}\""

@@ -1,4 +1,5 @@
-import { apiClient } from "./apiClient";
+import axios from "axios";
+import { apiClient, API_BASE_URL, clearAuthStorage, getRefreshToken, persistTokens } from "./apiClient";
 import { LoginDto, RegisterDto, AuthResponse, ForgotPasswordDto, ResetPasswordDto } from "../types/auth";
 
 export const authService = {
@@ -54,9 +55,16 @@ export const authService = {
         return response.data;
     },
 
+    /** Persists tokens returned by login / step-two (access token per tab, refresh token shared). */
+    persistSession: (data: AuthResponse) => persistTokens(data),
+
+    /** Signs out: revokes the server session (best effort) and clears every stored credential. */
     logout: () => {
-        sessionStorage.removeItem("token");
-        sessionStorage.removeItem("user");
+        const refreshToken = getRefreshToken();
+        if (refreshToken && sessionStorage.getItem("sa_session") !== "1") {
+            axios.post(`${API_BASE_URL}/Auth/logout`, { refreshToken }, { timeout: 5000 }).catch(() => undefined);
+        }
+        clearAuthStorage();
     },
 
     getCurrentUser: () => {

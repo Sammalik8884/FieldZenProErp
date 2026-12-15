@@ -8,7 +8,7 @@ interface AuthContextType {
     user: UserDto | null;
     isAuthenticated: boolean;
     login: (credentials: LoginDto) => Promise<any | void>;
-    loginStepTwo: (tempToken: string, tenantId: number, credentials: LoginDto) => Promise<void>;
+    loginStepTwo: (tempToken: string, tenantId: number, credentials?: LoginDto) => Promise<void>;
     register: (credentials: RegisterDto) => Promise<any>;
     logout: () => void;
     hasRole: (allowedRoles: string[]) => boolean;
@@ -17,6 +17,9 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// Reasons the server only reveals AFTER the password has been verified, so they are safe to show to the user.
+const SAFE_LOGIN_ERROR_CODES = ["account_inactive", "company_suspended", "account_locked", "rate_limited"];
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<UserDto | null>(() => authService.getCurrentUser());
@@ -27,7 +30,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // without needing to log out and back in.
     const refreshPlanFeatures = useCallback(async () => {
         if (!authService.isAuthenticated()) return;
-        // Skip for superadmin impersonation sessions — they have no tenant subscription
+        // Skip for superadmin impersonation sessions - they have no tenant subscription
         if (sessionStorage.getItem("sa_session") === "1") return;
         try {
             const response = await apiClient.get<{ planFeatures: number; planName: string; status: string }>(
@@ -41,7 +44,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 return updated;
             });
         } catch {
-            // Silently swallow — the user's cached planFeatures are still functional
+            // Silently swallow - the user's cached planFeatures are still functional
         }
     }, []);
 
@@ -52,6 +55,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [isAuthenticated]);
 
+    const completeSignIn = (data: any) => {
+        // Access token (per tab) + rotating refresh token (shared). The password is never stored.
+        authService.persistSession(data);
+
+        const userObj = {
+            email: data.email,
+            fullName: data.fullName,
+            designation: data.designation,
+            roles: data.roles,
+            planFeatures: data.planFeatures
+        };
+        sessionStorage.setItem("user", JSON.stringify(userObj));
+        setUser(userObj as any);
+        setIsAuthenticated(true);
+    };
+
     const login = async (credentials: LoginDto) => {
         try {
             const data = await authService.login(credentials);
@@ -59,52 +78,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 return data; // Return to the UI so it can pop up the tenant selection
             }
             if (data.token) {
-                sessionStorage.setItem("token", data.token);
-                sessionStorage.setItem("erp_creds", btoa(JSON.stringify(credentials)));
-
-                const userObj = {
-                    email: data.email,
-                    fullName: data.fullName,
-                    designation: data.designation,
-                    roles: data.roles,
-                    planFeatures: data.planFeatures
-                };
-                sessionStorage.setItem("user", JSON.stringify(userObj));
-                setUser(userObj as any);
-                setIsAuthenticated(true);
+                completeSignIn(data);
             } else {
                 throw new Error("Invalid email or password.");
             }
         } catch (error: any) {
+            const code = error.response?.data?.code;
+            if (SAFE_LOGIN_ERROR_CODES.includes(code)) {
+                throw new Error(error.response?.data?.error || error.response?.data?.message || "Sign in is not possible right now.");
+            }
             if (error.response && error.response.status === 401) {
                 throw new Error("Invalid email or password.");
             }
-            throw new Error(error.response?.data?.message || error.response?.data?.error || "Login failed. Please check your credentials.");
+            throw new Error(error.response?.data?.message || error.response?.data?.error || error.message || "Login failed. Please check your credentials.");
         }
     };
 
-    const loginStepTwo = async (tempToken: string, tenantId: number, credentials: LoginDto) => {
+    const loginStepTwo = async (tempToken: string, tenantId: number, _credentials?: LoginDto) => {
         try {
             const data = await authService.loginStepTwo(tempToken, tenantId);
             if (data.token) {
-                sessionStorage.setItem("token", data.token);
-                sessionStorage.setItem("erp_creds", btoa(JSON.stringify(credentials)));
-
-                const userObj = {
-                    email: data.email,
-                    fullName: data.fullName,
-                    designation: data.designation,
-                    roles: data.roles,
-                    planFeatures: data.planFeatures
-                };
-                sessionStorage.setItem("user", JSON.stringify(userObj));
-                setUser(userObj as any);
-                setIsAuthenticated(true);
+                completeSignIn(data);
             } else {
                 throw new Error("Invalid workspace selection.");
             }
         } catch (error: any) {
-            throw new Error(error.response?.data?.error || "Login failed during workspace selection.");
+            throw new Error(error.response?.data?.error || error.message || "Login failed during workspace selection.");
         }
     };
 
@@ -115,8 +114,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const logout = () => {
         authService.logout();
-        sessionStorage.removeItem("erp_creds");
-        sessionStorage.removeItem("sa_session");
         clearTrialCache();
         setUser(null);
         setIsAuthenticated(false);

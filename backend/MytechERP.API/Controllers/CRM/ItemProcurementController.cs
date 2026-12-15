@@ -65,7 +65,6 @@ namespace MytechERP.API.Controllers.CRM
         }
 
         [HttpGet("{id}/pdf")]
-        [AllowAnonymous]
         public async Task<IActionResult> DownloadPdf(int id)
         {
             var result = await _itemProcurementService.GetItemProcurementByIdAsync(id);

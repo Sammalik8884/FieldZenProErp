@@ -28,7 +28,10 @@ namespace MyTechERP.Infrastructure.Persistence
         {
             var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
 
-            optionsBuilder.UseSqlServer("Server=localhost\\SQLEXPRESS;Database=MyTechERP_DB;Trusted_Connection=True;TrustServerCertificate=True;");
+            // FZP_DESIGNTIME_CONNECTION lets developers/CI generate migrations without SQL Express (e.g. LocalDB).
+            var designTimeConnection = Environment.GetEnvironmentVariable("FZP_DESIGNTIME_CONNECTION")
+                ?? "Server=localhost\\SQLEXPRESS;Database=MyTechERP_DB;Trusted_Connection=True;TrustServerCertificate=True;";
+            optionsBuilder.UseSqlServer(designTimeConnection);
 
             var dummyUserService = new DummyCurrentUserService();
 

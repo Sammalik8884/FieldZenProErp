@@ -14,12 +14,17 @@ namespace MyTechERP.Infrastructure.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly ISalesInvoicePdfService _pdfService;
+        private readonly ICurrentUserService _currentUser;
 
-        public SalesInvoiceService(ApplicationDbContext context, ISalesInvoicePdfService pdfService)
+        public SalesInvoiceService(ApplicationDbContext context, ISalesInvoicePdfService pdfService, ICurrentUserService currentUser)
         {
             _context = context;
             _pdfService = pdfService;
+            _currentUser = currentUser;
         }
+
+        // SalesInvoice has no global tenant filter, so EVERY query here must scope to the caller's company.
+        private int CurrentTenant => _currentUser.TenantId ?? -1;
 
         public async Task<SalesInvoiceDto> CreateInvoiceAsync(CreateSalesInvoiceDto dto, string userId)
         {
@@ -65,7 +70,7 @@ namespace MyTechERP.Infrastructure.Services
         {
             var invoice = await _context.SalesInvoices
                 .Include(x => x.Items)
-                .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+                .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted && x.TenantId == CurrentTenant);
 
             if (invoice == null) throw new Exception("Invoice not found.");
 
@@ -109,7 +114,7 @@ namespace MyTechERP.Infrastructure.Services
         {
             var invoice = await _context.SalesInvoices
                 .Include(x => x.Items)
-                .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+                .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted && x.TenantId == CurrentTenant);
 
             if (invoice == null) throw new Exception("Invoice not found.");
 
@@ -120,7 +125,7 @@ namespace MyTechERP.Infrastructure.Services
         {
             var invoices = await _context.SalesInvoices
                 .Include(x => x.Items)
-                .Where(x => !x.IsDeleted)
+                .Where(x => !x.IsDeleted && x.TenantId == CurrentTenant)
                 .OrderByDescending(x => x.InvoiceDate)
                 .ToListAsync();
 
@@ -129,7 +134,7 @@ namespace MyTechERP.Infrastructure.Services
 
         public async Task DeleteInvoiceAsync(int id)
         {
-            var invoice = await _context.SalesInvoices.FindAsync(id);
+            var invoice = await _context.SalesInvoices.FirstOrDefaultAsync(x => x.Id == id && x.TenantId == CurrentTenant);
             if (invoice != null)
             {
                 invoice.IsDeleted = true;

@@ -57,7 +57,6 @@ namespace MytechERP.API.Controllers
         }
 
         [HttpGet("{id}/pdf")]
-        [AllowAnonymous]
         public async Task<IActionResult> DownloadPdf(int id)
         {
             var pdfBytes = await _invoiceService.GeneratePdfAsync(id);

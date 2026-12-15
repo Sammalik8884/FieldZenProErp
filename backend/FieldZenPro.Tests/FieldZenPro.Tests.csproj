@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Lets the suite run on a newer installed runtime (developer machines) as well as on .NET 8 (CI). -->
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <IsPublishable>false</IsPublishable>
+    <NoWarn>$(NoWarn);CS8618;CS8602;CS8604;xUnit1051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.20" />
+    <PackageReference Include="xunit" Version="2.6.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MytechERP.API\MytechERP.API.csproj" />
+    <ProjectReference Include="..\MytechERP.Application\MytechERP.Application.csproj" />
+    <ProjectReference Include="..\MytechERP.domain\MytechERP.domain.csproj" />
+    <ProjectReference Include="..\MyTechERP.Infrastructure\MyTechERP.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

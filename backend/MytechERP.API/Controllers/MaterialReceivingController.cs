@@ -51,7 +51,7 @@ namespace MytechERP.API.Controllers
             }
             catch (System.Exception ex)
             {
-                return StatusCode(500, new { message = ex.Message, inner = ex.InnerException?.Message, stackTrace = ex.StackTrace });
+                throw; // handled by GlobalExceptionHandler (no internals leaked)
             }
         }
 

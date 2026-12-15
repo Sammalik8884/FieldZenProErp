@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization; // 👈 Required for [Authorize]
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using MytechERP.Application.DTOs;
 using MytechERP.Application.DTOs.CRM;
+using MytechERP.Application.Exceptions;
 using MytechERP.Application.Interfaces;
 using MytechERP.domain.Roles;
 using System;
@@ -17,16 +19,22 @@ namespace MytechERP.API.Controllers
         private readonly IAuthService _authService;
         private readonly ICurrentUserService _currentUserService;
         private readonly IEmailService _emailService;
+        private readonly IConfiguration _configuration;
 
-        public AuthController(IAuthService authService, ICurrentUserService currentUserService, IEmailService emailService)
+        public AuthController(IAuthService authService, ICurrentUserService currentUserService, IEmailService emailService, IConfiguration configuration)
         {
             _authService = authService;
             _currentUserService = currentUserService;
             _emailService = emailService;
+            _configuration = configuration;
         }
 
-       
+        private IActionResult AuthFailure(AuthFailureException ex)
+            => StatusCode(ex.StatusCode, new { error = ex.Message, code = ex.Code });
+
         [HttpPost("register")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
         {
             try
@@ -36,13 +44,14 @@ namespace MytechERP.API.Controllers
             }
             catch (Exception ex)
             {
-                var errorMsg = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
-                return BadRequest(new { error = errorMsg });
+                return BadRequest(new { error = ex.Message });
             }
         }
 
-        
+
         [HttpPost("login")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
             try
@@ -50,13 +59,15 @@ namespace MytechERP.API.Controllers
                 var result = await _authService.LoginAsync(request);
                 return Ok(result);
             }
-            catch (Exception ex)
+            catch (AuthFailureException ex)
             {
-                return Unauthorized(new { error = ex.Message });
+                return AuthFailure(ex);
             }
         }
 
         [HttpPost("login-step-two")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         public async Task<IActionResult> LoginStepTwo([FromBody] LoginStepTwoRequest request)
         {
             try
@@ -64,10 +75,40 @@ namespace MytechERP.API.Controllers
                 var result = await _authService.LoginStepTwoAsync(request.TempToken, request.TenantId);
                 return Ok(result);
             }
-            catch (Exception ex)
+            catch (AuthFailureException ex)
             {
-                return Unauthorized(new { error = ex.Message });
+                return AuthFailure(ex);
             }
+        }
+
+        /// <summary>Exchange a refresh token for a new access token (the refresh token is rotated).</summary>
+        [HttpPost("refresh")]
+        [AllowAnonymous]
+        [EnableRateLimiting("auth")]
+        public async Task<IActionResult> Refresh([FromBody] RefreshRequest request)
+        {
+            try
+            {
+                var result = await _authService.RefreshAsync(request?.RefreshToken ?? string.Empty);
+                return Ok(result);
+            }
+            catch (AuthFailureException ex)
+            {
+                return AuthFailure(ex);
+            }
+        }
+
+        /// <summary>Ends the current session (server-side revocation).</summary>
+        [HttpPost("logout")]
+        [AllowAnonymous]
+        public async Task<IActionResult> Logout([FromBody] LogoutRequest? request)
+        {
+            Guid? sid = null;
+            var sidClaim = User.FindFirst("sid")?.Value;
+            if (Guid.TryParse(sidClaim, out var parsed)) sid = parsed;
+
+            await _authService.LogoutAsync(sid, request?.RefreshToken);
+            return Ok(new { message = "Signed out." });
         }
 
        
@@ -174,6 +215,7 @@ namespace MytechERP.API.Controllers
 
         [HttpPost("forgot-password")]
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
         {
             var token = await _authService.GeneratePasswordResetTokenAsync(dto.Email);
@@ -181,22 +223,10 @@ namespace MytechERP.API.Controllers
             {
                 var tokenBytes = System.Text.Encoding.UTF8.GetBytes(token);
                 var encodedToken = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(tokenBytes);
-                
-                var origin = Request.Headers["Origin"].ToString();
-                if (string.IsNullOrEmpty(origin)) 
-                {
-                    var referer = Request.Headers["Referer"].ToString();
-                    if (!string.IsNullOrEmpty(referer))
-                    {
-                        var uri = new Uri(referer);
-                        origin = $"{uri.Scheme}://{uri.Authority}";
-                    }
-                    else
-                    {
-                        origin = "https://mytecherp.com";
-                    }
-                }
-                var resetLink = $"{origin}/reset-password?email={System.Web.HttpUtility.UrlEncode(dto.Email)}&token={encodedToken}";
+
+                // The link host comes from configuration - NEVER from request headers (host-header poisoning).
+                var baseUrl = FrontendBaseUrl();
+                var resetLink = $"{baseUrl}/reset-password?email={System.Web.HttpUtility.UrlEncode(dto.Email)}&token={encodedToken}";
                 
                 var emailBody = $@"
                     <h2>Reset Your Password</h2>
@@ -216,6 +246,7 @@ namespace MytechERP.API.Controllers
 
         [HttpPost("reset-password")]
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
         {
             var result = await _authService.ResetPasswordAsync(dto);
@@ -226,8 +257,18 @@ namespace MytechERP.API.Controllers
             
             var errorMessage = result.Errors != null && result.Errors.Any() 
                 ? string.Join(" | ", result.Errors) 
-                : $"Failed but no errors returned. Dto token length: {dto.Token?.Length ?? 0}";
+                : "The reset link is invalid or has expired.";
             return BadRequest(new { error = errorMessage });
+        }
+
+        private string FrontendBaseUrl()
+        {
+            var configured = _configuration["App:FrontendBaseUrl"];
+            if (!string.IsNullOrWhiteSpace(configured)) return configured.TrimEnd('/');
+
+            var first = _configuration.GetSection("FrontendUrls").Get<string[]>()?.FirstOrDefault(u => u.StartsWith("https://"))
+                        ?? _configuration["FrontendUrls"]?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault(u => u.StartsWith("https://"));
+            return (first ?? "https://fieldzenpro.com").TrimEnd('/');
         }
     }
 

@@ -85,7 +85,9 @@ namespace MyTechERP.Infrastructure.Migrations
                         column: x => x.ProcurementRequestItemId,
                         principalTable: "ProcurementRequestItems",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        // Restrict (not Cascade): two cascade paths to this table are rejected by SQL Server on a fresh database.
+                        // Production already ended up with Restrict via migration 20260704233232, so this only fixes new databases.
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateIndex(

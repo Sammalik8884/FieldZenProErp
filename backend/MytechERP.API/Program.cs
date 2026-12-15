@@ -22,7 +22,13 @@ using QuestPDF.Infrastructure;
 using System.Reflection;
 using System.Text;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Security.Claims;
+using System.Threading.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
+
+var isTesting = builder.Environment.IsEnvironment("Testing");
 
 var frontendUrls = builder.Configuration.GetSection("FrontendUrls").Get<string[]>() 
                    ?? new[] { "http://localhost:5173", "http://localhost:3000","https://mytecherp-cloud.vercel.app", "https://mytecherp.com", "https://www.mytecherp.com" };
@@ -53,14 +59,22 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 builder.Services.AddIdentity<AppUser,IdentityRole>(options => {
     options.User.RequireUniqueEmail = false;
+    // Brute-force protection: 10 wrong passwords locks the account for 15 minutes.
+    options.Lockout.AllowedForNewUsers = true;
+    options.Lockout.MaxFailedAccessAttempts = 10;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
 
-// OPTIMIZATION: Reduce password hashing iterations from 100,000 to 10,000
-// This makes the Login speed up to 10x faster for newly created users or users who reset their passwords.
-builder.Services.Configure<PasswordHasherOptions>(options =>
-{
-    options.IterationCount = 10000;
-});
+// Password hashing uses the ASP.NET Core Identity default work factor (existing hashes keep verifying
+// and are transparently upgraded on the next successful login).
+
+// ── Token / session services (single source of truth for JWTs) ──
+var jwtOptions = new JwtOptions(builder.Configuration);
+builder.Services.AddSingleton(jwtOptions);
+builder.Services.AddSingleton<ITokenService, TokenService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<ISessionService, UserSessionService>();
+builder.Services.AddSingleton<IPlatformAccess, PlatformAccess>();
 builder.Services.AddScoped<IActivityService, ActivityService>();
 builder.Services.AddScoped<IChecklistRepository, ChecklistRepository>();
 builder.Services.AddScoped<ICheckListService, CheckListService>();
@@ -99,7 +113,7 @@ builder.Services.AddScoped<SupplyQuotationExcelService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IDigitalSignatureService, DigitalSignatureService>();
 builder.Services.AddSingleton<IBackgroundTaskQueue, BackgroundTaskQueue>();
-builder.Services.AddHostedService<QueuedHostedService>();
+if (!isTesting) builder.Services.AddHostedService<QueuedHostedService>();
 builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IWarehouseRepository, WarehouseRepository>();
@@ -126,7 +140,8 @@ builder.Services.AddScoped<MytechERP.Application.Interfaces.Finance.IMonthlyRepo
 builder.Services.AddScoped<MytechERP.Application.Interfaces.HR.IApplicationFormService, MyTechERP.Infrastructure.Services.HR.ApplicationFormService>();
 // Hangfire (Skip if placeholder)
 var hangfireConnection = builder.Configuration.GetConnectionString("DefaultConnection");
-if (!string.IsNullOrEmpty(hangfireConnection) && hangfireConnection != "CONFIGURE_IN_AZURE_APP_SERVICE")
+var hangfireEnabled = !isTesting && !string.IsNullOrEmpty(hangfireConnection) && hangfireConnection != "CONFIGURE_IN_AZURE_APP_SERVICE";
+if (hangfireEnabled)
 {
     builder.Services.AddHangfire(config => config
         .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
@@ -163,7 +178,6 @@ builder.Services.AddScoped<MytechERP.Application.Interfaces.HR.IEmployeeInfoServ
 builder.Services.AddScoped<MytechERP.Application.Interfaces.IProcurementService, MytechERP.Infrastructure.Services.Procurement.ProcurementService>();
 builder.Services.AddScoped<MytechERP.Application.Interfaces.IVendorService, MytechERP.Infrastructure.Services.Procurement.VendorService>();
 builder.Services.AddScoped<UniversalSyncService>();
-var jwtSettings = builder.Configuration.GetSection("JwtSettings");
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -171,25 +185,99 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
-    var keyString = jwtSettings["Key"] ?? "ThisIsMySecretKeyForMyTechERPProject123!";
-    var signingKey = keyString == "CONFIGURE_IN_AZURE_APP_SERVICE" 
-        ? new SymmetricSecurityKey(Encoding.ASCII.GetBytes("ThisIsMySecretKeyForMyTechERPProject123!"))
-        : new SymmetricSecurityKey(Encoding.ASCII.GetBytes(keyString));
+    options.TokenValidationParameters = jwtOptions.ToValidationParameters();
+    options.MapInboundClaims = true;
 
-    options.TokenValidationParameters = new TokenValidationParameters
+    options.Events = new JwtBearerEvents
     {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        ValidIssuer = jwtSettings["Issuer"] ?? "MyTechERP",
-        ValidAudience = jwtSettings["Audience"] ?? "MyTechERP_Users",
-        IssuerSigningKey = signingKey
+        // SignalR (WebSockets) cannot send an Authorization header, so it passes the token in the query string.
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            if (!string.IsNullOrEmpty(accessToken) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                context.Token = accessToken;
+            return Task.CompletedTask;
+        },
+
+        OnTokenValidated = async context =>
+        {
+            var principal = context.Principal;
+
+            // Temporary company-selection tokens are NOT access tokens.
+            if (principal?.FindFirst("purpose") != null)
+            {
+                context.Fail("invalid_token_purpose");
+                return;
+            }
+
+            // Tokens that carry a session id are only valid while that session is active (logout / revoke / deactivate).
+            // Legacy tokens without a session id stay valid until they expire.
+            var sidValue = principal?.FindFirst("sid")?.Value;
+            if (Guid.TryParse(sidValue, out var sid))
+            {
+                var sessions = context.HttpContext.RequestServices.GetRequiredService<ISessionService>();
+                if (!await sessions.IsActiveAsync(sid))
+                {
+                    context.HttpContext.Items["auth_error"] = "session_revoked";
+                    context.HttpContext.Response.Headers["X-Auth-Error"] = "session_revoked";
+                    context.Fail("session_revoked");
+                }
+            }
+        },
+
+        OnChallenge = async context =>
+        {
+            if (context.HttpContext.Items["auth_error"] as string == "session_revoked")
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsync(System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    error = "Your session has ended. Please sign in again.",
+                    code = "session_revoked"
+                }));
+            }
+        }
     };
 });
 
-builder.Services.AddHostedService<MytechERP.API.BackgroundServices.SalesmanVisitMonitorService>();
-builder.Services.AddHostedService<MytechERP.API.BackgroundServices.MeetingReminderService>();
+if (!isTesting)
+{
+    builder.Services.AddHostedService<MytechERP.API.BackgroundServices.SalesmanVisitMonitorService>();
+    builder.Services.AddHostedService<MytechERP.API.BackgroundServices.MeetingReminderService>();
+}
+
+// ── Rate limiting (brute-force / abuse protection) ──
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownNetworks.Clear();
+    o.KnownProxies.Clear();
+});
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (ctx, ct) =>
+    {
+        ctx.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        ctx.HttpContext.Response.ContentType = "application/json";
+        await ctx.HttpContext.Response.WriteAsync(
+            System.Text.Json.JsonSerializer.Serialize(new { error = "Too many requests. Please slow down.", code = "rate_limited" }), ct);
+    };
+
+    // Login / register / refresh / password reset: 10 per minute per client address.
+    options.AddPolicy("auth", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = isTesting ? 100000 : 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+    // Everything else: generous per-user (or per-IP) ceiling.
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = isTesting ? 100000 : 600, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -266,9 +354,15 @@ OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("MyTechERP");
 QuestPDF.Settings.License = LicenseType.Community;
 var app = builder.Build();
 
+if (jwtOptions.UsingLegacyFallbackKey)
+{
+    app.Logger.LogCritical("JwtSettings:Key is NOT configured - using the legacy built-in signing key. " +
+                           "Set the JwtSettings__Key application setting to a new random secret (>= 32 chars) immediately.");
+}
 
 
-using (var scope = app.Services.CreateScope())
+
+if (!isTesting) using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     try
@@ -537,23 +631,25 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// Integration tests: only run migrations + role seeding (no ad-hoc SQL, no demo data, no background work).
+if (isTesting)
+{
+    using var testScope = app.Services.CreateScope();
+    var testServices = testScope.ServiceProvider;
+    testServices.GetRequiredService<ApplicationDbContext>().Database.Migrate();
+    await DefaultRoles.SeedAsync(
+        testServices.GetRequiredService<UserManager<AppUser>>(),
+        testServices.GetRequiredService<RoleManager<IdentityRole>>());
+}
+app.UseForwardedHeaders();
+
+// Single, final exception handler (GlobalExceptionHandler): never leaks stack traces or internals.
+app.UseExceptionHandler();
+
 app.UseRouting();
 app.UseCors("AllowFrontend");
+app.UseRateLimiter();
 
-app.UseExceptionHandler(errorApp =>
-{
-    errorApp.Run(async context =>
-    {
-        context.Response.StatusCode = 500;
-        context.Response.ContentType = "application/json";
-        var exceptionHandlerPathFeature = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerPathFeature>();
-        var exception = exceptionHandlerPathFeature?.Error;
-        await context.Response.WriteAsync(System.Text.Json.JsonSerializer.Serialize(new { 
-            message = exception?.Message, 
-            stackTrace = exception?.StackTrace 
-        }));
-    });
-});
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -565,8 +661,10 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
-try 
+if (hangfireEnabled)
 {
+  try 
+  {
     app.UseHangfireDashboard("/hangfire");
     RecurringJob.AddOrUpdate<IWorkOrderGenerator>(
         "daily-maintenance-check",
@@ -582,74 +680,14 @@ catch (Exception ex)
 {
     Console.WriteLine("Hangfire startup skipped: " + ex.Message);
 }
+}
 
 app.UseStaticFiles();
 app.MapControllers();
 app.MapHub<MytechERP.API.Hubs.SyncHub>("/hubs/sync");
 app.MapGet("/api/health", () => Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow }));
 
-app.MapGet("/api/debug/migrations", async (MytechERP.Infrastructure.Persistance.ApplicationDbContext ctx) => 
-{
-    try 
-    {
-        var pending = await ctx.Database.GetPendingMigrationsAsync();
-        if (!pending.Any()) return Results.Ok("No pending migrations.");
-        
-        await ctx.Database.MigrateAsync();
-        return Results.Ok($"Successfully applied {pending.Count()} migrations.");
-    }
-    catch (Exception ex)
-    {
-        return Results.Problem(detail: ex.ToString(), title: "Migration Failed");
-    }
-});
-
-app.MapGet("/api/debug/fix-dups", async (MytechERP.Infrastructure.Persistance.ApplicationDbContext ctx) => 
-{
-    try 
-    {
-        var dups = await ctx.Quotations.IgnoreQueryFilters().Where(q => q.QuoteNumber.Contains("-DUP-")).ToListAsync();
-        if (!dups.Any()) return Results.Ok("No duplicates found to fix.");
-        
-        var allQuotes = await ctx.Quotations.IgnoreQueryFilters().Where(q => q.QuoteNumber.StartsWith("MTQ-")).ToListAsync();
-        int maxSeq = 1;
-        foreach(var q in allQuotes) {
-            var parts = q.QuoteNumber.Split('-');
-            if (parts.Length >= 2) {
-                string seqPart = parts[1];
-                if (seqPart.Length >= 3 && char.IsLetter(seqPart[0]) && char.IsLetter(seqPart[1])) {
-                    int letterVal = (seqPart[0] - 'A') * 26 + (seqPart[1] - 'A');
-                    if (int.TryParse(seqPart.Substring(2), out int numPart)) {
-                        int seq = letterVal * 100000 + numPart;
-                        if (seq > maxSeq) maxSeq = seq;
-                    }
-                }
-            }
-        }
-        
-        var fixedNumbers = new List<string>();
-        foreach (var dup in dups) {
-            maxSeq++;
-            int letterGroup = (maxSeq - 1) / 100000;
-            int digitPart = ((maxSeq - 1) % 100000) + 1;
-            char c1 = (char)('A' + (letterGroup / 26));
-            char c2 = (char)('A' + (letterGroup % 26));
-            string alphaSeq = $"{c1}{c2}{digitPart:D5}";
-            
-            dup.QuoteNumber = $"MTQ-{alphaSeq}-FPS-R0";
-            fixedNumbers.Add(dup.QuoteNumber);
-        }
-        
-        await ctx.SaveChangesAsync();
-        return Results.Ok(fixedNumbers);
-    }
-    catch (Exception ex)
-    {
-        return Results.Problem(detail: ex.ToString(), title: "Fix Failed");
-    }
-});
-
-using (var scope = app.Services.CreateScope())
+if (!isTesting) using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<MytechERP.Infrastructure.Persistance.ApplicationDbContext>();
     try
@@ -700,3 +738,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+
+// Exposed so the integration test project can host the real application (WebApplicationFactory<Program>).
+public partial class Program { }
