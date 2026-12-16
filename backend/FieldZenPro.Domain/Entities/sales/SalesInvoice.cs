@@ -26,7 +26,7 @@ namespace FieldZenPro.Domain.Entities.sales
         
         public string PoRef { get; set; } = string.Empty;
         public string SesRef { get; set; } = string.Empty;
-        public string CompanyNtnRef { get; set; } = "7600035-3";
+        public string CompanyNtnRef { get; set; } = string.Empty;
         
         [Column(TypeName = "decimal(18,2)")]
         public decimal SubTotal { get; set; }

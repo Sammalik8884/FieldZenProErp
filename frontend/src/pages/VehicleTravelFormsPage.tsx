@@ -1,4 +1,3 @@
-import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Car, FileText, Calendar, Eye, Download, X } from 'lucide-react';
@@ -12,8 +11,17 @@ export const VehicleTravelFormsPage: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedForm, setSelectedForm] = useState<VehicleTravelFormDto | null>(null);
-    const { user } = useAuth();
+    const { hasCapability } = useAuth();
     const navigate = useNavigate();
+
+    const canApproveStage1 = hasCapability('director.approve');
+    const canApproveStage2 = hasCapability('ceo.override');
+
+    const isPendingCeoStatus = (status?: string) =>
+        status === 'PendingCEO' || status === 'Pending CEO' || status === 'PendingMunawar' || status === 'Pending Munawar';
+
+    const isPendingDirectorStatus = (status?: string) =>
+        !status || status === 'Pending' || status === 'PendingDirector' || status === 'Pending Director' || status === 'Pending Shahbaz' || status === 'PendingShahbaz';
 
     useEffect(() => {
         loadForms();
@@ -152,19 +160,19 @@ export const VehicleTravelFormsPage: React.FC = () => {
                                                     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
                                                         Approved
                                                     </span>
-                                                ) : form.status === 'PendingMunawar' ? (
+                                                ) : isPendingCeoStatus(form.status) ? (
                                                     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                                        Pending Munawar
+                                                        Pending CEO
                                                     </span>
                                                 ) : (
                                                     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                                        Pending Shahbaz
+                                                        Pending Director
                                                     </span>
                                                 )}
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                {(((user?.email?.toLowerCase() === 'shahbaz.ali@mytecheng.com' || isAuthorizedWorkEmail(user?.email)) && (!form.status || form.status === 'Pending')) || 
-                                                  ((user?.email?.toLowerCase() === 'munawar.hasan@mytecheng.com' || isAuthorizedWorkEmail(user?.email)) && (form.status === 'PendingMunawar' || form.status === 'Pending'))) && (
+                                                {((canApproveStage1 && isPendingDirectorStatus(form.status)) ||
+                                                  (canApproveStage2 && isPendingCeoStatus(form.status))) && (
                                                     <button
                                                         onClick={() => handleApprove(form.id)}
                                                         className="text-green-600 hover:text-green-900 bg-green-50 hover:bg-green-100 px-3 py-1.5 rounded-lg transition-colors inline-flex items-center mr-2"

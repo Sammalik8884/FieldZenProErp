@@ -1,0 +1,109 @@
+using System.Linq;
+using System.Threading.Tasks;
+using FieldZenPro.Application.DTOs.Company;
+using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Domain.Constants;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FieldZenPro.Api.Controllers
+{
+    [ApiController]
+    [Route("api/company")]
+    [Authorize]
+    public class CompanySettingsController : ControllerBase
+    {
+        private readonly ITenantBrandingService _branding;
+        private readonly ITenantPermissionService _permissions;
+        private readonly ICurrentUserService _currentUser;
+
+        public CompanySettingsController(
+            ITenantBrandingService branding,
+            ITenantPermissionService permissions,
+            ICurrentUserService currentUser)
+        {
+            _branding = branding;
+            _permissions = permissions;
+            _currentUser = currentUser;
+        }
+
+        [HttpGet("me")]
+        public async Task<IActionResult> GetMyCompanyContext()
+        {
+            var settings = await _branding.GetCurrentAsync();
+            var capabilities = await _permissions.GetCurrentCapabilitiesAsync();
+            return Ok(new
+            {
+                tenantId = _currentUser.TenantId,
+                userId = _currentUser.UserId,
+                email = _currentUser.Email,
+                roles = _currentUser.Roles.ToList(),
+                capabilities = capabilities.OrderBy(c => c).ToList(),
+                company = new
+                {
+                    settings.DisplayName,
+                    settings.LegalName,
+                    settings.Tagline,
+                    settings.NtnNumber,
+                    settings.StrnNumber,
+                    settings.Currency,
+                    settings.TimeZone,
+                    settings.DefaultGstPercent,
+                    settings.DefaultProvincialTaxPercent,
+                    settings.DefaultIncomeTaxPercent,
+                    settings.QuotationPrefix,
+                    settings.InvoicePrefix,
+                    settings.EmployeePrefix,
+                    settings.LogoUrl
+                }
+            });
+        }
+
+        [HttpGet("settings")]
+        public async Task<ActionResult<TenantSettingsDto>> GetSettings()
+        {
+            return Ok(await _branding.GetCurrentAsync());
+        }
+
+        [HttpPut("settings")]
+        public async Task<ActionResult<TenantSettingsDto>> UpdateSettings([FromBody] TenantSettingsDto dto)
+        {
+            if (!await _permissions.HasCapabilityAsync(Capabilities.SettingsManage))
+                return Forbid();
+
+            return Ok(await _branding.UpdateCurrentAsync(dto));
+        }
+
+        [HttpGet("permissions")]
+        public async Task<ActionResult<RolePermissionMatrixDto>> GetPermissions()
+        {
+            if (!await _permissions.HasCapabilityAsync(Capabilities.SettingsManage))
+                return Forbid();
+
+            var tenantId = _currentUser.TenantId ?? 0;
+            return Ok(await _permissions.GetPermissionMatrixAsync(tenantId));
+        }
+
+        [HttpPut("permissions/role")]
+        public async Task<IActionResult> UpdateRoleCapability([FromBody] UpdateRoleCapabilityRequest req)
+        {
+            if (!await _permissions.HasCapabilityAsync(Capabilities.SettingsManage))
+                return Forbid();
+
+            var tenantId = _currentUser.TenantId ?? 0;
+            await _permissions.SetRoleCapabilityAsync(tenantId, req.RoleName, req.Capability, req.IsGranted);
+            return Ok(new { message = "Role capability updated." });
+        }
+
+        [HttpPut("permissions/user")]
+        public async Task<IActionResult> UpdateUserCapability([FromBody] UpdateUserCapabilityRequest req)
+        {
+            if (!await _permissions.HasCapabilityAsync(Capabilities.SettingsManage))
+                return Forbid();
+
+            var tenantId = _currentUser.TenantId ?? 0;
+            await _permissions.SetUserCapabilityAsync(tenantId, req.UserId, req.Capability, req.IsGranted);
+            return Ok(new { message = "User capability updated." });
+        }
+    }
+}

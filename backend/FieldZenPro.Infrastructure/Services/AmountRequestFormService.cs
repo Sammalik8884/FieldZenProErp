@@ -1,15 +1,17 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using FieldZenPro.Application.DTOs.Finance;
 using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Domain.Constants;
 using FieldZenPro.Domain.Entities;
 using FieldZenPro.Domain.Entities.Finance;
-using FieldZenPro.Infrastructure.Persistence; // Assuming this is correct from ApplicationDbContext location
+using FieldZenPro.Infrastructure.Persistence;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using FieldZenPro.Infrastructure.Persistence;
 
 namespace FieldZenPro.Infrastructure.Services
 {
@@ -21,16 +23,24 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly INotificationService _notificationService;
         private readonly IBlobService _blobService;
         private readonly UserManager<AppUser> _userManager;
-
         private readonly IDocumentNumberService _docNumbers;
+        private readonly ITenantBrandingService _branding;
+        private readonly ITenantPermissionService _permissions;
+        private readonly IConfiguration _config;
+        private readonly ILogger<AmountRequestFormService> _logger;
+
         public AmountRequestFormService(
-            ApplicationDbContext context, 
-            ICurrentUserService currentUserService, 
+            ApplicationDbContext context,
+            ICurrentUserService currentUserService,
             IEmailService emailService,
             INotificationService notificationService,
             IBlobService blobService,
             UserManager<AppUser> userManager,
-            IDocumentNumberService docNumbers)
+            IDocumentNumberService docNumbers,
+            ITenantBrandingService branding,
+            ITenantPermissionService permissions,
+            IConfiguration config,
+            ILogger<AmountRequestFormService> logger)
         {
             _docNumbers = docNumbers;
             _context = context;
@@ -39,47 +49,53 @@ namespace FieldZenPro.Infrastructure.Services
             _notificationService = notificationService;
             _blobService = blobService;
             _userManager = userManager;
+            _branding = branding;
+            _permissions = permissions;
+            _config = config;
+            _logger = logger;
         }
 
-        // Helper: send in-app bell notification to Auditors (Faisal Ghani, Asma)
-        private async Task NotifyAuditorsAsync(string title, string message, int arfId)
+        private string LoginUrl =>
+            $"{(_config["App:FrontendBaseUrl"] ?? "https://fieldzenpro.com").TrimEnd('/')}/login";
+
+        // Helper: send in-app bell notification to configured Accounts workflow recipients
+        private async Task NotifyAuditorsAsync(int tenantId, string title, string message, int arfId)
         {
             try
             {
-                var emails = new[] { "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com", "asma@mytecheng.com" };
-                foreach (var email in emails)
+                var auditors = await _permissions.GetWorkflowRecipientsAsync(tenantId, "accounts");
+                foreach (var auditor in auditors)
                 {
-                    var auditor = await _userManager.FindByEmailAsync(email);
-                    if (auditor != null)
-                    {
-                        await _notificationService.CreateNotificationAsync(
-                            userId: auditor.Id,
-                            title: title,
-                            message: message,
-                            type: "ARF",
-                            targetId: arfId
-                        );
-                    }
+                    await _notificationService.CreateNotificationAsync(
+                        userId: auditor.Id,
+                        title: title,
+                        message: message,
+                        type: "ARF",
+                        targetId: arfId
+                    );
                 }
             }
-            catch (Exception) { }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to send in-app ARF notification to accounts recipients for ARF {ArfId}.", arfId);
+            }
         }
 
-        // Helper: send in-app bell notification to all Admins + a specific email user
-        private async Task NotifyAdminsAndUserAsync(string email, string title, string message, int arfId)
+        // Helper: send in-app bell notification to CEO + workflow stage recipients
+        private async Task NotifyStageAndCeoAsync(int tenantId, string stage, string title, string message, int arfId)
         {
             try
             {
-                var admins = await _userManager.GetUsersInRoleAsync("Admin");
-                var recipients = admins.ToList();
+                var stageUsers = await _permissions.GetWorkflowRecipientsAsync(tenantId, stage);
+                var ceoUsers = string.Equals(stage, "ceo", StringComparison.OrdinalIgnoreCase)
+                    ? new List<AppUser>()
+                    : await _permissions.GetWorkflowRecipientsAsync(tenantId, "ceo");
 
-                // Also notify the specific email user (e.g., Director shahbaz.ali)
-                if (!string.IsNullOrEmpty(email))
-                {
-                    var specificUser = await _userManager.FindByEmailAsync(email);
-                    if (specificUser != null && !recipients.Any(u => u.Id == specificUser.Id))
-                        recipients.Add(specificUser);
-                }
+                var recipients = stageUsers
+                    .Concat(ceoUsers)
+                    .GroupBy(u => u.Id)
+                    .Select(g => g.First())
+                    .ToList();
 
                 foreach (var user in recipients)
                 {
@@ -92,7 +108,10 @@ namespace FieldZenPro.Infrastructure.Services
                     );
                 }
             }
-            catch (Exception) { }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to send in-app ARF notification for stage {Stage} on ARF {ArfId}.", stage, arfId);
+            }
         }
 
         private AmountRequestFormDto MapToDto(AmountRequestForm entity)
@@ -162,8 +181,13 @@ namespace FieldZenPro.Infrastructure.Services
                 .Include(a => a.Payments)
                 .AsQueryable();
 
-            if (role != "Admin" && role != "Manager" && role != "Accounts Head" && role != "CEO" && role != "Accounts Assistant" && 
-                email != "shahbaz.ali@mytecheng.com" && email != "munawar.hasan@mytecheng.com" && email != "asma@mytecheng.com" && email != "faisal.ghani@mytecheng.com" && email != "abdul.majeed@mytecheng.com")
+            bool canViewAll = role == "Admin" || role == "Manager" || role == "Project Director" ||
+                              role == "Accounts Head" || role == "CEO" || role == "Accounts Assistant" ||
+                              await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+
+            if (!canViewAll)
             {
                 query = query.Where(a => a.EmployeeEmail.ToLower() == email);
             }
@@ -306,9 +330,7 @@ namespace FieldZenPro.Infrastructure.Services
                 bypassLimits = true;
             }
 
-            bool isUsama = requestEmail.Equals("usamamalikwork1@gmail.com", StringComparison.OrdinalIgnoreCase);
-
-            if (!bypassLimits && !isUsama)
+            if (!bypassLimits)
             {
                 var oneMonthAgo = DateTime.UtcNow.AddMonths(-1);
                 var oldArfs = await _context.AmountRequestForms
@@ -371,9 +393,11 @@ namespace FieldZenPro.Infrastructure.Services
             }
 
             var arfTenantId = _currentUserService.TenantId ?? throw new UnauthorizedAccessException("Tenant context required.");
+            var rawArfPrefix = (await _branding.GetForTenantAsync(arfTenantId)).ArfPrefix;
+            var arfPrefix = string.IsNullOrWhiteSpace(rawArfPrefix) ? "ARF" : rawArfPrefix.Trim();
             // Atomic counter: the first time it continues after the highest existing ARF id (same numbers as before).
             var arfSeq = await _docNumbers.NextAsync(arfTenantId, "ARF", "", async () => (long)(await _context.AmountRequestForms.MaxAsync(a => (int?)a.Id) ?? 0));
-            string arfNumber = $"ARF{arfSeq:D5}";
+            string arfNumber = $"{arfPrefix}{arfSeq:D5}";
 
             var userId = _currentUserService.UserId;
             var currentUser = await _context.Users.FindAsync(userId);
@@ -385,7 +409,8 @@ namespace FieldZenPro.Infrastructure.Services
                             designation == "manager" || 
                             designation == "project director" ||
                             designation == "director" ||
-                            currentUser?.Email?.ToLower() == "shahbaz.ali@mytecheng.com";
+                            await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) ||
+                            await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
 
             var entity = new AmountRequestForm
             {
@@ -422,27 +447,34 @@ namespace FieldZenPro.Infrastructure.Services
 
             if (!isManager)
             {
-                // Send Email to Director
+                // Send Email to Director workflow recipients
                 try
                 {
+                    var directorEmails = await _permissions.GetWorkflowEmailsAsync(arfTenantId, "director");
                     string subject = $"New Amount Advance Request from {entity.EmployeeName}";
-                    string body = $"<p>A new amount advance request of {entity.AdvanceRequested} has been submitted by {entity.EmployeeName}.</p><p><strong>Account Details:</strong> {entity.AccountDetail}</p><p>Please log in to approve or reject.</p><br/><p><a href=\"https://mytecherp.com/login\">Click here to log in to the system</a></p>";
-                    await _emailService.SendEmailAsync("shahbaz.ali@mytecheng.com", subject, body);
+                    string body = $"<p>A new amount advance request of {entity.AdvanceRequested} has been submitted by {entity.EmployeeName}.</p><p><strong>Account Details:</strong> {entity.AccountDetail}</p><p>Please log in to approve or reject.</p><br/><p><a href=\"{LoginUrl}\">Click here to log in to the system</a></p>";
+                    foreach (var directorEmail in directorEmails)
+                    {
+                        try { await _emailService.SendEmailAsync(directorEmail, subject, body); }
+                        catch (Exception ex) { _logger.LogWarning(ex, "Failed to send Director ARF email to {Email}.", directorEmail); }
+                    }
                 }
-                catch (Exception) { /* Log or ignore email failure */ }
+                catch (Exception ex) { _logger.LogWarning(ex, "Failed to resolve Director ARF emails."); }
 
-                // In-App notification to Admins + Director
-                await NotifyAdminsAndUserAsync(
-                    "shahbaz.ali@mytecheng.com",
+                // In-App notification to CEO + Director
+                await NotifyStageAndCeoAsync(
+                    arfTenantId,
+                    "director",
                     "New Amount Request Submitted",
                     $"{entity.EmployeeName} submitted a new ARF ({entity.ArfNumber}) for Rs {entity.AdvanceRequested}. Awaiting your approval.",
                     entity.Id
                 );
 
-                // --- Notify Faisal Ghani for info only ---
-                await SendFaisalArfEmailAsync(entity, $"A new amount advance request of {entity.AdvanceRequested} has been submitted by {entity.EmployeeName}. This is for your information only; it is currently waiting for Director approval.");
+                // Notify Accounts for info
+                await SendAccountsArfEmailAsync(entity, $"A new amount advance request of {entity.AdvanceRequested} has been submitted by {entity.EmployeeName}. This is for your information only; it is currently waiting for Director approval.");
 
                 await NotifyAuditorsAsync(
+                    arfTenantId,
                     "Amount Request Notification",
                     $"{entity.EmployeeName} submitted a new ARF ({entity.ArfNumber}) for Rs {entity.AdvanceRequested}. Awaiting Director approval.",
                     entity.Id
@@ -453,17 +485,22 @@ namespace FieldZenPro.Infrastructure.Services
                 // Auto-approved by Director, now it goes to CEO
                 try
                 {
+                    var ceoEmails = await _permissions.GetWorkflowEmailsAsync(arfTenantId, "ceo");
                     string subject = $"Amount Advance Request Approval Required - {entity.EmployeeName}";
-                    string body = $"<p>An amount advance request of {entity.AdvanceRequested} by {entity.EmployeeName} has been automatically approved by the Director and requires your approval.</p><p><strong>Account Details:</strong> {entity.AccountDetail}</p><br/><p><a href=\"https://mytecherp.com/login\">Click here to log in to the system</a></p>";
-                    await _emailService.SendEmailAsync("munawar.hasan@mytecheng.com", subject, body);
+                    string body = $"<p>An amount advance request of {entity.AdvanceRequested} by {entity.EmployeeName} has been automatically approved by the Director and requires your approval.</p><p><strong>Account Details:</strong> {entity.AccountDetail}</p><br/><p><a href=\"{LoginUrl}\">Click here to log in to the system</a></p>";
+                    foreach (var ceoEmail in ceoEmails)
+                    {
+                        try { await _emailService.SendEmailAsync(ceoEmail, subject, body); }
+                        catch (Exception ex) { _logger.LogWarning(ex, "Failed to send CEO ARF email to {Email}.", ceoEmail); }
+                    }
                 }
-                catch (Exception) { }
+                catch (Exception ex) { _logger.LogWarning(ex, "Failed to resolve CEO ARF emails."); }
 
-                // In-App notification to CEO (munawar.hasan)
+                // In-App notification to CEO
                 try
                 {
-                    var ceo = await _userManager.FindByEmailAsync("munawar.hasan@mytecheng.com");
-                    if (ceo != null)
+                    var ceos = await _permissions.GetWorkflowRecipientsAsync(arfTenantId, "ceo");
+                    foreach (var ceo in ceos)
                     {
                         await _notificationService.CreateNotificationAsync(
                             userId: ceo.Id,
@@ -474,13 +511,13 @@ namespace FieldZenPro.Infrastructure.Services
                         );
                     }
                 }
-                catch (Exception) { }
+                catch (Exception ex) { _logger.LogWarning(ex, "Failed to send CEO in-app notification for ARF {ArfId}.", entity.Id); }
 
-                // --- Notify Faisal Ghani for info only ---
-                await SendFaisalArfEmailAsync(entity, $"A new amount advance request of {entity.AdvanceRequested} has been submitted by {entity.EmployeeName}. This is for your information only; it is currently waiting for CEO approval.");
+                // Notify Accounts for info
+                await SendAccountsArfEmailAsync(entity, $"A new amount advance request of {entity.AdvanceRequested} has been submitted by {entity.EmployeeName}. This is for your information only; it is currently waiting for CEO approval.");
 
-                // In-App notification to Faisal Ghani
                 await NotifyAuditorsAsync(
+                    arfTenantId,
                     "Amount Request Notification",
                     $"{entity.EmployeeName} submitted ARF {entity.ArfNumber} for Rs {entity.AdvanceRequested}. Awaiting CEO approval.",
                     entity.Id
@@ -495,8 +532,16 @@ namespace FieldZenPro.Infrastructure.Services
             var entity = await _context.AmountRequestForms.FirstOrDefaultAsync(a => a.Id == id);
             if (entity == null) throw new Exception("Form not found");
 
+            var arfTenantId = entity.TenantId > 0 ? entity.TenantId : (_currentUserService.TenantId ?? 0);
+
             if (dto.ApproverRole == "Director")
             {
+                if (!await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) &&
+                    !await _permissions.HasCapabilityAsync(Capabilities.CeoOverride))
+                {
+                    throw new UnauthorizedAccessException("You are not authorized to approve ARFs as Director.");
+                }
+
                 entity.DirectorName = dto.ApproverName;
                 entity.DirectorApprovalDate = DateTime.UtcNow;
                 entity.DirectorComment = dto.Comment;
@@ -505,20 +550,23 @@ namespace FieldZenPro.Infrastructure.Services
                 {
                     // Every ARF must go through CEO after Director — no amount condition
                     entity.Status = "Waiting for CEO Approval";
-                    // Send Email + In-App notification to CEO
                     try
                     {
+                        var ceoEmails = await _permissions.GetWorkflowEmailsAsync(arfTenantId, "ceo");
                         string subject = $"Amount Advance Request Approval Required - {entity.EmployeeName}";
-                        string body = $"<p>An amount advance request of {entity.AdvanceRequested} by {entity.EmployeeName} has been approved by the Director and requires your approval.</p><p><strong>Account Details:</strong> {entity.AccountDetail}</p><br/><p><a href=\"https://mytecherp.com/login\">Click here to log in to the system</a></p>";
-                        await _emailService.SendEmailAsync("munawar.hasan@mytecheng.com", subject, body);
+                        string body = $"<p>An amount advance request of {entity.AdvanceRequested} by {entity.EmployeeName} has been approved by the Director and requires your approval.</p><p><strong>Account Details:</strong> {entity.AccountDetail}</p><br/><p><a href=\"{LoginUrl}\">Click here to log in to the system</a></p>";
+                        foreach (var ceoEmail in ceoEmails)
+                        {
+                            try { await _emailService.SendEmailAsync(ceoEmail, subject, body); }
+                            catch (Exception ex) { _logger.LogWarning(ex, "Failed to send CEO ARF email to {Email}.", ceoEmail); }
+                        }
                     }
-                    catch (Exception) { }
+                    catch (Exception ex) { _logger.LogWarning(ex, "Failed to resolve CEO ARF emails."); }
 
-                    // In-App notification to CEO (munawar.hasan)
                     try
                     {
-                        var ceo = await _userManager.FindByEmailAsync("munawar.hasan@mytecheng.com");
-                        if (ceo != null)
+                        var ceos = await _permissions.GetWorkflowRecipientsAsync(arfTenantId, "ceo");
+                        foreach (var ceo in ceos)
                         {
                             await _notificationService.CreateNotificationAsync(
                                 userId: ceo.Id,
@@ -529,7 +577,7 @@ namespace FieldZenPro.Infrastructure.Services
                             );
                         }
                     }
-                    catch (Exception) { }
+                    catch (Exception ex) { _logger.LogWarning(ex, "Failed to send CEO in-app notification for ARF {ArfId}.", entity.Id); }
                 }
                 else
                 {
@@ -538,6 +586,11 @@ namespace FieldZenPro.Infrastructure.Services
             }
             else if (dto.ApproverRole == "CEO")
             {
+                if (!await _permissions.HasCapabilityAsync(Capabilities.CeoOverride))
+                {
+                    throw new UnauthorizedAccessException("You are not authorized to approve ARFs as CEO.");
+                }
+
                 entity.CeoName = dto.ApproverName;
                 entity.CeoApprovalDate = DateTime.UtcNow;
                 entity.CeoComment = dto.Comment;
@@ -545,10 +598,10 @@ namespace FieldZenPro.Infrastructure.Services
                 if (dto.IsApproved)
                 {
                     entity.Status = "Approved - Ready for Accounts";
-                    await SendFaisalArfEmailAsync(entity, $"An amount advance request of {entity.AdvanceRequested} by {entity.EmployeeName} has been fully approved and is ready for release.");
+                    await SendAccountsArfEmailAsync(entity, $"An amount advance request of {entity.AdvanceRequested} by {entity.EmployeeName} has been fully approved and is ready for release.");
 
-                    // In-App notification to Faisal Ghani (Accounts Head)
                     await NotifyAuditorsAsync(
+                        arfTenantId,
                         "ARF Ready for Release",
                         $"ARF {entity.ArfNumber} by {entity.EmployeeName} (Rs {entity.AdvanceRequested}) has been approved by the CEO and is ready for release.",
                         entity.Id
@@ -848,7 +901,7 @@ namespace FieldZenPro.Infrastructure.Services
             await _context.SaveChangesAsync();
         }
 
-        private async Task SendFaisalArfEmailAsync(AmountRequestForm entity, string subjectTemplate)
+        private async Task SendAccountsArfEmailAsync(AmountRequestForm entity, string subjectTemplate)
         {
             try
             {
@@ -894,11 +947,12 @@ namespace FieldZenPro.Infrastructure.Services
                     <p><strong>Current Status:</strong> {entity.Status}</p>
                     <p><strong>Requested Time:</strong> {pktTime:g} (PKT)</p>
                     <br/>
-                    <p><a href='https://mytecherp.com/login'>Click here to log in to the system</a></p>";
+                    <p><a href='{LoginUrl}'>Click here to log in to the system</a></p>";
 
                 string subject = $"Amount Request Notification - {entity.EmployeeName} ({entity.ArfNumber})";
 
-                var recipients = new[] { "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com", "asma@mytecheng.com", "usamamalikwork1@gmail.com" };
+                var tenantId = entity.TenantId > 0 ? entity.TenantId : (_currentUserService.TenantId ?? 0);
+                var recipients = await _permissions.GetWorkflowEmailsAsync(tenantId, "accounts");
                 foreach (var recipient in recipients)
                 {
                     try
@@ -907,12 +961,13 @@ namespace FieldZenPro.Infrastructure.Services
                     }
                     catch (Exception ex)
                     {
-                        System.IO.File.AppendAllText("email_error_log.txt", $"{DateTime.UtcNow} | FAILED TO: {recipient} | {ex.Message}\n");
+                        _logger.LogWarning(ex, "Failed to send accounts ARF email to {Recipient} for ARF {ArfNumber}.", recipient, entity.ArfNumber);
                     }
                 }
             }
-            catch (Exception ex) { 
-                System.IO.File.AppendAllText("email_error_log.txt", $"{DateTime.UtcNow} | SendFaisalArfEmailAsync setup error: {ex}\n");
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "SendAccountsArfEmailAsync setup error for ARF {ArfId}.", entity.Id);
             }
         }
     }

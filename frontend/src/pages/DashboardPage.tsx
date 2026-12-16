@@ -1,4 +1,4 @@
-import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
+
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { PremiumChart } from '../components/dashboard/PremiumChart';
@@ -34,7 +34,7 @@ const fmt = (n: number) =>
     }).format(n);
 
 export const DashboardPage: React.FC = () => {
-    const { user } = useAuth();
+    const { user, hasCapability } = useAuth();
     const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
     const [loading, setLoading] = useState(true);
     const [lastRefresh, setLastRefresh] = useState(new Date());
@@ -93,7 +93,7 @@ export const DashboardPage: React.FC = () => {
         return <EstimatorDashboard />;
     }
 
-    const isExpenseAuditor = user?.roles?.includes('Accounts Head') || user?.email === 'asma@mytecheng.com' || user?.email === 'munawar.hasan@mytecheng.com' || user?.email === 'shahbaz.ali@mytecheng.com' || user?.email === 'faisal.ghani@mytecheng.com' || user?.email === 'abdul.majeed@mytecheng.com' || isAuthorizedWorkEmail(user?.email);
+    const isExpenseAuditor = user?.roles?.includes('Accounts Head') || hasCapability('accounts.access');
 
     if (isExpenseAuditor && !user?.roles?.includes('CEO') && !user?.roles?.includes('Project Director')) {
         return <ExpenseAuditorDashboard />;

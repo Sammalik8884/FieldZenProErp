@@ -17,11 +17,16 @@ namespace FieldZenPro.Infrastructure.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly FieldZenPro.Application.Interfaces.ICurrentUserService _currentUserService;
+        private readonly ITenantBrandingService _branding;
 
-        public PdfService(ApplicationDbContext context, FieldZenPro.Application.Interfaces.ICurrentUserService currentUserService)
+        public PdfService(
+            ApplicationDbContext context,
+            FieldZenPro.Application.Interfaces.ICurrentUserService currentUserService,
+            ITenantBrandingService branding)
         {
             _context = context;
             _currentUserService = currentUserService;
+            _branding = branding;
 
             QuestPDF.Settings.License = LicenseType.Community;
         }
@@ -37,6 +42,12 @@ namespace FieldZenPro.Infrastructure.Services
             var profile = await _context.EmployeeProfiles
                 .FirstOrDefaultAsync(p => p.UserId == payslip.UserId);
 
+            var tenantId = payslip.TenantId > 0 ? payslip.TenantId : (_currentUserService.TenantId ?? 0);
+            var settings = await _branding.GetForTenantAsync(tenantId);
+            var companyTitle = !string.IsNullOrWhiteSpace(settings.DisplayName)
+                ? settings.DisplayName
+                : (!string.IsNullOrWhiteSpace(settings.LegalName) ? settings.LegalName : "FieldZenPro");
+
             var document = Document.Create(container =>
             {
                 container.Page(page =>
@@ -50,7 +61,7 @@ namespace FieldZenPro.Infrastructure.Services
                     {
                         row.RelativeItem().Column(col =>
                         {
-                            col.Item().Text("MyTech ERP").FontSize(24).SemiBold().FontColor(Colors.Blue.Darken2);
+                            col.Item().Text(companyTitle).FontSize(24).SemiBold().FontColor(Colors.Blue.Darken2);
                             col.Item().Text("Official Employee Payslip").FontSize(14).FontColor(Colors.Grey.Medium);
                         });
                         row.RelativeItem().AlignRight().Text($"Date: {DateTime.UtcNow:MMM dd, yyyy}");
@@ -172,7 +183,15 @@ namespace FieldZenPro.Infrastructure.Services
                 }
             }
 
-            var document = new FieldZenPro.Infrastructure.PDF.InvoiceDocument(invoice, quoteNumber, quoteHeadline);
+            var settings = await _branding.GetForTenantAsync(invoice.TenantId);
+            if (string.IsNullOrWhiteSpace(invoice.BankName) && !string.IsNullOrWhiteSpace(settings.PrimaryBankName))
+            {
+                invoice.BankName = settings.PrimaryBankName;
+                invoice.BankAccountTitle = settings.PrimaryBankAccountTitle;
+                invoice.BankAccountNumber = settings.PrimaryBankIban;
+            }
+
+            var document = new FieldZenPro.Infrastructure.PDF.InvoiceDocument(invoice, quoteNumber, quoteHeadline, settings);
 
             return document.GeneratePdf();
         }
@@ -190,12 +209,18 @@ namespace FieldZenPro.Infrastructure.Services
 
             if (invoice == null) throw new Exception("Purchase Order not found.");
 
-            var document = new FieldZenPro.Infrastructure.PDF.PurchaseOrderDocument(invoice);
+            var settings = await _branding.GetForTenantAsync(invoice.TenantId);
+            var document = new FieldZenPro.Infrastructure.PDF.PurchaseOrderDocument(invoice, settings);
 
             return document.GeneratePdf();
         }
-        public Task<byte[]> GenerateSalesmanActivityReportPdfAsync(FieldZenPro.Application.DTOs.Dashboard.SalesmanActivityResponseDto data)
+        public async Task<byte[]> GenerateSalesmanActivityReportPdfAsync(FieldZenPro.Application.DTOs.Dashboard.SalesmanActivityResponseDto data)
         {
+            var settings = await _branding.GetCurrentAsync();
+            var companyTitle = !string.IsNullOrWhiteSpace(settings.DisplayName)
+                ? settings.DisplayName
+                : (!string.IsNullOrWhiteSpace(settings.LegalName) ? settings.LegalName : "FieldZenPro");
+
             var document = Document.Create(container =>
             {
                 container.Page(page =>
@@ -209,7 +234,7 @@ namespace FieldZenPro.Infrastructure.Services
                     {
                         row.RelativeItem().Column(col =>
                         {
-                            col.Item().Text("MyTech ERP").FontSize(24).SemiBold().FontColor(Colors.Blue.Darken2);
+                            col.Item().Text(companyTitle).FontSize(24).SemiBold().FontColor(Colors.Blue.Darken2);
                             col.Item().Text("Official Salesman Activity Report").FontSize(14).FontColor(Colors.Grey.Medium);
                         });
                         row.RelativeItem().AlignRight().Text($"Date Generated: {DateTime.UtcNow:MMM dd, yyyy}");
@@ -271,7 +296,7 @@ namespace FieldZenPro.Infrastructure.Services
                 });
             });
 
-            return Task.FromResult(document.GeneratePdf());
+            return document.GeneratePdf();
         }
     }
 }

@@ -1,8 +1,10 @@
+using FieldZenPro.Application.DTOs.Company;
 using FieldZenPro.Application.DTOs.SalesInvoices;
 using FieldZenPro.Application.Interfaces;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using System.Collections.Generic;
 using System.IO;
 
 namespace FieldZenPro.Infrastructure.Services
@@ -17,12 +19,25 @@ namespace FieldZenPro.Infrastructure.Services
         private static readonly Color HeaderBg = Color.FromHex(HeaderHex);
         private static readonly Color TextDark = Colors.Black;
 
-        public byte[] GeneratePdf(SalesInvoiceDto invoice)
+        private readonly ITenantBrandingService? _branding;
+
+        public SalesInvoicePdfService(ITenantBrandingService? branding = null)
+        {
+            _branding = branding;
+        }
+
+        public byte[] GeneratePdf(SalesInvoiceDto invoice, TenantSettingsDto? settings = null)
         {
             QuestPDF.Settings.License = LicenseType.Community;
+            settings ??= _branding?.GetCurrentAsync().GetAwaiter().GetResult() ?? new TenantSettingsDto();
 
-            var headerImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image2.png");
-            var footerImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image3.png");
+            var useLegacy = settings.UseLegacyStaticLetterhead;
+            var headerImagePath = useLegacy
+                ? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image2.png")
+                : string.Empty;
+            var footerImagePath = useLegacy
+                ? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image3.png")
+                : string.Empty;
 
             var document = Document.Create(container =>
             {
@@ -34,32 +49,74 @@ namespace FieldZenPro.Infrastructure.Services
                     page.MarginBottom(25);
                     page.DefaultTextStyle(x => x.FontFamily(Fonts.Arial).FontSize(9).FontColor(TextDark));
 
-                    page.Header().Element(c => ComposeHeader(c, headerImagePath));
-                    page.Content().Element(c => ComposeContent(c, invoice));
-                    page.Footer().Element(c => ComposeFooter(c, footerImagePath));
+                    page.Header().Element(c => ComposeHeader(c, headerImagePath, settings));
+                    page.Content().Element(c => ComposeContent(c, invoice, settings));
+                    page.Footer().Element(c => ComposeFooter(c, footerImagePath, settings));
                 });
             });
 
             return document.GeneratePdf();
         }
 
-        private void ComposeHeader(IContainer container, string imagePath)
+        private void ComposeHeader(IContainer container, string imagePath, TenantSettingsDto settings)
         {
-            if (File.Exists(imagePath))
+            if (settings.UseLegacyStaticLetterhead && !string.IsNullOrEmpty(imagePath) && File.Exists(imagePath))
             {
                 container.AlignCenter().Height(70).Image(imagePath).FitArea();
             }
-        }
-
-        private void ComposeFooter(IContainer container, string imagePath)
-        {
-            if (File.Exists(imagePath))
+            else if (!string.IsNullOrWhiteSpace(settings.LegalName) || !string.IsNullOrWhiteSpace(settings.DisplayName))
             {
-                container.AlignCenter().Height(60).Image(imagePath).FitArea();
+                var companyTitle = !string.IsNullOrWhiteSpace(settings.LegalName) ? settings.LegalName : settings.DisplayName;
+                container.Padding(8).Background(Brand).Column(c =>
+                {
+                    c.Item().Text(companyTitle).Bold().FontSize(14).FontColor(Colors.White);
+                    if (!string.IsNullOrWhiteSpace(settings.Tagline))
+                    {
+                        c.Item().Text(settings.Tagline).FontSize(8).FontColor(Colors.White);
+                    }
+                });
             }
         }
 
-        private void ComposeContent(IContainer container, SalesInvoiceDto invoice)
+        private void ComposeFooter(IContainer container, string imagePath, TenantSettingsDto settings)
+        {
+            if (settings.UseLegacyStaticLetterhead && !string.IsNullOrEmpty(imagePath) && File.Exists(imagePath))
+            {
+                container.AlignCenter().Height(60).Image(imagePath).FitArea();
+            }
+            else if (!string.IsNullOrWhiteSpace(settings.LegalName) ||
+                     !string.IsNullOrWhiteSpace(settings.HeadOfficeAddress) ||
+                     !string.IsNullOrWhiteSpace(settings.Phone) ||
+                     !string.IsNullOrWhiteSpace(settings.SupportEmail) ||
+                     !string.IsNullOrWhiteSpace(settings.Website))
+            {
+                container.Column(col =>
+                {
+                    col.Item().LineHorizontal(1f).LineColor(Brand);
+                    col.Item().PaddingTop(3).Row(row =>
+                    {
+                        row.RelativeItem(2).Column(c =>
+                        {
+                            if (!string.IsNullOrWhiteSpace(settings.LegalName))
+                                c.Item().Text(settings.LegalName).Bold().FontSize(7.5f).FontColor(Brand);
+                            if (!string.IsNullOrWhiteSpace(settings.HeadOfficeAddress))
+                                c.Item().Text(settings.HeadOfficeAddress).FontSize(6.5f);
+                        });
+                        row.RelativeItem(2).AlignRight().Column(c =>
+                        {
+                            var contact = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(settings.Phone)) contact.Add(settings.Phone);
+                            if (!string.IsNullOrWhiteSpace(settings.SupportEmail)) contact.Add(settings.SupportEmail);
+                            if (contact.Count > 0) c.Item().AlignRight().Text(string.Join(" | ", contact)).FontSize(6.5f);
+                            if (!string.IsNullOrWhiteSpace(settings.Website))
+                                c.Item().AlignRight().Text(settings.Website).FontSize(6.5f);
+                        });
+                    });
+                });
+            }
+        }
+
+        private void ComposeContent(IContainer container, SalesInvoiceDto invoice, TenantSettingsDto settings)
         {
             container.PaddingTop(15).Column(col =>
             {
@@ -185,28 +242,64 @@ namespace FieldZenPro.Infrastructure.Services
                     });
 
                 // Bank details & Signature
+                bool hasPrimaryBank = !string.IsNullOrWhiteSpace(settings.PrimaryBankIban) ||
+                                      !string.IsNullOrWhiteSpace(settings.PrimaryBankName);
+                bool hasSecondaryBank = !string.IsNullOrWhiteSpace(settings.SecondaryBankIban) ||
+                                        !string.IsNullOrWhiteSpace(settings.SecondaryBankName);
+
                 col.Item().PaddingTop(20).Row(row =>
                 {
                     row.RelativeItem().Column(c =>
                     {
-                        c.Item().Text("Account Details:").Bold().FontSize(8);
-                        c.Item().Text(t => { t.Span("IBAN: ").Bold().FontSize(8); t.Span("PK51 UNIL 0109-000290402836").Bold().FontSize(8).Underline(); });
-                        c.Item().Text("MY TECH ENGINEERING COMPANY").Bold().FontSize(8);
-                        c.Item().Text("United Bank Limited (UBL)").Bold().FontSize(8);
-                        
-                        c.Item().PaddingTop(25).Text("Issued By:").Bold().FontSize(8);
-                        c.Item().Text("Ahmed Faisal,").Bold().FontSize(8);
-                        c.Item().Text("MY TECH ENGINEERING COMPANY PVT LTD.").Bold().FontSize(8);
-                        c.Item().Text("ahmed.faisal@mytecheng.com").Bold().FontSize(8).Underline();
+                        if (hasPrimaryBank)
+                        {
+                            c.Item().Text("Account Details:").Bold().FontSize(8);
+                            if (!string.IsNullOrWhiteSpace(settings.PrimaryBankIban))
+                                c.Item().Text(t => { t.Span("IBAN: ").Bold().FontSize(8); t.Span(settings.PrimaryBankIban).Bold().FontSize(8).Underline(); });
+                            var primaryTitle = !string.IsNullOrWhiteSpace(settings.PrimaryBankAccountTitle)
+                                ? settings.PrimaryBankAccountTitle
+                                : settings.LegalName;
+                            if (!string.IsNullOrWhiteSpace(primaryTitle))
+                                c.Item().Text(primaryTitle).Bold().FontSize(8);
+                            if (!string.IsNullOrWhiteSpace(settings.PrimaryBankName))
+                                c.Item().Text(settings.PrimaryBankName).Bold().FontSize(8);
+                        }
+
+                        c.Item().PaddingTop(hasPrimaryBank ? 25 : 5).Text("Issued By:").Bold().FontSize(8);
+                        if (!string.IsNullOrWhiteSpace(settings.InvoiceIssuerName))
+                        {
+                            c.Item().Text(settings.InvoiceIssuerName).Bold().FontSize(8);
+                        }
+                        else
+                        {
+                            c.Item().PaddingTop(14).Width(150).LineHorizontal(0.5f).LineColor(Colors.Grey.Medium);
+                        }
+                        if (!string.IsNullOrWhiteSpace(settings.LegalName))
+                            c.Item().Text(settings.LegalName).Bold().FontSize(8);
+                        if (!string.IsNullOrWhiteSpace(settings.InvoiceIssuerEmail))
+                            c.Item().Text(settings.InvoiceIssuerEmail).Bold().FontSize(8).Underline();
                     });
-                    
-                    row.RelativeItem().Column(c =>
+
+                    if (hasSecondaryBank)
                     {
-                        c.Item().Text("Account Details:").Bold().FontSize(8);
-                        c.Item().Text(t => { t.Span("IBAN: ").Bold().FontSize(8); t.Span("PK45MEZN0001190102659738").Bold().FontSize(8); });
-                        c.Item().Text("MY TECH ENGINEERING COMPANY PVT LTD.").Bold().FontSize(8);
-                        c.Item().Text("MEEZAN BANK LIMITED").Bold().FontSize(8);
-                    });
+                        row.RelativeItem().Column(c =>
+                        {
+                            c.Item().Text("Account Details:").Bold().FontSize(8);
+                            if (!string.IsNullOrWhiteSpace(settings.SecondaryBankIban))
+                                c.Item().Text(t => { t.Span("IBAN: ").Bold().FontSize(8); t.Span(settings.SecondaryBankIban).Bold().FontSize(8); });
+                            var secondaryTitle = !string.IsNullOrWhiteSpace(settings.SecondaryBankAccountTitle)
+                                ? settings.SecondaryBankAccountTitle
+                                : settings.LegalName;
+                            if (!string.IsNullOrWhiteSpace(secondaryTitle))
+                                c.Item().Text(secondaryTitle).Bold().FontSize(8);
+                            if (!string.IsNullOrWhiteSpace(settings.SecondaryBankName))
+                                c.Item().Text(settings.SecondaryBankName).Bold().FontSize(8);
+                        });
+                    }
+                    else
+                    {
+                        row.RelativeItem();
+                    }
                 });
             });
         }

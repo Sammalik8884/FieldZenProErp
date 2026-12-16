@@ -1,8 +1,10 @@
+using FieldZenPro.Application.DTOs.Company;
 using FieldZenPro.Domain.Entities.Finance;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
@@ -13,6 +15,7 @@ namespace FieldZenPro.Infrastructure.PDF
         public Invoice Invoice { get; }
         public string QuoteNumber { get; }
         public string QuoteHeadline { get; }
+        public TenantSettingsDto? Settings { get; }
 
         // ── Brand palette ─────────────────────────────────────────
         private static readonly Color Brand       = Color.FromHex("#005B9A");   // deep blue
@@ -26,19 +29,25 @@ namespace FieldZenPro.Infrastructure.PDF
         private static readonly Color TextMuted   = Color.FromHex("#6B7280");
         private static readonly Color HighlightGold = Color.FromHex("#CA8A04");
 
-        public InvoiceDocument(Invoice invoice, string quoteNumber = null, string quoteHeadline = null)
+        public InvoiceDocument(Invoice invoice, string quoteNumber = null, string quoteHeadline = null, TenantSettingsDto? settings = null)
         {
             Invoice = invoice;
             QuoteNumber = quoteNumber;
             QuoteHeadline = quoteHeadline;
+            Settings = settings;
         }
 
         public DocumentMetadata GetMetadata() => DocumentMetadata.Default;
 
         public void Compose(IDocumentContainer container)
         {
-            var headerImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image2.png");
-            var footerImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image3.png");
+            var useLegacy = Settings?.UseLegacyStaticLetterhead == true;
+            var headerImagePath = useLegacy
+                ? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image2.png")
+                : string.Empty;
+            var footerImagePath = useLegacy
+                ? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image3.png")
+                : string.Empty;
 
             container
                 .Page(page =>
@@ -81,20 +90,28 @@ namespace FieldZenPro.Infrastructure.PDF
         {
             container.Column(col =>
             {
-                if (File.Exists(headerImagePath))
+                if (Settings?.UseLegacyStaticLetterhead == true && !string.IsNullOrEmpty(headerImagePath) && File.Exists(headerImagePath))
                 {
                     col.Item().Image(headerImagePath).FitWidth();
                 }
                 else
                 {
+                    var companyTitle = !string.IsNullOrWhiteSpace(Settings?.LegalName)
+                        ? Settings!.LegalName
+                        : (!string.IsNullOrWhiteSpace(Settings?.DisplayName) ? Settings!.DisplayName : "INVOICE");
+                    var tagline = Settings?.Tagline;
+
                     col.Item().Padding(10).Background(Brand).Row(row =>
                     {
                         row.RelativeItem().Column(c =>
                         {
-                            c.Item().Text("MY TECH ENGINEERING COMPANY PVT LTD")
+                            c.Item().Text(companyTitle)
                                 .Bold().FontSize(14).FontColor(Colors.White);
-                            c.Item().Text("Industrial & Commercial Solutions")
-                                .FontSize(8).FontColor(Colors.White);
+                            if (!string.IsNullOrWhiteSpace(tagline))
+                            {
+                                c.Item().Text(tagline)
+                                    .FontSize(8).FontColor(Colors.White);
+                            }
                         });
                     });
                 }
@@ -362,11 +379,12 @@ namespace FieldZenPro.Infrastructure.PDF
                             });
                         }
 
-                        var paymentMethods = new System.Collections.Generic.List<string>
+                        var paymentMethods = new List<string>();
+                        if (!string.IsNullOrWhiteSpace(Settings?.LegalName))
                         {
-                            "All cheques must be payable to MY TECH ENGINEERING COMPANY PVT LTD.",
-                            "Please reference the Invoice Number on all payments."
-                        };
+                            paymentMethods.Add($"All cheques must be payable to {Settings!.LegalName}.");
+                        }
+                        paymentMethods.Add("Please reference the Invoice Number on all payments.");
                         
                         if (string.IsNullOrWhiteSpace(Invoice.BankName))
                         {
@@ -412,26 +430,30 @@ namespace FieldZenPro.Infrastructure.PDF
                 // Signature row
                 col.Item().EnsureSpace().ExtendVertical().AlignBottom().PaddingTop(30).Border(0.5f).BorderColor(BorderGrey).Padding(10).Row(row =>
                 {
-                    void SigBlock(string role, string name, string title, string phone, string email)
+                    void SigBlock(string role, string? name, string? title, string? phone, string? email)
                     {
                         row.RelativeItem().Column(c =>
                         {
                             c.Item().Text(role).Bold().FontSize(8f).FontColor(Brand);
                             c.Item().PaddingTop(22).LineHorizontal(0.5f).LineColor(BorderGrey);
-                            c.Item().PaddingTop(4).Text(name).Bold().FontSize(9.5f).FontColor(TextDark);
+                            if (!string.IsNullOrWhiteSpace(name)) c.Item().PaddingTop(4).Text(name).Bold().FontSize(9.5f).FontColor(TextDark);
                             if (!string.IsNullOrWhiteSpace(title)) c.Item().Text(title).FontSize(8f).FontColor(TextMuted);
                             if (!string.IsNullOrWhiteSpace(phone)) c.Item().Text(phone).FontSize(8f).FontColor(TextMuted);
                             if (!string.IsNullOrWhiteSpace(email)) c.Item().Text(email).FontSize(7.5f).FontColor(HighlightGold);
                         });
                     }
 
-                    SigBlock("Approved By:", "Mr. Munawar Hasan", "Director Sales & Projects",
-                        "+92-300-9233273", "munawar.hasan@mytecheng.com");
+                    SigBlock("Approved By:", Settings?.SignatoryName, Settings?.SignatoryTitle,
+                        Settings?.SignatoryPhone, Settings?.SignatoryEmail);
 
                     row.ConstantItem(30);
 
-                    var preparedByName = !string.IsNullOrWhiteSpace(Invoice.IssuedByName) ? Invoice.IssuedByName : "Engr. Muhammad Huzefa";
-                    var preparedByEmail = !string.IsNullOrWhiteSpace(Invoice.IssuedByPhone) ? Invoice.IssuedByPhone : "m.huzefa@mytecheng.com";
+                    var preparedByName = !string.IsNullOrWhiteSpace(Invoice.IssuedByName)
+                        ? Invoice.IssuedByName
+                        : (Settings?.InvoiceIssuerName ?? "");
+                    var preparedByEmail = !string.IsNullOrWhiteSpace(Invoice.IssuedByPhone)
+                        ? Invoice.IssuedByPhone
+                        : (Settings?.InvoiceIssuerEmail ?? "");
                     
                     SigBlock("Issued By:", preparedByName, "",
                         "", preparedByEmail);
@@ -445,30 +467,62 @@ namespace FieldZenPro.Infrastructure.PDF
             {
                 col.Item().LineHorizontal(1f).LineColor(Brand);
 
-                if (File.Exists(footerImagePath))
+                if (Settings?.UseLegacyStaticLetterhead == true && !string.IsNullOrEmpty(footerImagePath) && File.Exists(footerImagePath))
                 {
                     col.Item().PaddingTop(2).Image(footerImagePath).FitWidth();
                 }
-                else
+                else if (Settings != null && (
+                    !string.IsNullOrWhiteSpace(Settings.LegalName) ||
+                    !string.IsNullOrWhiteSpace(Settings.HeadOfficeAddress) ||
+                    !string.IsNullOrWhiteSpace(Settings.NtnNumber) ||
+                    !string.IsNullOrWhiteSpace(Settings.StrnNumber) ||
+                    !string.IsNullOrWhiteSpace(Settings.Phone) ||
+                    !string.IsNullOrWhiteSpace(Settings.SupportEmail) ||
+                    !string.IsNullOrWhiteSpace(Settings.Website)))
                 {
                     col.Item().PaddingTop(4).PaddingBottom(2).Row(row =>
                     {
                         row.RelativeItem(2).Column(c =>
                         {
-                            c.Item().Text("MY TECH ENGINEERING COMPANY (PVT) LTD")
-                                .Bold().FontSize(7f).FontColor(Brand);
-                            c.Item().Text("Office# 301, 3rd Floor, Munawar Centre, Jinnah Road, Quetta")
-                                .FontSize(6f).FontColor(TextMuted);
-                            c.Item().Text("NTN: 5277714-4  |  STRN: 0408990001131")
-                                .FontSize(6f).FontColor(TextMuted);
+                            if (!string.IsNullOrWhiteSpace(Settings.LegalName))
+                            {
+                                c.Item().Text(Settings.LegalName)
+                                    .Bold().FontSize(7f).FontColor(Brand);
+                            }
+                            if (!string.IsNullOrWhiteSpace(Settings.HeadOfficeAddress))
+                            {
+                                c.Item().Text(Settings.HeadOfficeAddress)
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
+                            var taxParts = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(Settings.NtnNumber)) taxParts.Add($"NTN: {Settings.NtnNumber}");
+                            if (!string.IsNullOrWhiteSpace(Settings.StrnNumber)) taxParts.Add($"STRN: {Settings.StrnNumber}");
+                            if (taxParts.Count > 0)
+                            {
+                                c.Item().Text(string.Join("  |  ", taxParts))
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
                         });
 
                         row.RelativeItem(2).AlignCenter().Column(c =>
                         {
-                            c.Item().AlignCenter().Text("Phone: +92-81-2844718  |  Cell: +92-300-9233273")
-                                .FontSize(6f).FontColor(TextMuted);
-                            c.Item().AlignCenter().Text("Email: info@mytecheng.com  |  Web: www.mytecheng.com")
-                                .FontSize(6f).FontColor(TextMuted);
+                            var phoneParts = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(Settings.Phone)) phoneParts.Add($"Phone: {Settings.Phone}");
+                            if (!string.IsNullOrWhiteSpace(Settings.SecondaryPhone)) phoneParts.Add($"Alt: {Settings.SecondaryPhone}");
+                            if (phoneParts.Count > 0)
+                            {
+                                c.Item().AlignCenter().Text(string.Join("  |  ", phoneParts))
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
+
+                            var webParts = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(Settings.SupportEmail)) webParts.Add($"Email: {Settings.SupportEmail}");
+                            if (!string.IsNullOrWhiteSpace(Settings.Website)) webParts.Add($"Web: {Settings.Website}");
+                            if (webParts.Count > 0)
+                            {
+                                c.Item().AlignCenter().Text(string.Join("  |  ", webParts))
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
                         });
                     });
                 }

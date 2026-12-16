@@ -26,15 +26,24 @@ namespace FieldZenPro.Api.Controllers
         private readonly IEmailService _emailService;
         private readonly QuotationPdfService _quotationPdfService;
         private readonly QuotationExcelService _quotationExcelService;
+        private readonly ITenantBrandingService _branding;
         private ApplicationDbContext _context;
 
-        public QuotationController(IQuotationService service, IQuotationConversionService conversionService,IEmailService emailService, QuotationPdfService quotationPdfService, QuotationExcelService quotationExcelService, ApplicationDbContext context)
+        public QuotationController(
+            IQuotationService service,
+            IQuotationConversionService conversionService,
+            IEmailService emailService,
+            QuotationPdfService quotationPdfService,
+            QuotationExcelService quotationExcelService,
+            ITenantBrandingService branding,
+            ApplicationDbContext context)
         {
             _service = service;
             _conversionService = conversionService;
             _emailService = emailService;
-            _quotationPdfService  = quotationPdfService;
+            _quotationPdfService = quotationPdfService;
             _quotationExcelService = quotationExcelService;
+            _branding = branding;
             _context = context;
         }
 
@@ -129,7 +138,8 @@ namespace FieldZenPro.Api.Controllers
                 var quoteDto = await _service.GetQuoteByIdAsync(id);
                 if (quoteDto == null) return NotFound(new { Message = "Quotation not found" });
 
-                var pdfFileBytes = _quotationPdfService.GeneratePdf(quoteDto);
+                var settings = await _branding.GetCurrentAsync();
+                var pdfFileBytes = _quotationPdfService.GeneratePdf(quoteDto, settings);
 
                 string fileName = $"{quoteDto.QuoteNumber}.pdf";
                 return File(pdfFileBytes, "application/pdf", fileName);
@@ -151,7 +161,8 @@ namespace FieldZenPro.Api.Controllers
                 var quoteDto = await _service.GetQuoteByIdAsync(id);
                 if (quoteDto == null) return NotFound(new { Message = "Quotation not found" });
 
-                var excelFileBytes = _quotationExcelService.GenerateExcel(quoteDto);
+                var settings = await _branding.GetCurrentAsync();
+                var excelFileBytes = _quotationExcelService.GenerateExcel(quoteDto, settings.LegalName, settings.Tagline);
 
                 string fileName = $"{quoteDto.QuoteNumber}.xlsx";
                 return File(excelFileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
@@ -261,16 +272,21 @@ namespace FieldZenPro.Api.Controllers
                 GrandTotal = quote.GrandTotal
             };
 
-            var pdfBytes = _quotationPdfService.GeneratePdf(quoteDto);
+            var settings = await _branding.GetCurrentAsync();
+            var companyName = !string.IsNullOrWhiteSpace(settings.DisplayName)
+                ? settings.DisplayName
+                : (!string.IsNullOrWhiteSpace(settings.LegalName) ? settings.LegalName : "FieldZenPro");
 
-            var subject = $"Quotation #{quote.QuoteNumber} from MyTech Engineering";
+            var pdfBytes = _quotationPdfService.GeneratePdf(quoteDto, settings);
+
+            var subject = $"Quotation #{quote.QuoteNumber} from {companyName}";
             var body = $@"
         <h3>Dear {quote.Customer.Name},</h3>
         <p>Please find attached the quotation <strong>#{quote.QuoteNumber}</strong> for your review.</p>
         <p><strong>Total Amount:</strong> {quote.GrandTotal:N2} {quote.Currency}</p>
         <p>If you have any questions, feel free to reply to this email.</p>
         <br/>
-        <p>Best Regards,<br/>MyTech Engineering Team</p>";
+        <p>Best Regards,<br/>{companyName} Team</p>";
 
             await _emailService.SendEmailWithAttachmentAsync(quote.Customer.Email, subject, body, pdfBytes, $"Quote-{quote.QuoteNumber}.pdf");
 

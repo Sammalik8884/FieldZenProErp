@@ -7,6 +7,7 @@ using FieldZenPro.Application.DTOs.CRM;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Domain.Entities;
 using FieldZenPro.Domain.Entities.CRM;
+using FieldZenPro.Domain.Roles;
 using FieldZenPro.Infrastructure.Persistence;
 
 namespace FieldZenPro.Infrastructure.Services
@@ -17,17 +18,20 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly ICurrentUserService _currentUserService;
         private readonly UserManager<AppUser> _userManager;
         private readonly INotificationService _notificationService;
+        private readonly ITenantPermissionService _permissions;
 
         public IncidentRecordService(
             ApplicationDbContext context, 
             ICurrentUserService currentUserService,
             UserManager<AppUser> userManager,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            ITenantPermissionService permissions)
         {
             _context = context;
             _currentUserService = currentUserService;
             _userManager = userManager;
             _notificationService = notificationService;
+            _permissions = permissions;
         }
 
         public async Task<IncidentRecordDto> CreateAsync(CreateIncidentRecordDto dto, string userId)
@@ -55,23 +59,23 @@ namespace FieldZenPro.Infrastructure.Services
             _context.IncidentRecords.Add(entity);
             await _context.SaveChangesAsync();
 
-            // Notify Admins, Managers, and Faisal Ghani
-            var admins = await _userManager.GetUsersInRoleAsync("Admin");
-            var managers = await _userManager.GetUsersInRoleAsync("Manager");
-            
-            var allRecipients = admins.Concat(managers).ToList();
-            
-            var faisal = await _userManager.FindByEmailAsync("faisal.ghani@mytecheng.com");
-            if (faisal != null && !allRecipients.Any(u => u.Id == faisal.Id))
-            {
-                allRecipients.Add(faisal);
-            }
-            
-            var majeed = await _userManager.FindByEmailAsync("abdul.majeed@mytecheng.com");
-            if (majeed != null && !allRecipients.Any(u => u.Id == majeed.Id))
-            {
-                allRecipients.Add(majeed);
-            }
+            // Notify active CEO / Project Director + Accounts workflow recipients in this tenant
+            var targetRoles = new[] { Roles.Admin, Roles.Manager, "Admin", "Manager" };
+            var leadershipUsers = await (
+                from u in _context.Users.AsNoTracking()
+                join ur in _context.UserRoles.AsNoTracking() on u.Id equals ur.UserId
+                join r in _context.Roles.AsNoTracking() on ur.RoleId equals r.Id
+                where u.TenantId == tenantId && u.IsActive && r.Name != null && targetRoles.Contains(r.Name)
+                select u
+            ).ToListAsync();
+
+            var accountsUsers = await _permissions.GetWorkflowRecipientsAsync(tenantId, "accounts");
+
+            var allRecipients = leadershipUsers
+                .Concat(accountsUsers)
+                .GroupBy(u => u.Id)
+                .Select(g => g.First())
+                .ToList();
 
             var creatorName = _currentUserService.UserId != null ? (await _userManager.FindByIdAsync(_currentUserService.UserId))?.FullName ?? "Someone" : "Someone";
             string siteName = entity.SiteId > 0 ? (await _context.Sites.FindAsync(entity.SiteId))?.Name : "Unknown Site";

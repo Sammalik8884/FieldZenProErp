@@ -1,4 +1,3 @@
-import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import { useState, useEffect } from "react";
 import { Loader2, Search, Plus, FileText, DownloadCloud, Send, Edit, Trash2, FilePlus2, Briefcase, CheckCircle, XCircle, FileSignature, Activity, AlertTriangle, Copy, Pin, Sheet } from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
@@ -23,7 +22,7 @@ type TabKey = 'all' | 'pending' | 'draft' | 'pendingapproval' | 'approved' | 'se
 
 export const QuotationsPage = () => {
     const navigate = useNavigate();
-    const { hasRole, user } = useAuth();
+    const { hasRole, hasCapability } = useAuth();
     const [quotations, setQuotations] = useState<QuotationDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
@@ -31,10 +30,9 @@ export const QuotationsPage = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(20);
     
-    const isHuzefa = user?.email?.toLowerCase() === 'm.huzefa@mytecheng.com' || isAuthorizedWorkEmail(user?.email);
-    const isAliAzeem = user?.email?.toLowerCase() === 'ali.azeem@mytecheng.com' || isAuthorizedWorkEmail(user?.email);
+    const canApproveQuotations = hasCapability("quotations.approve");
 
-    const TABS: { key: TabKey; label: string }[] = (isHuzefa || isAliAzeem) 
+    const TABS: { key: TabKey; label: string }[] = canApproveQuotations 
         ? [
             { key: 'all',             label: 'All' },
             { key: 'draft',           label: 'Draft' },
@@ -364,7 +362,7 @@ export const QuotationsPage = () => {
                                                             <button onClick={() => handleSendToSalesman(quote.id)} title="Send to Salesman" className="p-2 text-muted-foreground hover:text-blue-500 hover:bg-blue-500/10 rounded-lg transition-colors"><Send className="h-4 w-4" /></button>
                                                         </>
                                                     )}
-                                                    {normalizeStatus(quote.status) === 'pendingapproval' && (isHuzefa || isAliAzeem) && (
+                                                    {normalizeStatus(quote.status) === 'pendingapproval' && canApproveQuotations && (
                                                         <>
                                                             <button onClick={() => handleApprove(quote.id)} title="Approve" className="p-2 text-muted-foreground hover:text-green-500 hover:bg-green-500/10 rounded-lg transition-colors"><CheckCircle className="h-4 w-4" /></button>
                                                             <button onClick={() => handleReject(quote.id)} title="Reject" className="p-2 text-muted-foreground hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"><XCircle className="h-4 w-4" /></button>

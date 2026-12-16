@@ -15,6 +15,7 @@ using System.Threading.Tasks;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Identity;
 using FieldZenPro.Domain.Entities;
+using FieldZenPro.Domain.Constants;
 
 
 namespace FieldZenPro.Api.Controllers
@@ -29,22 +30,27 @@ namespace FieldZenPro.Api.Controllers
         private readonly INotificationService _notificationService;
         private readonly UserManager<AppUser> _userManager;
         private readonly IEmailService _emailService;
-
-        private const string HuzefaEmail = "m.huzefa@mytecheng.com";
-        private const string AliAzeemEmail = "ali.azeem@mytecheng.com";
+        private readonly ITenantPermissionService _permissions;
 
         // Pakistan Standard Time is UTC+5
         private static DateTime PakistanNow() =>
             TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow,
                 TimeZoneInfo.FindSystemTimeZoneById("Pakistan Standard Time"));
 
-        public SalesController(ApplicationDbContext context, IBlobService blobService, INotificationService notificationService, UserManager<AppUser> userManager, IEmailService emailService)
+        public SalesController(
+            ApplicationDbContext context,
+            IBlobService blobService,
+            INotificationService notificationService,
+            UserManager<AppUser> userManager,
+            IEmailService emailService,
+            ITenantPermissionService permissions)
         {
             _context = context;
             _blobService = blobService;
             _notificationService = notificationService;
             _userManager = userManager;
             _emailService = emailService;
+            _permissions = permissions;
         }
 
         // ======================= LEADS =======================
@@ -55,7 +61,6 @@ namespace FieldZenPro.Api.Controllers
         {
             var userRole = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value;
             var userId = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-            var userEmail = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Email)?.Value;
 
             var query = _context.SalesLeads
                 .Include(l => l.Customer)
@@ -71,14 +76,14 @@ namespace FieldZenPro.Api.Controllers
             }
             else if (userRole == Roles.Estimation)
             {
-                if (string.Equals(userEmail, HuzefaEmail, StringComparison.OrdinalIgnoreCase) || string.Equals(userEmail, AliAzeemEmail, StringComparison.OrdinalIgnoreCase))
+                if (await _permissions.HasCapabilityAsync(Capabilities.QuotationsApprove))
                 {
-                    // Huzefa and Ali Azeem can only see leads they created (as salesman) OR leads assigned to them. They shouldn't see each other's leads.
+                    // Lead estimators with quotation-approval capability see leads they created OR leads assigned to them.
                     query = query.Where(l => l.SalesmanUserId == userId || l.AssignedEstimatorId == userId);
                 }
                 else
                 {
-                    // Non-Huzefa and Non-Ali estimators only see leads assigned to them
+                    // Standard estimators see leads assigned to them.
                     query = query.Where(l => l.AssignedEstimatorId == userId);
                 }
             }
@@ -524,10 +529,13 @@ namespace FieldZenPro.Api.Controllers
         public async Task<ActionResult> DeleteLead(int id)
         {
             var userRoles = User.Claims.Where(c => c.Type == System.Security.Claims.ClaimTypes.Role).Select(c => c.Value).ToList();
-            var userEmail = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Email)?.Value;
 
-            bool isManagerOrAdmin = userRoles.Contains("Admin") || userRoles.Contains("Manager") || userRoles.Contains("Project Director") || 
-                                    userEmail == "munawar.hasan@mytecheng.com" || userEmail == "shahbaz.ali@mytecheng.com";
+            bool isManagerOrAdmin = userRoles.Contains("Admin") ||
+                                    userRoles.Contains("Manager") ||
+                                    userRoles.Contains(Roles.Admin) ||
+                                    userRoles.Contains(Roles.Manager) ||
+                                    await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) ||
+                                    await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
 
             if (!isManagerOrAdmin)
             {
@@ -611,30 +619,36 @@ namespace FieldZenPro.Api.Controllers
             lead.Status = FieldZenPro.Domain.Enums.LeadStatus.Closed;
             await _context.SaveChangesAsync();
 
-            // Notify Huzefa about the BOQ/Drawings submitted
-            if (dto.BOQFile != null || dto.DrawingsFile != null)
+            // Notify estimation lead(s) about the BOQ/Drawings submitted
+            if (dto.BOQFile != null || dto.DrawingsFile != null || (dto.DrawingsFiles != null && dto.DrawingsFiles.Count > 0))
             {
-                var huzefa = await _userManager.FindByEmailAsync(HuzefaEmail);
-                if (huzefa != null)
+                var recipients = await _permissions.GetWorkflowRecipientsAsync(lead.TenantId, "estimation_lead");
+                var emailBody = $@"
+                    <h2>New BOQ/Drawings Submitted</h2>
+                    <p>A new document has been submitted for Lead <strong>#{lead.LeadNumber}</strong>.</p>
+                    <p>Customer: {lead.Customer?.Name ?? "N/A"}</p>
+                    <p>Salesman: {lead.SalesmanUser?.FullName ?? "N/A"}</p>
+                    <br/>
+                    <p>Please log in to the system to review the documents.</p>";
+
+                foreach (var recipient in recipients)
                 {
                     await _notificationService.CreateNotificationAsync(
-                        userId: huzefa.Id,
+                        userId: recipient.Id,
                         title: "New BOQ/Drawings Submitted",
                         message: $"Documents submitted for Lead #{lead.LeadNumber} ({lead.Customer?.Name ?? ""}).",
                         type: "BOQ",
                         targetId: lead.Id
                     );
 
-                    // Send email notification to Huzefa
-                    var emailBody = $@"
-                        <h2>New BOQ/Drawings Submitted</h2>
-                        <p>A new document has been submitted for Lead <strong>#{lead.LeadNumber}</strong>.</p>
-                        <p>Customer: {lead.Customer?.Name ?? "N/A"}</p>
-                        <p>Salesman: {lead.SalesmanUser?.FullName ?? "N/A"}</p>
-                        <br/>
-                        <p>Please log in to the system to review the documents.</p>";
-                    
-                    await _emailService.SendEmailAsync(HuzefaEmail, $"New BOQ/Drawings for Lead #{lead.LeadNumber}", emailBody, true);
+                    if (!string.IsNullOrWhiteSpace(recipient.Email))
+                    {
+                        try
+                        {
+                            await _emailService.SendEmailAsync(recipient.Email, $"New BOQ/Drawings for Lead #{lead.LeadNumber}", emailBody, true);
+                        }
+                        catch { }
+                    }
                 }
             }
 
@@ -727,19 +741,33 @@ namespace FieldZenPro.Api.Controllers
 
             await _context.SaveChangesAsync();
 
-            // Notify Huzefa about revised BOQ
+            // Notify estimation lead(s) about revised BOQ
             if (changed)
             {
-                var huzefa = await _userManager.FindByEmailAsync(HuzefaEmail);
-                if (huzefa != null)
+                var recipients = await _permissions.GetWorkflowRecipientsAsync(lead.TenantId, "estimation_lead");
+                var emailBody = $@"
+                    <h2>BOQ/Drawings Revised</h2>
+                    <p>Revised documents have been submitted for Lead <strong>#{lead.LeadNumber}</strong>.</p>
+                    <p>Please log in to the system to review the updated documents.</p>";
+
+                foreach (var recipient in recipients)
                 {
                     await _notificationService.CreateNotificationAsync(
-                        userId: huzefa.Id,
+                        userId: recipient.Id,
                         title: "BOQ/Drawings Revised",
                         message: $"Revised documents submitted for Lead #{lead.LeadNumber}.",
                         type: "BOQ",
                         targetId: lead.Id
                     );
+
+                    if (!string.IsNullOrWhiteSpace(recipient.Email))
+                    {
+                        try
+                        {
+                            await _emailService.SendEmailAsync(recipient.Email, $"Revised BOQ/Drawings for Lead #{lead.LeadNumber}", emailBody, true);
+                        }
+                        catch { }
+                    }
                 }
             }
 
@@ -972,13 +1000,13 @@ namespace FieldZenPro.Api.Controllers
                 
             if (lead == null) return NotFound();
 
-            var userEmail = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Email)?.Value;
             var userRole = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value;
 
-            if (!string.Equals(userEmail, HuzefaEmail, StringComparison.OrdinalIgnoreCase) && 
-                !string.Equals(userEmail, AliAzeemEmail, StringComparison.OrdinalIgnoreCase) && 
-                userRole != Roles.Admin && 
-                userRole != Roles.Manager)
+            if (userRole != Roles.Admin &&
+                userRole != Roles.Manager &&
+                userRole != "Admin" &&
+                userRole != "Manager" &&
+                !await _permissions.HasCapabilityAsync(Capabilities.QuotationsApprove))
             {
                 return Forbid();
             }

@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using FieldZenPro.Application.DTOs.HR;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Application.Interfaces.HR;
+using FieldZenPro.Domain.Constants;
 using FieldZenPro.Domain.Entities;
 using FieldZenPro.Domain.Entities.HR;
 using FieldZenPro.Infrastructure.Persistence;
@@ -20,19 +21,22 @@ namespace FieldZenPro.Infrastructure.Services.HR
         private readonly IEmailService _emailService;
         private readonly ICurrentUserService _currentUserService;
         private readonly UserManager<AppUser> _userManager;
+        private readonly ITenantPermissionService _permissions;
 
         public ApplicationFormService(
             ApplicationDbContext context,
             IBlobService blobService,
             IEmailService emailService,
             ICurrentUserService currentUserService,
-            UserManager<AppUser> userManager)
+            UserManager<AppUser> userManager,
+            ITenantPermissionService permissions)
         {
             _context = context;
             _blobService = blobService;
             _emailService = emailService;
             _currentUserService = currentUserService;
             _userManager = userManager;
+            _permissions = permissions;
         }
 
         public async Task<ApplicationFormDto> CreateAsync(CreateApplicationFormDto dto, string userId)
@@ -70,7 +74,7 @@ namespace FieldZenPro.Infrastructure.Services.HR
             _context.ApplicationForms.Add(entity);
             await _context.SaveChangesAsync();
 
-            // Send notification to shahbaz.ali@mytecheng.com
+            // Send stage-1 notification to Director workflow recipients
             string subject = $"New Application Form: {entity.Subject} by {entity.ApplicantName}";
             string body = $@"
                 <h3>New Application Form Submitted</h3>
@@ -84,7 +88,12 @@ namespace FieldZenPro.Infrastructure.Services.HR
 
             try
             {
-                await _emailService.SendEmailAsync("shahbaz.ali@mytecheng.com", subject, body);
+                var tenantId = entity.TenantId > 0 ? entity.TenantId : (_currentUserService.TenantId ?? user?.TenantId ?? 0);
+                var directorEmails = await _permissions.GetWorkflowEmailsAsync(tenantId, "director");
+                foreach (var directorEmail in directorEmails)
+                {
+                    try { await _emailService.SendEmailAsync(directorEmail, subject, body); } catch { }
+                }
             }
             catch (Exception) { /* Ignore email failure */ }
 
@@ -95,7 +104,16 @@ namespace FieldZenPro.Infrastructure.Services.HR
         {
             var query = _context.ApplicationForms.Include(a => a.Attachments).AsQueryable();
 
-            if (userRole != "Admin" && userRole != "Manager" && userRole != "Accounts Head" && userEmail?.ToLower() != "shahbaz.ali@mytecheng.com" && userEmail?.ToLower() != "munawar.hasan@mytecheng.com")
+            bool canViewAll = userRole == "Admin" ||
+                              userRole == "CEO" ||
+                              userRole == "Manager" ||
+                              userRole == "Project Director" ||
+                              userRole == "Accounts Head" ||
+                              await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+
+            if (!canViewAll)
             {
                 var userId = _currentUserService.UserId;
                 query = query.Where(a => a.CreatedByUserId == userId);
@@ -123,10 +141,15 @@ namespace FieldZenPro.Infrastructure.Services.HR
 
             if (entity == null) return null;
 
-            entity.Status = dto.Status;
-
             if (dto.Status == "Your application is rejected")
             {
+                if (!await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) &&
+                    !await _permissions.HasCapabilityAsync(Capabilities.CeoOverride))
+                {
+                    throw new UnauthorizedAccessException("You do not have permission to reject application forms.");
+                }
+
+                entity.Status = dto.Status;
                 entity.RejectionRemarks = dto.Remarks;
                 
                 // Notify Applicant
@@ -143,9 +166,16 @@ namespace FieldZenPro.Infrastructure.Services.HR
             }
             else if (dto.Status == "Approved by Director")
             {
+                if (!await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) &&
+                    !await _permissions.HasCapabilityAsync(Capabilities.CeoOverride))
+                {
+                    throw new UnauthorizedAccessException("You do not have permission to approve application forms as Director.");
+                }
+
+                entity.Status = dto.Status;
                 entity.DirectorRemarks = dto.Remarks;
                 
-                // Route to Munawar
+                // Route to CEO workflow recipients
                 string body = $@"
                     <h3>Application Form Approved by Director</h3>
                     <p><strong>Applicant Name:</strong> {entity.ApplicantName}</p>
@@ -153,10 +183,25 @@ namespace FieldZenPro.Infrastructure.Services.HR
                     <p><strong>Director Remarks:</strong> {dto.Remarks}</p>
                     <p>Please log in to review and provide final approval.</p>
                 ";
-                try { await _emailService.SendEmailAsync("munawar.hasan@mytecheng.com", $"Pending Final Approval: {entity.Subject}", body); } catch { }
+                try
+                {
+                    var tenantId = entity.TenantId > 0 ? entity.TenantId : (_currentUserService.TenantId ?? 0);
+                    var ceoEmails = await _permissions.GetWorkflowEmailsAsync(tenantId, "ceo");
+                    foreach (var ceoEmail in ceoEmails)
+                    {
+                        try { await _emailService.SendEmailAsync(ceoEmail, $"Pending Final Approval: {entity.Subject}", body); } catch { }
+                    }
+                }
+                catch { }
             }
             else if (dto.Status == "Approved by CEO")
             {
+                if (!await _permissions.HasCapabilityAsync(Capabilities.CeoOverride))
+                {
+                    throw new UnauthorizedAccessException("You do not have permission to provide final CEO approval.");
+                }
+
+                entity.Status = dto.Status;
                 entity.CeoRemarks = dto.Remarks;
                 
                 // Notify Applicant
@@ -170,6 +215,10 @@ namespace FieldZenPro.Infrastructure.Services.HR
                     ";
                     try { await _emailService.SendEmailAsync(applicant.Email, $"Application Approved: {entity.Subject}", body); } catch { }
                 }
+            }
+            else
+            {
+                entity.Status = dto.Status;
             }
 
             _context.ApplicationForms.Update(entity);

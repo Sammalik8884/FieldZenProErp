@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using FieldZenPro.Application.DTOs.Dashboard;
 using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Domain.Constants;
 using FieldZenPro.Domain.Enums;
+using FieldZenPro.Domain.Roles;
 using FieldZenPro.Infrastructure.Persistence;
 using FieldZenPro.Domain.Entities.Finance; // InvoiceStatus lives here
 
@@ -11,11 +13,16 @@ namespace FieldZenPro.Infrastructure.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly ICurrentUserService _currentUserService;
+        private readonly ITenantPermissionService _permissions;
 
-        public DashboardService(ApplicationDbContext context, ICurrentUserService currentUserService)
+        public DashboardService(
+            ApplicationDbContext context,
+            ICurrentUserService currentUserService,
+            ITenantPermissionService permissions)
         {
             _context = context;
             _currentUserService = currentUserService;
+            _permissions = permissions;
         }
 
         public async Task<DashboardMetricsDto> GetExecutiveMetricsAsync(DateTime? startDate = null, DateTime? endDate = null)
@@ -280,15 +287,18 @@ namespace FieldZenPro.Infrastructure.Services
             var endOfPeriod = endDate?.Date.AddDays(1).AddSeconds(-1) ?? DateTime.UtcNow;
             var startOfPeriod = startDate?.Date ?? endOfPeriod.AddMonths(-6);
 
-            var userEmail = _currentUserService.Email;
             var userRoles = _currentUserService.Roles?.ToList() ?? new List<string>();
-            bool isAdminOrHuzefa = userRoles.Contains("Admin") || userRoles.Contains("Manager") || string.Equals(userEmail, "m.huzefa@mytecheng.com", StringComparison.OrdinalIgnoreCase);
+            bool canViewAllQuotes = userRoles.Contains(Roles.Admin) ||
+                                    userRoles.Contains(Roles.Manager) ||
+                                    userRoles.Contains("Admin") ||
+                                    userRoles.Contains("Manager") ||
+                                    await _permissions.HasCapabilityAsync(Capabilities.QuotationsApprove);
 
             var query = _context.Quotations
                 .Include(q => q.Customer)
                 .AsQueryable();
 
-            if (!isAdminOrHuzefa)
+            if (!canViewAllQuotes)
             {
                 query = query.Where(q => q.CreatedByUserId == userId);
             }

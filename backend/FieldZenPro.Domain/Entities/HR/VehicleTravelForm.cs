@@ -25,7 +25,7 @@ namespace FieldZenPro.Domain.Entities.HR
         public string CreatedByUserId { get; set; }
         public AppUser CreatedByUser { get; set; }
 
-        public string Status { get; set; } = "Pending Shahbaz";
+        public string Status { get; set; } = "PendingDirector";
         public DateTime? ApprovedByShahbazAt { get; set; }
         public DateTime? ApprovedByMunawarAt { get; set; }
 

@@ -1,8 +1,12 @@
+using FieldZenPro.Application.DTOs.Company;
 using FieldZenPro.Application.DTOs.Quotations;
+using FieldZenPro.Application.Interfaces;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace FieldZenPro.Infrastructure.Services
@@ -21,13 +25,25 @@ namespace FieldZenPro.Infrastructure.Services
         private static readonly Color TextMuted   = Color.FromHex("#6B7280");
         private static readonly Color HighlightGold = Color.FromHex("#CA8A04");
 
-        public byte[] GeneratePdf(QuotationDto quote)
+        private readonly ITenantBrandingService? _branding;
+
+        public QuotationPdfService(ITenantBrandingService? branding = null)
+        {
+            _branding = branding;
+        }
+
+        public byte[] GeneratePdf(QuotationDto quote, TenantSettingsDto? settings = null)
         {
             QuestPDF.Settings.License = LicenseType.Community;
-            QuestPDF.Settings.EnableDebugging = true; // Temporary: enable debugging to expose exact element causing conflict
+            settings ??= _branding?.GetCurrentAsync().GetAwaiter().GetResult() ?? new TenantSettingsDto();
 
-            var headerImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image2.png");
-            var footerImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image3.png");
+            var useLegacy = settings.UseLegacyStaticLetterhead;
+            var headerImagePath = useLegacy
+                ? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image2.png")
+                : string.Empty;
+            var footerImagePath = useLegacy
+                ? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image3.png")
+                : string.Empty;
 
             var document = Document.Create(container =>
             {
@@ -42,9 +58,9 @@ namespace FieldZenPro.Infrastructure.Services
                         .FontSize(8.5f)
                         .FontColor(TextDark));
 
-                    page.Header().Element(c => ComposeCompanyLogo(c, headerImagePath));
-                    page.Content().Element(c => ComposeFullDocument(c, quote));
-                    page.Footer().Element(c => ComposeFooter(c, footerImagePath));
+                    page.Header().Element(c => ComposeCompanyLogo(c, headerImagePath, settings));
+                    page.Content().Element(c => ComposeFullDocument(c, quote, settings));
+                    page.Footer().Element(c => ComposeFooter(c, footerImagePath, settings));
                 });
             });
 
@@ -54,7 +70,7 @@ namespace FieldZenPro.Infrastructure.Services
         // ─────────────────────────────────────────────────────────
         //  FULL DOCUMENT (header embedded, shown only on page 1)
         // ─────────────────────────────────────────────────────────
-        void ComposeFullDocument(IContainer container, QuotationDto quote)
+        void ComposeFullDocument(IContainer container, QuotationDto quote, TenantSettingsDto settings)
         {
             container.Column(col =>
             {
@@ -70,33 +86,38 @@ namespace FieldZenPro.Infrastructure.Services
                 }
 
                 // ── CONTENT ──
-                col.Item().PaddingTop(6).Element(c => ComposeContent(c, quote));
+                col.Item().PaddingTop(6).Element(c => ComposeContent(c, quote, settings));
             });
         }
 
         // ─────────────────────────────────────────────────────────
         //  HEADER — Repeating Company Letterhead ONLY
         // ─────────────────────────────────────────────────────────
-        void ComposeCompanyLogo(IContainer container, string headerImagePath)
+        void ComposeCompanyLogo(IContainer container, string headerImagePath, TenantSettingsDto settings)
         {
             container.Column(col =>
             {
-                // Brand image (lightened with white overlay or fallback)
-                if (File.Exists(headerImagePath))
+                if (settings.UseLegacyStaticLetterhead && !string.IsNullOrEmpty(headerImagePath) && File.Exists(headerImagePath))
                 {
                     col.Item().Image(headerImagePath).FitWidth();
                 }
                 else
                 {
-                    // Text fallback if image missing
+                    var companyTitle = !string.IsNullOrWhiteSpace(settings.LegalName)
+                        ? settings.LegalName
+                        : (!string.IsNullOrWhiteSpace(settings.DisplayName) ? settings.DisplayName : "QUOTATION");
+
                     col.Item().Padding(10).Background(Brand).Row(row =>
                     {
                         row.RelativeItem().Column(c =>
                         {
-                            c.Item().Text("MY TECH ENGINEERING COMPANY PVT LTD")
+                            c.Item().Text(companyTitle)
                                 .Bold().FontSize(14).FontColor(Colors.White);
-                            c.Item().Text("Industrial & Commercial Solutions")
-                                .FontSize(8).FontColor(Colors.White);
+                            if (!string.IsNullOrWhiteSpace(settings.Tagline))
+                            {
+                                c.Item().Text(settings.Tagline)
+                                    .FontSize(8).FontColor(Colors.White);
+                            }
                         });
                     });
                 }
@@ -175,7 +196,7 @@ namespace FieldZenPro.Infrastructure.Services
         // ─────────────────────────────────────────────────────────
         //  CONTENT — item sections + summary
         // ─────────────────────────────────────────────────────────
-        void ComposeContent(IContainer container, QuotationDto quote)
+        void ComposeContent(IContainer container, QuotationDto quote, TenantSettingsDto settings)
         {
             container.Column(col =>
             {
@@ -230,7 +251,7 @@ namespace FieldZenPro.Infrastructure.Services
                 });
 
                 // Terms & Conditions
-                col.Item().PaddingTop(16).Element(c => ComposeTerms(c, quote));
+                col.Item().PaddingTop(16).Element(c => ComposeTerms(c, quote, settings));
             });
         }
 
@@ -450,7 +471,7 @@ namespace FieldZenPro.Infrastructure.Services
         // ─────────────────────────────────────────────────────────
         //  TERMS & CONDITIONS + SIGNATURES
         // ─────────────────────────────────────────────────────────
-        void ComposeTerms(IContainer container, QuotationDto quote)
+        void ComposeTerms(IContainer container, QuotationDto quote, TenantSettingsDto settings)
         {
             container.Column(col =>
             {
@@ -560,7 +581,7 @@ namespace FieldZenPro.Infrastructure.Services
                         {
                             "Quotation validity: 20 days.",
                             "Prices may be adjusted if exchange rate varies > +1%.",
-                            "Equipment prices are EX-Karachi; further transport is client scope.",
+                            "Equipment prices are ex-works; further transport is client scope.",
                             "Site power, travel & accommodation are client scope."
                         });
 
@@ -582,14 +603,20 @@ namespace FieldZenPro.Infrastructure.Services
                 // Signature row
                 col.Item().EnsureSpace().PaddingTop(30).Border(0.5f).BorderColor(BorderGrey).Padding(10).Row(row =>
                 {
-                    void SigBlock(string role, string name, string title, string phone, string email)
+                    void SigBlock(string role, string? name, string? title, string? phone, string? email)
                     {
                         row.RelativeItem().Column(c =>
                         {
                             c.Item().Text(role).Bold().FontSize(7.5f).FontColor(Brand);
                             c.Item().PaddingTop(18).LineHorizontal(0.5f).LineColor(BorderGrey);
-                            c.Item().PaddingTop(3).Text(name).SemiBold().FontSize(8.5f);
-                            c.Item().Text(title).FontSize(7.5f).FontColor(TextMuted);
+                            if (!string.IsNullOrWhiteSpace(name))
+                            {
+                                c.Item().PaddingTop(3).Text(name).SemiBold().FontSize(8.5f);
+                            }
+                            if (!string.IsNullOrWhiteSpace(title))
+                            {
+                                c.Item().Text(title).FontSize(7.5f).FontColor(TextMuted);
+                            }
                             if (!string.IsNullOrWhiteSpace(phone))
                             {
                                 c.Item().Text(phone).FontSize(7.5f).FontColor(TextMuted);
@@ -601,10 +628,22 @@ namespace FieldZenPro.Infrastructure.Services
                         });
                     }
 
-                    SigBlock("Approved By:", "Engr. Muhammad Huzefa", "Estimation & Design Engineer",
-                        "+92-306-7666644", "m.huzefa@mytecheng.com");
+                    var approverName = !string.IsNullOrWhiteSpace(settings.EstimationSignatoryName)
+                        ? settings.EstimationSignatoryName
+                        : settings.SignatoryName;
+                    var approverTitle = !string.IsNullOrWhiteSpace(settings.EstimationSignatoryTitle)
+                        ? settings.EstimationSignatoryTitle
+                        : settings.SignatoryTitle;
+                    var approverPhone = !string.IsNullOrWhiteSpace(settings.EstimationSignatoryPhone)
+                        ? settings.EstimationSignatoryPhone
+                        : settings.SignatoryPhone;
+                    var approverEmail = !string.IsNullOrWhiteSpace(settings.EstimationSignatoryEmail)
+                        ? settings.EstimationSignatoryEmail
+                        : settings.SignatoryEmail;
 
-                    if (quote.ShowStamp)
+                    SigBlock("Approved By:", approverName, approverTitle, approverPhone, approverEmail);
+
+                    if (quote.ShowStamp && settings.UseLegacyStaticLetterhead)
                     {
                         var stampPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "stamp.png");
                         if (File.Exists(stampPath))
@@ -633,40 +672,68 @@ namespace FieldZenPro.Infrastructure.Services
         // ─────────────────────────────────────────────────────────
         //  FOOTER — Expanded with company info, image, and page number below
         // ─────────────────────────────────────────────────────────
-        void ComposeFooter(IContainer container, string footerImagePath)
+        void ComposeFooter(IContainer container, string footerImagePath, TenantSettingsDto settings)
         {
             container.Column(col =>
             {
-                if (File.Exists(footerImagePath))
+                if (settings.UseLegacyStaticLetterhead && !string.IsNullOrEmpty(footerImagePath) && File.Exists(footerImagePath))
                 {
                     col.Item().PaddingTop(2).Image(footerImagePath).FitWidth();
                 }
-                else
+                else if (!string.IsNullOrWhiteSpace(settings.LegalName) ||
+                         !string.IsNullOrWhiteSpace(settings.HeadOfficeAddress) ||
+                         !string.IsNullOrWhiteSpace(settings.NtnNumber) ||
+                         !string.IsNullOrWhiteSpace(settings.StrnNumber) ||
+                         !string.IsNullOrWhiteSpace(settings.Phone) ||
+                         !string.IsNullOrWhiteSpace(settings.SupportEmail) ||
+                         !string.IsNullOrWhiteSpace(settings.Website))
                 {
                     // Top separator
                     col.Item().LineHorizontal(1f).LineColor(Brand);
 
-                    // Expanded footer text content (Fallback if no image)
                     col.Item().PaddingTop(4).PaddingBottom(2).Row(row =>
                     {
-                        // LEFT: Company details
                         row.RelativeItem(2).Column(c =>
                         {
-                            c.Item().Text("MY TECH ENGINEERING COMPANY (PVT) LTD")
-                                .Bold().FontSize(7f).FontColor(Brand);
-                            c.Item().Text("Office# 301, 3rd Floor, Munawar Centre, Jinnah Road, Quetta")
-                                .FontSize(6f).FontColor(TextMuted);
-                            c.Item().Text("NTN: 5277714-4  |  STRN: 0408990001131")
-                                .FontSize(6f).FontColor(TextMuted);
+                            if (!string.IsNullOrWhiteSpace(settings.LegalName))
+                            {
+                                c.Item().Text(settings.LegalName)
+                                    .Bold().FontSize(7f).FontColor(Brand);
+                            }
+                            if (!string.IsNullOrWhiteSpace(settings.HeadOfficeAddress))
+                            {
+                                c.Item().Text(settings.HeadOfficeAddress)
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
+                            var taxParts = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(settings.NtnNumber)) taxParts.Add($"NTN: {settings.NtnNumber}");
+                            if (!string.IsNullOrWhiteSpace(settings.StrnNumber)) taxParts.Add($"STRN: {settings.StrnNumber}");
+                            if (taxParts.Count > 0)
+                            {
+                                c.Item().Text(string.Join("  |  ", taxParts))
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
                         });
 
-                        // CENTER: Contact info
                         row.RelativeItem(2).AlignCenter().Column(c =>
                         {
-                            c.Item().AlignCenter().Text("Phone: +92-81-2844718  |  Cell: +92-300-9233273")
-                                .FontSize(6f).FontColor(TextMuted);
-                            c.Item().AlignCenter().Text("Email: info@mytecheng.com  |  Web: www.mytecheng.com")
-                                .FontSize(6f).FontColor(TextMuted);
+                            var phoneParts = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(settings.Phone)) phoneParts.Add($"Phone: {settings.Phone}");
+                            if (!string.IsNullOrWhiteSpace(settings.SecondaryPhone)) phoneParts.Add($"Alt: {settings.SecondaryPhone}");
+                            if (phoneParts.Count > 0)
+                            {
+                                c.Item().AlignCenter().Text(string.Join("  |  ", phoneParts))
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
+
+                            var webParts = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(settings.SupportEmail)) webParts.Add($"Email: {settings.SupportEmail}");
+                            if (!string.IsNullOrWhiteSpace(settings.Website)) webParts.Add($"Web: {settings.Website}");
+                            if (webParts.Count > 0)
+                            {
+                                c.Item().AlignCenter().Text(string.Join("  |  ", webParts))
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
                         });
                     });
                 }

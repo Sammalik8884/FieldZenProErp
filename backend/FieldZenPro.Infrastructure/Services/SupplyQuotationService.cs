@@ -18,19 +18,22 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly SupplyQuotationExcelService _excelService;
         private readonly FieldZenPro.Application.Interfaces.IDocumentNumberService _docNumbers;
         private readonly FieldZenPro.Application.Interfaces.ICurrentUserService _currentUser;
+        private readonly ITenantBrandingService _branding;
 
         public SupplyQuotationService(
             ApplicationDbContext context,
             SupplyQuotationPdfService pdfService,
             SupplyQuotationExcelService excelService,
             FieldZenPro.Application.Interfaces.IDocumentNumberService docNumbers,
-            FieldZenPro.Application.Interfaces.ICurrentUserService currentUser)
+            FieldZenPro.Application.Interfaces.ICurrentUserService currentUser,
+            ITenantBrandingService branding)
         {
             _docNumbers = docNumbers;
             _currentUser = currentUser;
             _context = context;
             _pdfService = pdfService;
             _excelService = excelService;
+            _branding = branding;
         }
 
         public async Task<SupplyQuotationDto> GetSupplyQuotationByIdAsync(int id)
@@ -57,13 +60,15 @@ namespace FieldZenPro.Infrastructure.Services
         public async Task<SupplyQuotationDto> CreateSupplyQuotationAsync(CreateSupplyQuotationDto dto, string userId)
         {
             var sqTenantId = _currentUser.TenantId ?? throw new UnauthorizedAccessException("Tenant context required.");
+            var settings = await _branding.GetForTenantAsync(sqTenantId);
+            var prefix = string.IsNullOrWhiteSpace(settings.QuotationPrefix) ? "QT" : settings.QuotationPrefix.Trim().TrimEnd('-');
             // Atomic counter; the first time it continues after the highest existing quotation.
             var nextId = await _docNumbers.NextAsync(sqTenantId, "SUPPLY_QUOTE", "", async () => (long)(await _context.SupplyQuotations.MaxAsync(q => (int?)q.Id) ?? 0));
             var companyPrefix = string.IsNullOrWhiteSpace(dto.HeaderCompany) 
                 ? "CORP" 
                 : dto.HeaderCompany.ToUpper().Trim().Replace(" ", "-");
             
-            var quoteNumber = $"MTQ-{companyPrefix}-AA{nextId:D4}";
+            var quoteNumber = $"{prefix}-{companyPrefix}-AA{nextId:D4}";
 
             var quote = new SupplyQuotation
             {
@@ -130,11 +135,15 @@ namespace FieldZenPro.Infrastructure.Services
                 ? "CORP" 
                 : dto.HeaderCompany.ToUpper().Trim().Replace(" ", "-");
 
-            // Extract the serial part from existing quote number, e.g. MTQ-EPCL-AA0003 -> 0003
+            var sqTenantId = quote.TenantId > 0 ? quote.TenantId : (_currentUser.TenantId ?? 0);
+            var settings = await _branding.GetForTenantAsync(sqTenantId);
+            var prefix = string.IsNullOrWhiteSpace(settings.QuotationPrefix) ? "QT" : settings.QuotationPrefix.Trim().TrimEnd('-');
+
+            // Extract the serial part from existing quote number, e.g. QT-EPCL-AA0003 -> 0003
             var parts = quote.QuoteNumber.Split(new[] { "-AA" }, StringSplitOptions.None);
             string serialPart = parts.Length > 1 ? parts[1] : quote.Id.ToString("D4");
             
-            quote.QuoteNumber = $"MTQ-{companyPrefix}-AA{serialPart}";
+            quote.QuoteNumber = $"{prefix}-{companyPrefix}-AA{serialPart}";
 
             _context.SupplyQuotationItems.RemoveRange(quote.Items);
             
@@ -167,13 +176,15 @@ namespace FieldZenPro.Infrastructure.Services
         public async Task<byte[]> GeneratePdfAsync(int id)
         {
             var dto = await GetSupplyQuotationByIdAsync(id);
-            return _pdfService.GeneratePdf(dto);
+            var settings = await _branding.GetCurrentAsync();
+            return _pdfService.GeneratePdf(dto, settings);
         }
 
         public async Task<byte[]> GenerateExcelAsync(int id)
         {
             var dto = await GetSupplyQuotationByIdAsync(id);
-            return _excelService.GenerateExcel(dto);
+            var settings = await _branding.GetCurrentAsync();
+            return _excelService.GenerateExcel(dto, settings.LegalName, settings.Tagline);
         }
 
         private SupplyQuotationDto MapToDto(SupplyQuotation quote)

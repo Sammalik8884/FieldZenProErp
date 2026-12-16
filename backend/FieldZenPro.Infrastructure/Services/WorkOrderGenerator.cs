@@ -18,12 +18,18 @@ namespace FieldZenPro.Infrastructure.Services
             private readonly ApplicationDbContext _context;
             private readonly ITenantScope _tenantScope;
             private readonly IDocumentNumberService _docNumbers;
+            private readonly ITenantBrandingService _branding;
 
-            public WorkOrderGenerator(ApplicationDbContext context, ITenantScope tenantScope, IDocumentNumberService docNumbers)
+            public WorkOrderGenerator(
+                ApplicationDbContext context,
+                ITenantScope tenantScope,
+                IDocumentNumberService docNumbers,
+                ITenantBrandingService branding)
             {
                 _context = context;
                 _tenantScope = tenantScope;
                 _docNumbers = docNumbers;
+                _branding = branding;
             }
 
             public async Task GenerateMonthlyJobs()
@@ -77,16 +83,20 @@ namespace FieldZenPro.Infrastructure.Services
             private async Task CreateJobForContract(Contract contract, DateTime date)
             {
                 var today = DateTime.UtcNow;
-                var prefix = $"JOB-{today:yyMM}";
+                var rawWoPrefix = (await _branding.GetForTenantAsync(contract.TenantId)).WorkOrderPrefix;
+                var woPrefix = string.IsNullOrWhiteSpace(rawWoPrefix) ? "JOB" : rawWoPrefix.Trim().TrimEnd('-');
+                var prefix = $"{woPrefix}-{today:yyMM}";
+                var prefixWithDash = prefix + "-";
                 
                 // Atomic per-company, per-month counter; the first time it continues after the newest existing job number.
                 var sequence = await _docNumbers.NextAsync(contract.TenantId, "WORK_ORDER", $"{today:yyMM}", async () =>
                 {
                     var lastJob = await _context.WorkOrders
-                        .Where(w => w.TenantId == contract.TenantId && w.JobNumber.StartsWith(prefix))
+                        .Where(w => w.TenantId == contract.TenantId && w.JobNumber.StartsWith(prefixWithDash))
                         .OrderByDescending(w => w.JobNumber)
                         .FirstOrDefaultAsync();
-                    if (lastJob != null && lastJob.JobNumber.Length >= 13 && int.TryParse(lastJob.JobNumber.Substring(9), out int lastSeq))
+                    if (lastJob != null && lastJob.JobNumber.Length > prefixWithDash.Length &&
+                        int.TryParse(lastJob.JobNumber.Substring(prefixWithDash.Length), out int lastSeq))
                         return lastSeq;
                     return 0;
                 });

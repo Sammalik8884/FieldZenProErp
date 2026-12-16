@@ -15,12 +15,18 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly ApplicationDbContext _context;
         private readonly ISalesInvoicePdfService _pdfService;
         private readonly ICurrentUserService _currentUser;
+        private readonly ITenantBrandingService _branding;
 
-        public SalesInvoiceService(ApplicationDbContext context, ISalesInvoicePdfService pdfService, ICurrentUserService currentUser)
+        public SalesInvoiceService(
+            ApplicationDbContext context,
+            ISalesInvoicePdfService pdfService,
+            ICurrentUserService currentUser,
+            ITenantBrandingService branding)
         {
             _context = context;
             _pdfService = pdfService;
             _currentUser = currentUser;
+            _branding = branding;
         }
 
         // SalesInvoice has no global tenant filter, so EVERY query here must scope to the caller's company.
@@ -28,6 +34,10 @@ namespace FieldZenPro.Infrastructure.Services
 
         public async Task<SalesInvoiceDto> CreateInvoiceAsync(CreateSalesInvoiceDto dto, string userId)
         {
+            var companyNtn = string.IsNullOrWhiteSpace(dto.CompanyNtnRef)
+                ? (await _branding.GetCurrentAsync()).NtnNumber
+                : dto.CompanyNtnRef;
+
             var invoice = new SalesInvoice
             {
                 InvoiceNumber = dto.InvoiceNumber,
@@ -41,7 +51,7 @@ namespace FieldZenPro.Infrastructure.Services
                 ScopeOfWork = dto.ScopeOfWork,
                 PoRef = dto.PoRef,
                 SesRef = dto.SesRef,
-                CompanyNtnRef = dto.CompanyNtnRef,
+                CompanyNtnRef = companyNtn,
                 SubTotal = dto.SubTotal,
                 GstPercentage = dto.GstPercentage,
                 GstAmount = dto.GstAmount,
@@ -146,7 +156,8 @@ namespace FieldZenPro.Infrastructure.Services
         public async Task<byte[]> GeneratePdfAsync(int id)
         {
             var dto = await GetInvoiceByIdAsync(id);
-            return _pdfService.GeneratePdf(dto);
+            var settings = await _branding.GetCurrentAsync();
+            return _pdfService.GeneratePdf(dto, settings);
         }
 
         private SalesInvoiceDto MapToDto(SalesInvoice invoice)

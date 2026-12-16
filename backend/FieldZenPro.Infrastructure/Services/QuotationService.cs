@@ -17,6 +17,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using static FieldZenPro.Domain.Quotations.Quotation;
 using FieldZenPro.Domain.Entities.Finance;
+using FieldZenPro.Domain.Constants;
+using FieldZenPro.Domain.Roles;
 
 namespace FieldZenPro.Infrastructure.Services
 {
@@ -32,12 +34,22 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly INotificationService _notificationService;
         private readonly UserManager<AppUser> _userManager;
         private readonly IDocumentNumberService _docNumbers;
+        private readonly ITenantBrandingService _branding;
+        private readonly ITenantPermissionService _permissions;
 
-        public QuotationService( IBackgroundTaskQueue queue,
+        public QuotationService(
+            IBackgroundTaskQueue queue,
             IQuotationRepository quotationRepository,
             ICurrentUserService currentUserService,
-            ApplicationDbContext context,IAuditService auditService, IDigitalSignatureService digitalSignatureService, IEmailService  emailService, INotificationService notificationService, UserManager<AppUser> userManager, IDocumentNumberService docNumbers )
-
+            ApplicationDbContext context,
+            IAuditService auditService,
+            IDigitalSignatureService digitalSignatureService,
+            IEmailService emailService,
+            INotificationService notificationService,
+            UserManager<AppUser> userManager,
+            IDocumentNumberService docNumbers,
+            ITenantBrandingService branding,
+            ITenantPermissionService permissions)
         {
             _quotationRepository = quotationRepository;
             _currentUserService = currentUserService;
@@ -49,6 +61,8 @@ namespace FieldZenPro.Infrastructure.Services
             _notificationService = notificationService;
             _userManager = userManager;
             _docNumbers = docNumbers;
+            _branding = branding;
+            _permissions = permissions;
         }
 
 
@@ -90,12 +104,15 @@ namespace FieldZenPro.Infrastructure.Services
             else
             {
                 var sequenceTenantId = _currentUserService.TenantId ?? throw new UnauthorizedAccessException("Tenant context required.");
+                var settings = await _branding.GetForTenantAsync(sequenceTenantId);
+                var prefix = string.IsNullOrWhiteSpace(settings.QuotationPrefix) ? "QT" : settings.QuotationPrefix.Trim().TrimEnd('-');
+                var prefixWithDash = prefix + "-";
 
                 // Only used the first time this company numbers a quotation: continue after its newest existing number.
                 async Task<long> SeedFromExistingQuotesAsync()
                 {
                     var lastQuote = await _context.Quotations
-                        .Where(q => q.QuoteNumber.StartsWith("MTQ-"))
+                        .Where(q => q.QuoteNumber.StartsWith(prefixWithDash))
                         .OrderByDescending(q => q.Id)
                         .FirstOrDefaultAsync();
                     if (lastQuote == null) return 0;
@@ -126,10 +143,10 @@ namespace FieldZenPro.Infrastructure.Services
                     char c2 = (char)('A' + (letterGroup % 26));
                     string alphaSeq = $"{c1}{c2}{digitPart:D5}";
 
-                    quoteNumber = $"MTQ-{alphaSeq}-{projectCode}-R0";
+                    quoteNumber = $"{prefix}-{alphaSeq}-{projectCode}-R0";
 
                     // Safety net for legacy rows: skip any number that already exists.
-                    if (!await _context.Quotations.AnyAsync(q => q.QuoteNumber.StartsWith($"MTQ-{alphaSeq}-")))
+                    if (!await _context.Quotations.AnyAsync(q => q.QuoteNumber.StartsWith($"{prefix}-{alphaSeq}-")))
                     {
                         isUnique = true;
                     }
@@ -342,26 +359,20 @@ namespace FieldZenPro.Infrastructure.Services
         public async Task<IEnumerable<QuotationDto>> GetAllQuotesAsync()
         {
             var userId = _currentUserService.UserId;
-            var userEmail = _currentUserService.Email ?? "";
             var userRoles = _currentUserService.Roles?.ToList() ?? new List<string>();
 
-            bool isHuzefa = string.Equals(userEmail, "m.huzefa@mytecheng.com", StringComparison.OrdinalIgnoreCase);
-            bool isAdmin = userRoles.Contains("Admin") || userRoles.Contains("Manager") || isHuzefa;
-            bool isAliAzeem = string.Equals(userEmail, "ali.azeem@mytecheng.com", StringComparison.OrdinalIgnoreCase);
-
-            var riffatUser = await _userManager.FindByEmailAsync("riffat.nazir@mytecheng.com");
-            var aliUser = await _userManager.FindByEmailAsync("ali.azeem@mytecheng.com");
-            var riffatId = riffatUser?.Id;
-            var aliId = aliUser?.Id;
+            bool canApproveAll = userRoles.Contains(Roles.Admin)
+                || userRoles.Contains(Roles.Manager)
+                || userRoles.Contains("Admin")
+                || userRoles.Contains("Manager")
+                || await _permissions.HasCapabilityAsync(Capabilities.QuotationsApprove);
 
             // Build filtered query at DB level - no Items loaded at all
             var query = _context.Quotations.AsNoTracking().AsQueryable();
 
-            if (isAliAzeem)
-                query = query.Where(q => q.CreatedByUserId == userId || (riffatId != null && q.CreatedByUserId == riffatId));
-            else if (!isAdmin)
+            if (!canApproveAll)
             {
-                if (userRoles.Contains("Salesman"))
+                if (userRoles.Contains(Roles.Salesman))
                 {
                     var myLeadQuoteIds = await _context.SalesLeads
                         .Where(l => l.SalesmanUserId == userId && l.QuotationId != null)
@@ -681,14 +692,15 @@ namespace FieldZenPro.Infrastructure.Services
             var userRoles = _currentUserService.Roles?.ToList() ?? new List<string>();
             var submitterUserId = _currentUserService.UserId;
             var submitterName = "An Engineer";
+            AppUser? submitter = null;
             if (!string.IsNullOrEmpty(submitterUserId))
             {
-                var submitter = await _userManager.FindByIdAsync(submitterUserId);
+                submitter = await _userManager.FindByIdAsync(submitterUserId);
                 if (submitter != null) submitterName = submitter.FullName;
             }
 
-            // Manager bypass: auto-approve without going through Huzefa
-            if (userRoles.Contains("Manager"))
+            // Manager bypass: auto-approve directly
+            if (userRoles.Contains(Roles.Manager) || userRoles.Contains("Manager"))
             {
                 q.Status = QuotationStatus.Approved;
                 q.ApprovedByUserId = submitterUserId;
@@ -700,24 +712,24 @@ namespace FieldZenPro.Infrastructure.Services
             q.Status = QuotationStatus.PendingApproval;
             await _context.SaveChangesAsync();
 
-            var currentTenantId = _currentUserService.TenantId ?? 0;
-            
-            // Route approvals: if Riffat submits, it goes to Ali Azeem. Otherwise, it goes to M.Huzefa.
-            string approverEmail = "m.huzefa@mytecheng.com";
-            if (!string.IsNullOrEmpty(submitterUserId))
+            var currentTenantId = _currentUserService.TenantId ?? q.TenantId;
+            string? approverEmail = await _permissions.ResolveQuotationApproverEmailAsync(currentTenantId, submitter?.Email);
+
+            var recipients = new List<AppUser>();
+            if (!string.IsNullOrWhiteSpace(approverEmail))
             {
-                var submitter = await _userManager.FindByIdAsync(submitterUserId);
-                if (submitter != null && string.Equals(submitter.Email, "riffat.nazir@mytecheng.com", StringComparison.OrdinalIgnoreCase))
+                var normalizedApprover = approverEmail.Trim().ToUpperInvariant();
+                var approverUser = await _context.Users
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.TenantId == currentTenantId && u.IsActive && u.NormalizedEmail == normalizedApprover);
+                if (approverUser != null)
                 {
-                    approverEmail = "ali.azeem@mytecheng.com";
+                    recipients.Add(approverUser);
                 }
             }
-
-            var approverUser = await _userManager.FindByEmailAsync(approverEmail);
-            var recipients = new List<AppUser>();
-            if (approverUser != null && approverUser.TenantId == currentTenantId)
+            if (recipients.Count == 0)
             {
-                recipients.Add(approverUser);
+                recipients = await _permissions.GetWorkflowRecipientsAsync(currentTenantId, "estimation_lead");
             }
             
             var notificationTitle = "Quotation Submitted";
@@ -811,16 +823,18 @@ namespace FieldZenPro.Infrastructure.Services
                 var customerName = q.Customer.Name;
                 var quoteNum = q.QuoteNumber;
                 var grandTotal = q.GrandTotal.ToString("N2");
+                var settings = await _branding.GetForTenantAsync(q.TenantId);
+                var companyName = !string.IsNullOrWhiteSpace(settings.DisplayName) ? settings.DisplayName : settings.LegalName;
 
                 await _queue.QueueBackgroundWorkItemAsync(async (serviceProvider, token) =>
                 {
-                    
                     var emailService = serviceProvider.GetRequiredService<IEmailService>();
 
                     var emailBody = EmailTemplateBuilder.BuildApprovedTemplate(
                         customerName,
                         quoteNum,
-                        grandTotal
+                        grandTotal,
+                        companyName
                     );
 
                     await emailService.SendEmailAsync(

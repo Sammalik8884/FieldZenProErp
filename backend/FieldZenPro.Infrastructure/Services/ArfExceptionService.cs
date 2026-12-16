@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using FieldZenPro.Application.DTOs.Finance;
 using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Domain.Constants;
 using FieldZenPro.Infrastructure.Persistence;
 using FieldZenPro.Domain.Entities;
 using FieldZenPro.Domain.Entities.Finance;
@@ -18,13 +19,20 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly ICurrentUserService _currentUserService;
         private readonly INotificationService _notificationService;
         private readonly UserManager<AppUser> _userManager;
+        private readonly ITenantPermissionService _permissions;
 
-        public ArfExceptionService(ApplicationDbContext context, ICurrentUserService currentUserService, INotificationService notificationService, UserManager<AppUser> userManager)
+        public ArfExceptionService(
+            ApplicationDbContext context,
+            ICurrentUserService currentUserService,
+            INotificationService notificationService,
+            UserManager<AppUser> userManager,
+            ITenantPermissionService permissions)
         {
             _context = context;
             _currentUserService = currentUserService;
             _notificationService = notificationService;
             _userManager = userManager;
+            _permissions = permissions;
         }
 
         public async Task<ArfExceptionRequestDto> CreateAsync(CreateArfExceptionRequestDto dto)
@@ -39,10 +47,16 @@ namespace FieldZenPro.Infrastructure.Services
             _context.ArfExceptionRequests.Add(entity);
             await _context.SaveChangesAsync();
 
-            var munawar = await _userManager.FindByEmailAsync("munawar.hasan@mytecheng.com");
-            if (munawar != null)
+            var tenantId = entity.TenantId > 0 ? entity.TenantId : (_currentUserService.TenantId ?? 0);
+            var ceoRecipients = await _permissions.GetWorkflowRecipientsAsync(tenantId, "ceo");
+            foreach (var ceo in ceoRecipients)
             {
-                await _notificationService.CreateNotificationAsync(munawar.Id, "New ARF Exception Request", $"{dto.EmployeeEmail} has requested an ARF bypass for amount {dto.RequestedAmount}.", "ARF_EXCEPTION", entity.Id);
+                await _notificationService.CreateNotificationAsync(
+                    ceo.Id,
+                    "New ARF Exception Request",
+                    $"{dto.EmployeeEmail} has requested an ARF bypass for amount {dto.RequestedAmount}.",
+                    "ARF_EXCEPTION",
+                    entity.Id);
             }
 
             return MapToDto(entity);
@@ -50,9 +64,9 @@ namespace FieldZenPro.Infrastructure.Services
 
         public async Task<ArfExceptionRequestDto> ApproveAsync(int id, ApproveArfExceptionRequestDto dto)
         {
-            if (_currentUserService.Email?.ToLower() != "munawar.hasan@mytecheng.com")
+            if (!await _permissions.HasCapabilityAsync(Capabilities.CeoOverride))
             {
-                throw new Exception("Only Munawar can approve ARF exceptions.");
+                throw new Exception("Only a CEO / authorized approver can approve ARF exceptions.");
             }
 
             var entity = await _context.ArfExceptionRequests.FindAsync(id);

@@ -28,6 +28,8 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly ISessionService _sessions;
         private readonly IHttpContextAccessor _http;
         private readonly ILogger<AuthService> _logger;
+        private readonly ITenantBrandingService _branding;
+        private readonly ITenantPermissionService _permissions;
 
         public AuthService(
              UserManager<AppUser> userManager,
@@ -38,7 +40,9 @@ namespace FieldZenPro.Infrastructure.Services
              ITokenService tokens,
              ISessionService sessions,
              IHttpContextAccessor http,
-             ILogger<AuthService> logger)
+             ILogger<AuthService> logger,
+             ITenantBrandingService branding,
+             ITenantPermissionService permissions)
         {
             _userManager = userManager;
             _roleManager = roleManager;
@@ -49,6 +53,8 @@ namespace FieldZenPro.Infrastructure.Services
             _sessions = sessions;
             _http = http;
             _logger = logger;
+            _branding = branding;
+            _permissions = permissions;
         }
 
 
@@ -68,6 +74,8 @@ namespace FieldZenPro.Infrastructure.Services
             await _context.Entry(newTenant).ReloadAsync();
 
             if (newTenant.Id == 0) throw new Exception("DB failed to generate ID");
+
+            await _branding.EnsureDefaultSettingsAsync(newTenant.Id, request.CompanyName);
 
             var user = new AppUser
             {
@@ -376,10 +384,16 @@ namespace FieldZenPro.Infrastructure.Services
             var token = _tokens.CreateAccessToken(authClaims);
 
             int planFeaturesVal = 0;
+            string companyName = string.Empty;
+            var capabilities = new List<string>();
             if (user.TenantId > 0)
             {
                 var planFeatures = await _subscriptionService.GetPlanFeaturesAsync(user.TenantId);
                 planFeaturesVal = (int)planFeatures;
+                var settings = await _branding.GetForTenantAsync(user.TenantId);
+                companyName = settings.DisplayName;
+                var capSet = await _permissions.GetCapabilitiesForUserAsync(user.TenantId, user.Id, userRoles);
+                capabilities = capSet.OrderBy(c => c).ToList();
             }
 
             return new AuthResponse
@@ -388,6 +402,8 @@ namespace FieldZenPro.Infrastructure.Services
                 RefreshToken = refreshToken,
                 ExpiresInSeconds = (int)_tokens.AccessTokenLifetime.TotalSeconds,
                 Email = user.Email,
+                Capabilities = capabilities,
+                CompanyName = companyName,
                 FullName = user.FullName,
                 Designation = user.Designation,
                 Roles = userRoles.ToList(),

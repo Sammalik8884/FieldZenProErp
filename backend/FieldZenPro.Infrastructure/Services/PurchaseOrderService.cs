@@ -19,6 +19,7 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly IPdfService _pdfService;
         private readonly ICurrentUserService _currentUserService;
         private readonly IDocumentNumberService _docNumbers;
+        private readonly ITenantBrandingService _branding;
 
         public PurchaseOrderService(
             IPurchaseOrderRepository poRepo, 
@@ -26,7 +27,8 @@ namespace FieldZenPro.Infrastructure.Services
             IInventoryService inventoryService,
             IEmailService emailService,
             IPdfService pdfService,
-            IDocumentNumberService docNumbers)
+            IDocumentNumberService docNumbers,
+            ITenantBrandingService branding)
         {
             _docNumbers = docNumbers;
             _poRepo = poRepo;
@@ -34,6 +36,7 @@ namespace FieldZenPro.Infrastructure.Services
             _inventoryService = inventoryService;
             _emailService = emailService;
             _pdfService = pdfService;
+            _branding = branding;
         }
 
         public async Task<List<Vendor>> GetAllVendorsAsync()
@@ -128,13 +131,15 @@ namespace FieldZenPro.Infrastructure.Services
         public async Task<PurchaseOrder> CreatePOAsync(CreatePODto dto)
         {
             var poTenantId = _currentUserService.TenantId ?? throw new UnauthorizedAccessException("Tenant context required.");
+            var rawPrefix = (await _branding.GetForTenantAsync(poTenantId)).PoPrefix;
+            var poPrefix = string.IsNullOrWhiteSpace(rawPrefix) ? "PO" : rawPrefix.Trim().TrimEnd('-');
             var poDay = DateTime.UtcNow.ToString("yyyyMMdd");
             var poSeq = await _docNumbers.NextAsync(poTenantId, "PO", poDay);
             var po = new PurchaseOrder
             {
                 VendorId = dto.VendorId,
                 TargetWarehouseId = dto.TargetWarehouseId,
-                PONumber = $"PO-{poDay}-{poSeq:D4}",
+                PONumber = $"{poPrefix}-{poDay}-{poSeq:D4}",
                 OrderDate = DateTime.UtcNow,
                 ExpectedDeliveryDate = dto.ExpectedDeliveryDate,
                 Status = POStatus.Draft
@@ -239,8 +244,15 @@ namespace FieldZenPro.Infrastructure.Services
             // Generate the PDF
             var pdfBytes = await _pdfService.GeneratePurchaseOrderPdfAsync(poId);
 
+            var poTenantId = po.TenantId > 0 ? po.TenantId : (_currentUserService.TenantId ?? 0);
+            var settings = await _branding.GetForTenantAsync(poTenantId);
+            var senderName = !string.IsNullOrWhiteSpace(settings.DisplayName)
+                ? settings.DisplayName
+                : (!string.IsNullOrWhiteSpace(settings.LegalName) ? settings.LegalName : "FieldZenPro");
+            var legalSignOff = !string.IsNullOrWhiteSpace(settings.LegalName) ? settings.LegalName : senderName;
+
             // Construct Email
-            string subject = $"Purchase Order #{po.PONumber} from MY TECH ENGINEERING";
+            string subject = $"Purchase Order #{po.PONumber} from {senderName}";
             string body = $@"
                 <div style='font-family: Arial, sans-serif;'>
                     <h2>Purchase Order #{po.PONumber}</h2>
@@ -249,7 +261,7 @@ namespace FieldZenPro.Infrastructure.Services
                     <p>If you have any questions or concerns regarding this order, please reply to this email.</p>
                     <br/>
                     <p>Thank you,</p>
-                    <p><strong>MY TECH ENGINEERING COMPANY PVT LTD</strong></p>
+                    <p><strong>{legalSignOff}</strong></p>
                 </div>
             ";
 

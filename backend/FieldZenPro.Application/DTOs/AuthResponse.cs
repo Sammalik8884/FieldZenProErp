@@ -13,6 +13,8 @@ namespace FieldZenPro.Application.DTOs
         public string FullName { get; set; } = string.Empty;
         public string Designation { get; set; } = string.Empty;
         public List<string> Roles { get; set; }
+        public List<string> Capabilities { get; set; } = new();
+        public string CompanyName { get; set; } = string.Empty;
         public int PlanFeatures { get; set; }
 
         /// <summary>Opaque rotating refresh token. Store it securely and exchange it at /api/Auth/refresh.</summary>

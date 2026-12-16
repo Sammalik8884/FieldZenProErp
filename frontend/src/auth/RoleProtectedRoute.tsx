@@ -1,24 +1,25 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "./AuthContext";
-import { isAuthorizedWorkEmail } from "../utils/authorizedEmails";
 
 interface RoleProtectedRouteProps {
     allowedRoles: string[];
-    allowedEmails?: string[];
+    requiredCapabilities?: string[];
 }
 
-export const RoleProtectedRoute = ({ allowedRoles, allowedEmails }: RoleProtectedRouteProps) => {
-    const { isAuthenticated, hasRole, user } = useAuth();
+export const RoleProtectedRoute = ({ allowedRoles, requiredCapabilities }: RoleProtectedRouteProps) => {
+    const { isAuthenticated, hasRole, hasCapability } = useAuth();
 
     if (!isAuthenticated) {
         return <Navigate to="/login" replace />;
     }
 
-    const isEmailAllowed = (allowedEmails && user?.email && allowedEmails.map(e => e.toLowerCase()).includes(user.email.toLowerCase())) || isAuthorizedWorkEmail(user?.email);
-    const isRoleAllowed = hasRole(allowedRoles) || isAuthorizedWorkEmail(user?.email);
+    const isRoleAllowed = allowedRoles.length > 0 && hasRole(allowedRoles);
+    const isCapabilityAllowed = Boolean(
+        requiredCapabilities && requiredCapabilities.length > 0 && hasCapability(requiredCapabilities)
+    );
 
-    if (!isRoleAllowed && !isEmailAllowed) {
-        return <Navigate to="/" replace />; // Redirect unauthorized users to dashboard
+    if (!isRoleAllowed && !isCapabilityAllowed) {
+        return <Navigate to="/" replace />;
     }
 
     return <Outlet />;

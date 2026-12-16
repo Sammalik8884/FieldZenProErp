@@ -20,8 +20,8 @@ export interface VehicleTravelFormDto {
     createdByUserId: string;
     createdByUserName: string;
     status?: string;
-    approvedByShahbazAt?: string;
-    approvedByMunawarAt?: string;
+    approvedByDirectorAt?: string;
+    approvedByCeoAt?: string;
     attachments: VehicleTravelFormAttachmentDto[];
 }
 

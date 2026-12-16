@@ -23,8 +23,8 @@ namespace FieldZenPro.Infrastructure.Services
         {
             var email = new MimeMessage();
 
-            var senderName = !string.IsNullOrWhiteSpace(_config["EmailSettings:SenderName"]) ? _config["EmailSettings:SenderName"] : "MyTech ERP System";
-            var senderEmail = !string.IsNullOrWhiteSpace(_config["EmailSettings:SenderEmail"]) ? _config["EmailSettings:SenderEmail"] : "mytechfms@gmail.com";
+            var senderName = !string.IsNullOrWhiteSpace(_config["EmailSettings:SenderName"]) ? _config["EmailSettings:SenderName"] : "FieldZenPro";
+            var senderEmail = !string.IsNullOrWhiteSpace(_config["EmailSettings:SenderEmail"]) ? _config["EmailSettings:SenderEmail"] : "fieldzenpro@gmail.com";
             email.From.Add(new MailboxAddress(senderName, senderEmail));
             email.To.Add(MailboxAddress.Parse(toEmail ?? string.Empty));
             email.Subject = subject;
@@ -50,8 +50,8 @@ namespace FieldZenPro.Infrastructure.Services
         {
             var email = new MimeMessage();
 
-            var senderName = !string.IsNullOrWhiteSpace(_config["EmailSettings:SenderName"]) ? _config["EmailSettings:SenderName"] : "MyTech ERP System";
-            var senderEmail = !string.IsNullOrWhiteSpace(_config["EmailSettings:SenderEmail"]) ? _config["EmailSettings:SenderEmail"] : "mytechfms@gmail.com";
+            var senderName = !string.IsNullOrWhiteSpace(_config["EmailSettings:SenderName"]) ? _config["EmailSettings:SenderName"] : "FieldZenPro";
+            var senderEmail = !string.IsNullOrWhiteSpace(_config["EmailSettings:SenderEmail"]) ? _config["EmailSettings:SenderEmail"] : "fieldzenpro@gmail.com";
             email.From.Add(new MailboxAddress(senderName, senderEmail));
             email.To.Add(MailboxAddress.Parse(toEmail ?? string.Empty));
             email.Subject = subject;
@@ -83,7 +83,7 @@ namespace FieldZenPro.Infrastructure.Services
                 var useSsl = string.IsNullOrWhiteSpace(useSslStr) ? true : bool.Parse(useSslStr);
                 
                 var password = !string.IsNullOrWhiteSpace(_config["EmailSettings:Password"]) ? _config["EmailSettings:Password"] : string.Empty;
-                var emailFrom = !string.IsNullOrWhiteSpace(_config["EmailSettings:SenderEmail"]) ? _config["EmailSettings:SenderEmail"] : "mytechfms@gmail.com";
+                var emailFrom = !string.IsNullOrWhiteSpace(_config["EmailSettings:SenderEmail"]) ? _config["EmailSettings:SenderEmail"] : "fieldzenpro@gmail.com";
 
                 await smtp.ConnectAsync(server, port, useSsl ? MailKit.Security.SecureSocketOptions.StartTls : MailKit.Security.SecureSocketOptions.Auto);
                 await smtp.AuthenticateAsync(emailFrom, password);

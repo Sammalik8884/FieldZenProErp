@@ -1,11 +1,12 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using FieldZenPro.Application.DTOs.HR;
 using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Domain.Constants;
 using FieldZenPro.Domain.Entities.HR;
-
 using FieldZenPro.Infrastructure.Persistence;
 
 namespace FieldZenPro.Infrastructure.Services.HR
@@ -14,20 +15,16 @@ namespace FieldZenPro.Infrastructure.Services.HR
     {
         private readonly ApplicationDbContext _context;
         private readonly IBlobService _blobService;
+        private readonly ITenantPermissionService _permissions;
 
-        private readonly string[] _privilegedEmails = new[] 
-        { 
-            "asma@mytecheng.com",
-            "faisal.ghani@mytecheng.com", 
-            "abdul.majeed@mytecheng.com",
-            "shahbaz.ali@mytecheng.com", 
-            "munawar.hasan@mytecheng.com" 
-        };
-
-        public VehicleTravelFormService(ApplicationDbContext context, IBlobService blobService)
+        public VehicleTravelFormService(
+            ApplicationDbContext context,
+            IBlobService blobService,
+            ITenantPermissionService permissions)
         {
             _context = context;
             _blobService = blobService;
+            _permissions = permissions;
         }
 
         public async Task<VehicleTravelFormDto> CreateAsync(CreateVehicleTravelFormDto dto, string userId)
@@ -43,7 +40,7 @@ namespace FieldZenPro.Infrastructure.Services.HR
                 EndReading = dto.EndReading,
                 CurrentDate = dto.CurrentDate,
                 CreatedByUserId = userId,
-                Status = "Pending"
+                Status = "PendingDirector"
             };
 
             if (dto.Attachments != null && dto.Attachments.Any())
@@ -67,7 +64,7 @@ namespace FieldZenPro.Infrastructure.Services.HR
                 .Include(v => v.Attachments)
                 .FirstOrDefaultAsync(v => v.Id == entity.Id);
 
-            return MapToDto(savedEntity);
+            return MapToDto(savedEntity!);
         }
 
         public async Task<List<VehicleTravelFormDto>> GetAllAsync(string userEmail, string userId)
@@ -77,18 +74,17 @@ namespace FieldZenPro.Infrastructure.Services.HR
                 .Include(v => v.Attachments)
                 .AsQueryable();
 
-            if (!string.IsNullOrEmpty(userEmail) && _privilegedEmails.Contains(userEmail.ToLower()))
+            bool canViewAll = await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove);
+            bool hasCeoOverride = await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+
+            if (canViewAll)
             {
-                var lowerEmail = userEmail.ToLower();
-                if (lowerEmail == "munawar.hasan@mytecheng.com")
-                {
-                    // Munawar sees only forms approved by Shahbaz
-                    query = query.Where(v => v.Status == "PendingMunawar" || v.Status == "Approved");
-                }
-                else
-                {
-                    // Shahbaz and Faisal see all forms
-                }
+                // Accounts / Director / CEO with full view see all forms
+            }
+            else if (hasCeoOverride)
+            {
+                query = query.Where(v => v.Status == "PendingCEO" || v.Status == "PendingMunawar" || v.Status == "Approved");
             }
             else
             {
@@ -104,16 +100,25 @@ namespace FieldZenPro.Infrastructure.Services.HR
             var entity = await _context.VehicleTravelForms.FindAsync(id);
             if (entity == null) return;
 
-            var lowerEmail = userEmail?.ToLower();
-            if (lowerEmail == "shahbaz.ali@mytecheng.com" && (string.IsNullOrEmpty(entity.Status) || entity.Status == "Pending"))
+            bool isStage1Pending = string.IsNullOrEmpty(entity.Status) ||
+                                   entity.Status == "Pending" ||
+                                   entity.Status == "PendingDirector" ||
+                                   entity.Status == "Pending Shahbaz";
+
+            bool isStage2Pending = entity.Status == "PendingCEO" ||
+                                   entity.Status == "PendingMunawar";
+
+            if (isStage1Pending && await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove))
             {
-                entity.Status = "PendingMunawar";
+                entity.Status = "PendingCEO";
                 entity.ApprovedByShahbazAt = DateTime.UtcNow;
+                entity.UpdatedAt = DateTime.UtcNow;
             }
-            else if (lowerEmail == "munawar.hasan@mytecheng.com" && entity.Status == "PendingMunawar")
+            else if (isStage2Pending && await _permissions.HasCapabilityAsync(Capabilities.CeoOverride))
             {
                 entity.Status = "Approved";
                 entity.ApprovedByMunawarAt = DateTime.UtcNow;
+                entity.UpdatedAt = DateTime.UtcNow;
             }
 
             await _context.SaveChangesAsync();
@@ -135,6 +140,9 @@ namespace FieldZenPro.Infrastructure.Services.HR
                 CurrentDate = entity.CurrentDate,
                 CreatedByUserId = entity.CreatedByUserId,
                 CreatedByUserName = entity.CreatedByUser?.FullName,
+                Status = entity.Status,
+                ApprovedByShahbazAt = entity.ApprovedByShahbazAt,
+                ApprovedByMunawarAt = entity.ApprovedByMunawarAt,
                 Attachments = entity.Attachments?.Select(a => new VehicleTravelFormAttachmentDto
                 {
                     Id = a.Id,

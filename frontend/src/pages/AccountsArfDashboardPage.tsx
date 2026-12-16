@@ -1,4 +1,4 @@
-import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
+
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { amountRequestApi, AmountRequestFormDto } from "../api/amountRequestApi";
@@ -46,8 +46,8 @@ const RemarkSelect = ({ name, defaultValue }: { name: string, defaultValue?: str
 };
 
 const AccountsArfDashboardPage = () => {
-    const { user } = useAuth();
-    const isMajeed = user?.email?.toLowerCase() === "abdul.majeed@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
+    const { hasCapability } = useAuth();
+    const canReleasePayment = hasCapability("accounts.release_payment");
     const [activeTab, setActiveTab] = useState<"pending" | "partial" | "completed">("pending");
     
     const [pendingForms, setPendingForms] = useState<AmountRequestFormDto[]>([]);
@@ -419,7 +419,7 @@ const AccountsArfDashboardPage = () => {
                 >
                     Partially Paid ({partialForms.length})
                 </button>
-                {!isMajeed && (
+                {canReleasePayment && (
                     <button
                         onClick={() => setActiveTab("completed")}
                         className={`px-6 py-2.5 text-sm font-medium rounded-lg transition-all ${
@@ -529,7 +529,7 @@ const AccountsArfDashboardPage = () => {
                                             </td>
                                             <td className="p-4 text-right">
                                                 <button onClick={() => setSelectedForm(form)} className="text-primary hover:text-primary/80 font-medium text-sm transition-colors">
-                                                    {isMajeed ? "View" : "View & Release"}
+                                                    {canReleasePayment ? "View & Release" : "View"}
                                                 </button>
                                             </td>
                                         </tr>
@@ -638,7 +638,7 @@ const AccountsArfDashboardPage = () => {
                                                         </div>
                                                     )}
 
-                                                    {(activeTab === "pending" || activeTab === "partial") && !isMajeed && remaining > 0 ? (
+                                                    {(activeTab === "pending" || activeTab === "partial") && canReleasePayment && remaining > 0 ? (
                                                         <form onSubmit={handleReleaseAmount} className="space-y-3 pt-2">
                                                             <div className="font-semibold text-primary mb-2 border-b border-border/50 pb-1">{selectedForm.accountsReleasedAmount ? "Add Another Payment" : "Initial Release"}</div>
                                                             <div><label className="block text-muted-foreground mb-1">Date of Entry</label><input name="dateOfEntry" type="date" required className="w-full p-2 rounded border border-input bg-background" /></div>
@@ -684,7 +684,7 @@ const AccountsArfDashboardPage = () => {
                                                             </button>
                                                         </form>
                                                     ) : (
-                                                        <div className="text-center text-muted-foreground text-sm italic py-4">{isMajeed ? "You don't have permission to release funds." : (remaining === 0 ? "Fully Paid." : "Not available.")}</div>
+                                                        <div className="text-center text-muted-foreground text-sm italic py-4">{!canReleasePayment ? "You don't have permission to release funds." : (remaining === 0 ? "Fully Paid." : "Not available.")}</div>
                                                     )}
                                                 </div>
                                             );

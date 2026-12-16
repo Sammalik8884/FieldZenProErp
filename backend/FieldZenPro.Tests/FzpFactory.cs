@@ -44,6 +44,7 @@ public class FakeBlobService : IBlobService
 public class FzpFactory : WebApplicationFactory<Program>
 {
     public const string TestPassword = "Passw0rd!x";
+    public const string PlatformOwnerEmail = "platform.owner@fieldzenpro.test";
     private readonly string _dbName = "FZP_Test_" + Guid.NewGuid().ToString("N");
     private readonly string _masterConnection = "Server=(localdb)\\MSSQLLocalDB;Database=master;Trusted_Connection=True;TrustServerCertificate=True;";
 
@@ -59,7 +60,7 @@ public class FzpFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("JwtSettings__Key", "integration-test-signing-key-0123456789-abcdef");
         Environment.SetEnvironmentVariable("JwtSettings__Issuer", "FieldZenPro");
         Environment.SetEnvironmentVariable("JwtSettings__Audience", "FieldZenPro_Users");
-        Environment.SetEnvironmentVariable("Platform__OwnerEmails__0", "usamamalikwork1@gmail.com");
+        Environment.SetEnvironmentVariable("Platform__OwnerEmails__0", PlatformOwnerEmail);
         Environment.SetEnvironmentVariable("App__FrontendBaseUrl", "https://app.test");
     }
 

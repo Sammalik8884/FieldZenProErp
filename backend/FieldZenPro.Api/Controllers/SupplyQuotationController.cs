@@ -2,10 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FieldZenPro.Application.DTOs.Quotations;
 using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Domain.Constants;
 using System.Security.Claims;
 using System.Threading.Tasks;
-using System.Linq;
-using System.Collections.Generic;
 
 namespace FieldZenPro.Api.Controllers
 {
@@ -15,31 +14,21 @@ namespace FieldZenPro.Api.Controllers
     public class SupplyQuotationController : ControllerBase
     {
         private readonly ISupplyQuotationService _service;
-        
-        // Only these users are allowed
-        private readonly List<string> _allowedEmails = new List<string>
-        {
-            "ahmed.faisal@mytecheng.com",
-            "kaleemmullah@mytecheng.com",
-            "kaleemullah@mytecheng.com",
-            "munawar.hasan@mytecheng.com"
-        };
+        private readonly ITenantPermissionService _permissions;
 
-        public SupplyQuotationController(ISupplyQuotationService service)
+        public SupplyQuotationController(ISupplyQuotationService service, ITenantPermissionService permissions)
         {
             _service = service;
+            _permissions = permissions;
         }
 
-        private bool IsAuthorized()
-        {
-            var email = User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email");
-            return !string.IsNullOrEmpty(email) && _allowedEmails.Contains(email.ToLower());
-        }
+        private Task<bool> IsAuthorizedAsync() =>
+            _permissions.HasCapabilityAsync(Capabilities.SupplyQuotationsAccess);
 
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            if (!IsAuthorized()) return Forbid();
+            if (!await IsAuthorizedAsync()) return Forbid();
             var quotes = await _service.GetAllSupplyQuotationsAsync();
             return Ok(quotes);
         }
@@ -47,7 +36,7 @@ namespace FieldZenPro.Api.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            if (!IsAuthorized()) return Forbid();
+            if (!await IsAuthorizedAsync()) return Forbid();
             var quote = await _service.GetSupplyQuotationByIdAsync(id);
             if (quote == null) return NotFound();
             return Ok(quote);
@@ -56,7 +45,7 @@ namespace FieldZenPro.Api.Controllers
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateSupplyQuotationDto dto)
         {
-            if (!IsAuthorized()) return Forbid();
+            if (!await IsAuthorizedAsync()) return Forbid();
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var quote = await _service.CreateSupplyQuotationAsync(dto, userId);
             return Ok(quote);
@@ -65,7 +54,7 @@ namespace FieldZenPro.Api.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] CreateSupplyQuotationDto dto)
         {
-            if (!IsAuthorized()) return Forbid();
+            if (!await IsAuthorizedAsync()) return Forbid();
             var quote = await _service.UpdateSupplyQuotationAsync(id, dto);
             return Ok(quote);
         }
@@ -73,7 +62,7 @@ namespace FieldZenPro.Api.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            if (!IsAuthorized()) return Forbid();
+            if (!await IsAuthorizedAsync()) return Forbid();
             await _service.DeleteSupplyQuotationAsync(id);
             return NoContent();
         }
@@ -81,7 +70,7 @@ namespace FieldZenPro.Api.Controllers
         [HttpGet("{id}/pdf")]
         public async Task<IActionResult> GeneratePdf(int id)
         {
-            if (!IsAuthorized()) return Forbid();
+            if (!await IsAuthorizedAsync()) return Forbid();
             var quote = await _service.GetSupplyQuotationByIdAsync(id);
             if (quote == null) return NotFound();
             var pdfBytes = await _service.GeneratePdfAsync(id);
@@ -94,7 +83,7 @@ namespace FieldZenPro.Api.Controllers
         [HttpGet("{id}/excel")]
         public async Task<IActionResult> GenerateExcel(int id)
         {
-            if (!IsAuthorized()) return Forbid();
+            if (!await IsAuthorizedAsync()) return Forbid();
             var quote = await _service.GetSupplyQuotationByIdAsync(id);
             if (quote == null) return NotFound();
             var excelBytes = await _service.GenerateExcelAsync(id);

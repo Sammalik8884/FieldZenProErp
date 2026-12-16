@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FieldZenPro.Application.DTOs.Finance;
 using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Domain.Constants;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace FieldZenPro.Api.Controllers
@@ -12,10 +14,12 @@ namespace FieldZenPro.Api.Controllers
     public class ExpensesController : ControllerBase
     {
         private readonly IExpenseService _expenseService;
+        private readonly ITenantPermissionService _permissions;
 
-        public ExpensesController(IExpenseService expenseService)
+        public ExpensesController(IExpenseService expenseService, ITenantPermissionService permissions)
         {
             _expenseService = expenseService;
+            _permissions = permissions;
         }
 
         [HttpGet]
@@ -56,13 +60,10 @@ namespace FieldZenPro.Api.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id, [FromQuery] bool deleteArf = false)
         {
-            var reviewerEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "";
             var roles = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value).ToList();
-            
             var allowedRoles = new[] { "CEO", "Admin" };
-            var allowedEmails = new[] { "munawar.hasan@mytecheng.com" };
 
-            if (!roles.Any(r => allowedRoles.Contains(r)) && !allowedEmails.Contains(reviewerEmail, StringComparer.OrdinalIgnoreCase))
+            if (!roles.Any(r => allowedRoles.Contains(r)) && !await _permissions.HasCapabilityAsync(Capabilities.CeoOverride))
             {
                 return Forbid();
             }
@@ -77,11 +78,9 @@ namespace FieldZenPro.Api.Controllers
         {
             var reviewerEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "";
             var roles = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value).ToList();
-            
             var allowedRoles = new[] { "CEO", "Admin", "Accounts Assistant", "Accounts Head" };
-            var allowedEmails = new[] { "asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com" };
 
-            if (!roles.Any(r => allowedRoles.Contains(r)) && !allowedEmails.Contains(reviewerEmail, StringComparer.OrdinalIgnoreCase))
+            if (!roles.Any(r => allowedRoles.Contains(r)) && !await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess))
             {
                 return Forbid();
             }

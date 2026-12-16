@@ -1,3 +1,4 @@
+using FieldZenPro.Application.DTOs.Company;
 using FieldZenPro.Domain.Inventory;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -10,12 +11,14 @@ namespace FieldZenPro.Infrastructure.PDF
     public class PurchaseOrderDocument : IDocument
     {
         public PurchaseOrder PurchaseOrder { get; }
+        public TenantSettingsDto? Settings { get; }
         private readonly Color BrandColor = Color.FromHex("#006CA9");
         private readonly Color AccentColor = Color.FromHex("#333333");
 
-        public PurchaseOrderDocument(PurchaseOrder purchaseOrder)
+        public PurchaseOrderDocument(PurchaseOrder purchaseOrder, TenantSettingsDto? settings = null)
         {
             PurchaseOrder = purchaseOrder;
+            Settings = settings;
         }
 
         public DocumentMetadata GetMetadata() => DocumentMetadata.Default;
@@ -38,22 +41,37 @@ namespace FieldZenPro.Infrastructure.PDF
 
         void ComposeHeader(IContainer container)
         {
-            var logoPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "logo.png");
+            var useLegacy = Settings?.UseLegacyStaticLetterhead == true;
+            var logoPath = useLegacy
+                ? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "logo.png")
+                : string.Empty;
 
             container.Row(row =>
             {
                 row.RelativeItem().Column(col =>
                 {
-                    if (File.Exists(logoPath))
+                    if (useLegacy && !string.IsNullOrEmpty(logoPath) && File.Exists(logoPath))
                     {
                         col.Item().Height(60).Image(logoPath).FitArea();
                     }
                     else
                     {
-                        col.Item().Text("MY TECH").FontSize(24).Bold().FontColor(BrandColor);
-                        col.Item().Text("ENGINEERING COMPANY PVT LTD").FontSize(14).Bold().FontColor(BrandColor);
+                        var primaryTitle = !string.IsNullOrWhiteSpace(Settings?.DisplayName)
+                            ? Settings!.DisplayName
+                            : (!string.IsNullOrWhiteSpace(Settings?.LegalName) ? Settings!.LegalName : "Company");
+                        col.Item().Text(primaryTitle).FontSize(20).Bold().FontColor(BrandColor);
+
+                        if (!string.IsNullOrWhiteSpace(Settings?.LegalName) &&
+                            !string.Equals(Settings!.LegalName, primaryTitle, StringComparison.OrdinalIgnoreCase))
+                        {
+                            col.Item().Text(Settings.LegalName).FontSize(11).SemiBold().FontColor(BrandColor);
+                        }
                     }
-                    col.Item().PaddingTop(2).Text("Fire Protection | HVAC | Fabrication | Services").FontSize(9).Italic().FontColor(Colors.Grey.Medium);
+
+                    if (!string.IsNullOrWhiteSpace(Settings?.Tagline))
+                    {
+                        col.Item().PaddingTop(2).Text(Settings!.Tagline).FontSize(9).Italic().FontColor(Colors.Grey.Medium);
+                    }
                 });
 
                 row.ConstantItem(200).AlignRight().Column(col =>
@@ -186,25 +204,60 @@ namespace FieldZenPro.Infrastructure.PDF
             container.Column(col =>
             {
                 col.Item().LineHorizontal(2).LineColor(BrandColor);
-                col.Item().PaddingTop(5).Row(row => 
+
+                bool hasAddress = !string.IsNullOrWhiteSpace(Settings?.HeadOfficeAddress);
+                bool hasContact = !string.IsNullOrWhiteSpace(Settings?.Phone) || !string.IsNullOrWhiteSpace(Settings?.SupportEmail);
+                bool hasIdentity = !string.IsNullOrWhiteSpace(Settings?.NtnNumber) || !string.IsNullOrWhiteSpace(Settings?.Website);
+
+                if (hasAddress || hasContact || hasIdentity)
                 {
-                    row.RelativeItem().Column(c => {
-                        c.Item().Text("Head Office:").Bold().FontSize(8);
-                        c.Item().Text("B-278, Basement Floor, Gulistan-e-Jouhar\nBlock 2 Opposite Shaikh Zaid University,\nKarachi, Pakistan, 75200.").FontSize(7);
+                    col.Item().PaddingTop(5).Row(row =>
+                    {
+                        bool needDivider = false;
+
+                        if (hasAddress)
+                        {
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item().Text("Head Office:").Bold().FontSize(8);
+                                c.Item().Text(Settings!.HeadOfficeAddress).FontSize(7);
+                            });
+                            needDivider = true;
+                        }
+
+                        if (hasContact)
+                        {
+                            if (needDivider)
+                                row.AutoItem().PaddingHorizontal(5).LineVertical(30).LineColor(Colors.Grey.Medium);
+
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item().Text("Contact:").Bold().FontSize(8);
+                                if (!string.IsNullOrWhiteSpace(Settings!.Phone))
+                                    c.Item().Text(Settings.Phone).FontSize(7);
+                                if (!string.IsNullOrWhiteSpace(Settings.SupportEmail))
+                                    c.Item().Text(Settings.SupportEmail).FontSize(7);
+                            });
+                            needDivider = true;
+                        }
+
+                        if (hasIdentity)
+                        {
+                            if (needDivider)
+                                row.AutoItem().PaddingHorizontal(5).LineVertical(30).LineColor(Colors.Grey.Medium);
+
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item().Text("Business Identity:").Bold().FontSize(8);
+                                if (!string.IsNullOrWhiteSpace(Settings!.NtnNumber))
+                                    c.Item().Text($"NTN: {Settings.NtnNumber}").FontSize(7);
+                                if (!string.IsNullOrWhiteSpace(Settings.Website))
+                                    c.Item().Text(Settings.Website).FontSize(7).FontColor(BrandColor);
+                            });
+                        }
                     });
-                    row.AutoItem().PaddingHorizontal(5).LineVertical(30).LineColor(Colors.Grey.Medium);
-                    row.RelativeItem().Column(c => {
-                        c.Item().Text("Contact:").Bold().FontSize(8);
-                        c.Item().Text("+92-213-4187188").FontSize(7);
-                        c.Item().Text("info@mytecheng.com").FontSize(7);
-                    });
-                    row.AutoItem().PaddingHorizontal(5).LineVertical(30).LineColor(Colors.Grey.Medium);
-                    row.RelativeItem().Column(c => {
-                        c.Item().Text("Business Identity:").Bold().FontSize(8);
-                        c.Item().Text("NTN: 8129759-4").FontSize(7);
-                        c.Item().Text("www.mytecheng.com").FontSize(7).FontColor(BrandColor);
-                    });
-                });
+                }
+
                 col.Item().PaddingTop(5).AlignCenter().Text(x =>
                 {
                     x.Span("Page ");

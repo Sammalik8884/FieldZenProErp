@@ -25,7 +25,7 @@ export function SalesInvoiceForm() {
     const { id } = useParams();
     const navigate = useNavigate();
     
-    const [invoiceNumber, setInvoiceNumber] = useState("MTG-");
+    const [invoiceNumber, setInvoiceNumber] = useState("");
     const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().substring(0, 10));
     const [invoiceType, setInvoiceType] = useState("Sales Tax Invoice");
     const [customerName, setCustomerName] = useState("");
@@ -36,7 +36,7 @@ export function SalesInvoiceForm() {
     const [scopeOfWork, setScopeOfWork] = useState("");
     const [poRef, setPoRef] = useState("");
     const [sesRef, setSesRef] = useState("");
-    const [companyNtnRef, setCompanyNtnRef] = useState("7600035-3");
+    const [companyNtnRef, setCompanyNtnRef] = useState("");
     
     const [items, setItems] = useState<any[]>([{ sNo: 1, description: "", itemReferenceNumber: "", quantity: 1, unit: "", rate: 0, amount: 0 }]);
 
@@ -51,6 +51,34 @@ export function SalesInvoiceForm() {
     useEffect(() => {
         if (id) {
             fetchData();
+        } else {
+            api.get("/company/settings")
+                .then((res) => {
+                    const s = res.data;
+                    if (!s) return;
+                    setCompanyNtnRef(s.ntnNumber || "");
+                    if (typeof s.defaultGstPercent === "number") {
+                        setGstPercentage(s.defaultGstPercent);
+                    }
+                    if (s.invoicePrefix) {
+                        setInvoiceNumber(`${s.invoicePrefix}-`);
+                    }
+                })
+                .catch(() => {
+                    api.get("/company/me")
+                        .then((r) => {
+                            const c = r.data?.company;
+                            if (!c) return;
+                            setCompanyNtnRef(c.ntnNumber || "");
+                            if (typeof c.defaultGstPercent === "number") {
+                                setGstPercentage(c.defaultGstPercent);
+                            }
+                            if (c.invoicePrefix) {
+                                setInvoiceNumber(`${c.invoicePrefix}-`);
+                            }
+                        })
+                        .catch(() => undefined);
+                });
         }
     }, [id]);
 
@@ -58,7 +86,7 @@ export function SalesInvoiceForm() {
         try {
             const res = await api.get(`/salesinvoice/${id}`);
             const d = res.data;
-            setInvoiceNumber(d.invoiceNumber || "MTG-");
+            setInvoiceNumber(d.invoiceNumber || "");
             setInvoiceDate(d.invoiceDate ? new Date(d.invoiceDate).toISOString().substring(0, 10) : new Date().toISOString().substring(0, 10));
             setInvoiceType(d.invoiceType || "Sales Tax Invoice");
             setCustomerName(d.customerName || "");
@@ -69,7 +97,7 @@ export function SalesInvoiceForm() {
             setScopeOfWork(d.scopeOfWork || "");
             setPoRef(d.poRef || "");
             setSesRef(d.sesRef || "");
-            setCompanyNtnRef(d.companyNtnRef || "7600035-3");
+            setCompanyNtnRef(d.companyNtnRef || "");
             
             if (d.items && d.items.length > 0) {
                 setItems(d.items);

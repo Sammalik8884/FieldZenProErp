@@ -1,4 +1,3 @@
-import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -9,7 +8,7 @@ import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 
 export const ApplicationFormsPage = () => {
-    const { user } = useAuth();
+    const { hasCapability } = useAuth();
     const navigate = useNavigate();
     const [forms, setForms] = useState<ApplicationFormDto[]>([]);
     const [loading, setLoading] = useState(true);
@@ -17,8 +16,8 @@ export const ApplicationFormsPage = () => {
     const [remarks, setRemarks] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const isDirector = user?.email?.toLowerCase() === 'shahbaz.ali@mytecheng.com' || isAuthorizedWorkEmail(user?.email);
-    const isCeo = user?.email?.toLowerCase() === 'munawar.hasan@mytecheng.com' || isAuthorizedWorkEmail(user?.email);
+    const isDirector = hasCapability('director.approve');
+    const isCeo = hasCapability('ceo.override');
 
     useEffect(() => {
         loadForms();

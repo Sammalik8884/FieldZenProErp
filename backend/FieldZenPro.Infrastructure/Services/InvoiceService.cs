@@ -17,28 +17,38 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly ApplicationDbContext _context;
         private readonly ITimeTrackingService _timeService; 
         private readonly FieldZenPro.Application.Interfaces.IDocumentNumberService _docNumbers;
+        private readonly ITenantBrandingService _branding;
 
-        public InvoiceService(ApplicationDbContext context , ITimeTrackingService timeTrackingService, FieldZenPro.Application.Interfaces.IDocumentNumberService docNumbers)
+        public InvoiceService(
+            ApplicationDbContext context,
+            ITimeTrackingService timeTrackingService,
+            FieldZenPro.Application.Interfaces.IDocumentNumberService docNumbers,
+            ITenantBrandingService branding)
         {
             _docNumbers = docNumbers;
             _timeService = timeTrackingService;
             _context = context;
+            _branding = branding;
         }
 
         private async Task<string> GenerateNextInvoiceNumberAsync(int tenantId)
         {
+            var rawPrefix = (await _branding.GetForTenantAsync(tenantId)).InvoicePrefix;
+            var prefix = string.IsNullOrWhiteSpace(rawPrefix) ? "INV-" : rawPrefix.Trim();
+
             // Atomic counter (no two invoices can ever get the same number); first use continues after the newest existing one.
             var next = await _docNumbers.NextAsync(tenantId, "INVOICE", "", async () =>
             {
                 var maxInvoice = await _context.Invoices
-                    .Where(i => i.TenantId == tenantId && i.InvoiceNumber.StartsWith("MTI-A"))
+                    .Where(i => i.TenantId == tenantId && i.InvoiceNumber.StartsWith(prefix))
                     .OrderByDescending(i => i.InvoiceNumber)
                     .FirstOrDefaultAsync();
-                if (maxInvoice != null && int.TryParse(maxInvoice.InvoiceNumber.Replace("MTI-A", ""), out int lastNum))
+                if (maxInvoice != null && maxInvoice.InvoiceNumber.Length > prefix.Length &&
+                    int.TryParse(maxInvoice.InvoiceNumber.Substring(prefix.Length), out int lastNum))
                     return lastNum;
                 return 0;
             });
-            return $"MTI-A{next:D4}";
+            return $"{prefix}{next:D4}";
         }
 
         public async Task<Invoice> CreateFromQuotationAsync(int quotationId)

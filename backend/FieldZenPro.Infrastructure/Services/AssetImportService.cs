@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using FieldZenPro.Application.DTOs.Asset;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Domain.Entities.CRM;
 using FieldZenPro.Domain.Enums;
 using FieldZenPro.Infrastructure.Persistence;
-using OfficeOpenXml;
 
 namespace FieldZenPro.Infrastructure.Services
 {
@@ -18,7 +18,6 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly ApplicationDbContext _context;
         private readonly ICurrentUserService _currentUserService;
 
-        // The exact expected format we give to the user
         private readonly string[] _expectedHeaders = new[] {
             "Name", "SerialNumber", "AssetType", "Status", "SiteId",
             "Location", "Floor", "Room", "Brand", "Model", "ManufacturingDate"
@@ -32,8 +31,6 @@ namespace FieldZenPro.Infrastructure.Services
 
         public async Task<AssetImportResultDto> ImportFromExcelOrCsvAsync(Stream fileStream, string fileName, bool isDryRun)
         {
-            ExcelPackage.License.SetNonCommercialPersonal("MyTechERP");
-
             var result = new AssetImportResultDto
             {
                 WasDryRun = isDryRun,
@@ -54,91 +51,89 @@ namespace FieldZenPro.Infrastructure.Services
                 .Where(a => a.TenantId == tenantId)
                 .Select(a => a.SerialNumber)
                 .ToListAsync();
-            
+
             var existingSerialNumbersSet = new HashSet<string>(existingSerialNumbers, StringComparer.OrdinalIgnoreCase);
 
             var newAssets = new List<Asset>();
-            int rowNumber = 0; 
+            int rowNumber = 0;
             bool isExcel = fileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase);
 
             try
             {
                 if (isExcel)
                 {
-                    using (var package = new ExcelPackage(fileStream))
-                    {
-                        var worksheet = package.Workbook.Worksheets.FirstOrDefault();
-                        if (worksheet == null) throw new Exception("No worksheet found in Excel file.");
-                        
-                        int colCount = worksheet.Dimension?.End.Column ?? 0;
-                        int rowCount = worksheet.Dimension?.End.Row ?? 0;
+                    using var workbook = new XLWorkbook(fileStream);
+                    var worksheet = workbook.Worksheets.FirstOrDefault();
+                    if (worksheet == null) throw new Exception("No worksheet found in Excel file.");
 
-                        if (colCount < 11)
+                    int colCount = worksheet.LastColumnUsed()?.ColumnNumber() ?? 0;
+                    int rowCount = worksheet.LastRowUsed()?.RowNumber() ?? 0;
+
+                    if (colCount < 11)
+                    {
+                        result.Errors.Add(0, $"Invalid format. Required 11 columns, found {colCount}. Please download and use the official template.");
+                        return result;
+                    }
+
+                    for (int col = 1; col <= 11; col++)
+                    {
+                        var headerVal = worksheet.Cell(1, col).GetFormattedString().Trim();
+                        if (!headerVal.Equals(_expectedHeaders[col - 1], StringComparison.OrdinalIgnoreCase))
                         {
-                            result.Errors.Add(0, $"Invalid format. Required 11 columns, found {colCount}. Please download and use the official template.");
+                            result.Errors.Add(0, $"Invalid Template Format. Expected column '{_expectedHeaders[col - 1]}' at position {col}, but got '{headerVal}'.");
+                            return result;
+                        }
+                    }
+
+                    for (int row = 2; row <= rowCount; row++)
+                    {
+                        rowNumber++;
+                        string[] cols = new string[11];
+                        for (int col = 1; col <= 11; col++)
+                        {
+                            var cell = worksheet.Cell(row, col);
+                            cols[col - 1] = cell.DataType == XLDataType.DateTime
+                                ? cell.GetDateTime().ToString("yyyy-MM-dd")
+                                : cell.GetFormattedString().Trim();
+                        }
+
+                        if (cols.All(string.IsNullOrWhiteSpace)) continue;
+                        ProcessRow(cols, validSites, existingSerialNumbersSet, tenantId.Value, result, newAssets, rowNumber);
+                    }
+                }
+                else
+                {
+                    using var reader = new StreamReader(fileStream);
+                    var headerLine = await reader.ReadLineAsync();
+                    if (headerLine != null)
+                    {
+                        var headers = headerLine.Split(',').Select(h => h.Trim()).ToList();
+                        if (headers.Count < 11)
+                        {
+                            result.Errors.Add(0, $"Invalid CSV format. Required 11 columns, found {headers.Count}. Please download and use the official template.");
                             return result;
                         }
 
-                        // Validate Exact Headers
-                        for (int col = 1; col <= 11; col++)
+                        for (int i = 0; i < 11; i++)
                         {
-                            var headerVal = worksheet.Cells[1, col].Value?.ToString()?.Trim() ?? "";
-                            if (!headerVal.Equals(_expectedHeaders[col - 1], StringComparison.OrdinalIgnoreCase))
+                            if (!headers[i].Equals(_expectedHeaders[i], StringComparison.OrdinalIgnoreCase))
                             {
-                                result.Errors.Add(0, $"Invalid Template Format. Expected column '{_expectedHeaders[col - 1]}' at position {col}, but got '{headerVal}'.");
+                                result.Errors.Add(0, $"Invalid Template Format. Expected column '{_expectedHeaders[i]}' at position {i + 1}, but got '{headers[i]}'.");
                                 return result;
                             }
                         }
-                        
-                        for (int row = 2; row <= rowCount; row++)
+
+                        while (!reader.EndOfStream)
                         {
                             rowNumber++;
+                            var line = await reader.ReadLineAsync();
+                            if (string.IsNullOrWhiteSpace(line)) continue;
+
+                            var parts = line.Split(',');
                             string[] cols = new string[11];
-                            for (int col = 1; col <= 11; col++)
-                            {
-                                cols[col - 1] = worksheet.Cells[row, col].Value?.ToString()?.Trim() ?? "";
-                            }
-                            
-                            if (cols.All(string.IsNullOrWhiteSpace)) continue;
+                            for (int i = 0; i < 11; i++) cols[i] = i < parts.Length ? parts[i].Trim() : "";
+
                             ProcessRow(cols, validSites, existingSerialNumbersSet, tenantId.Value, result, newAssets, rowNumber);
-                        }
-                    }
-                }
-                else // CSV
-                {
-                    using (var reader = new StreamReader(fileStream))
-                    {
-                        var headerLine = await reader.ReadLineAsync();
-                        if (headerLine != null)
-                        {
-                            var headers = headerLine.Split(',').Select(h => h.Trim()).ToList();
-                            if (headers.Count < 11)
-                            {
-                                result.Errors.Add(0, $"Invalid CSV format. Required 11 columns, found {headers.Count}. Please download and use the official template.");
-                                return result;
-                            }
-
-                            for (int i = 0; i < 11; i++)
-                            {
-                                if (!headers[i].Equals(_expectedHeaders[i], StringComparison.OrdinalIgnoreCase))
-                                {
-                                    result.Errors.Add(0, $"Invalid Template Format. Expected column '{_expectedHeaders[i]}' at position {i + 1}, but got '{headers[i]}'.");
-                                    return result;
-                                }
-                            }
-                            
-                            while (!reader.EndOfStream)
-                            {
-                                rowNumber++;
-                                var line = await reader.ReadLineAsync();
-                                if (string.IsNullOrWhiteSpace(line)) continue;
-                                
-                                var parts = line.Split(',');
-                                string[] cols = new string[11];
-                                for (int i = 0; i < 11; i++) cols[i] = i < parts.Length ? parts[i].Trim() : "";
-
-                                ProcessRow(cols, validSites, existingSerialNumbersSet, tenantId.Value, result, newAssets, rowNumber);
-                            }
                         }
                     }
                 }
@@ -154,24 +149,24 @@ namespace FieldZenPro.Infrastructure.Services
 
             if (isDryRun || result.Errors.Count > 0)
             {
-                result.IsSuccess = result.Errors.Count == 0; 
+                result.IsSuccess = result.Errors.Count == 0;
                 return result;
             }
 
             await _context.Assets.AddRangeAsync(newAssets);
             await _context.SaveChangesAsync();
-            
+
             result.IsSuccess = true;
             return result;
         }
 
         private void ProcessRow(
-            string[] cols, 
-            Dictionary<int, int> validSites, 
-            HashSet<string> existingSerialNumbersSet, 
-            int tenantId, 
-            AssetImportResultDto result, 
-            List<Asset> newAssets, 
+            string[] cols,
+            Dictionary<int, int> validSites,
+            HashSet<string> existingSerialNumbersSet,
+            int tenantId,
+            AssetImportResultDto result,
+            List<Asset> newAssets,
             int rowNumber)
         {
             string name = cols[0];
@@ -203,7 +198,7 @@ namespace FieldZenPro.Infrastructure.Services
             else
             {
                 rowIsValid = false; rowError += "Invalid SiteId format. ";
-                siteId = 0; 
+                siteId = 0;
             }
 
             if (!string.IsNullOrEmpty(serialNumber))
@@ -214,7 +209,7 @@ namespace FieldZenPro.Infrastructure.Services
                 }
                 else
                 {
-                    existingSerialNumbersSet.Add(serialNumber); 
+                    existingSerialNumbersSet.Add(serialNumber);
                 }
             }
 
@@ -222,7 +217,7 @@ namespace FieldZenPro.Infrastructure.Services
             {
                 rowIsValid = false; rowError += $"Invalid AssetType '{assetTypeStr}'. ";
             }
-            
+
             if (!Enum.TryParse(statusStr, true, out AssetStatus status))
             {
                 rowIsValid = false; rowError += $"Invalid Status '{statusStr}'. ";
@@ -236,7 +231,7 @@ namespace FieldZenPro.Infrastructure.Services
             if (!rowIsValid)
             {
                 result.Errors.Add(rowNumber, rowError.Trim());
-                return; 
+                return;
             }
 
             var newAsset = new Asset
@@ -252,11 +247,10 @@ namespace FieldZenPro.Infrastructure.Services
                 Brand = brand,
                 Model = model,
                 ManufacturingDate = manufacturingDate,
-                
                 TenantId = tenantId,
                 ExpiryDate = manufacturingDate.AddYears(5),
                 CategoryId = validSites.ContainsKey(siteId) ? validSites[siteId] : 0,
-                FlexibleData = null // Explicitly unused now
+                FlexibleData = null
             };
 
             newAssets.Add(newAsset);

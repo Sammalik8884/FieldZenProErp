@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using FieldZenPro.Application.DTOs.Finance;
 using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Domain.Constants;
 using FieldZenPro.Domain.Entities.Finance;
 using FieldZenPro.Infrastructure.Persistence;
 using System;
@@ -14,28 +15,32 @@ namespace FieldZenPro.Infrastructure.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly ICurrentUserService _currentUserService;
+        private readonly ITenantPermissionService _permissions;
+        private readonly IEmailService _emailService;
 
-        public ArfReturnService(ApplicationDbContext context, ICurrentUserService currentUserService)
+        public ArfReturnService(
+            ApplicationDbContext context,
+            ICurrentUserService currentUserService,
+            ITenantPermissionService permissions,
+            IEmailService emailService)
         {
             _context = context;
             _currentUserService = currentUserService;
+            _permissions = permissions;
+            _emailService = emailService;
         }
 
         public async Task<List<ArfReturnDto>> GetAllAsync()
         {
             var email = _currentUserService.Email;
-            var role = _currentUserService.Role;
 
             var query = _context.ArfReturns.Include(r => r.AmountRequestForm).AsQueryable();
 
-            var allowedAllEmails = new[] { 
-                "munawar.hasan@mytecheng.com", 
-                "faisal.ghani@mytecheng.com", 
-                "abdul.majeed@mytecheng.com", 
-                "asma@mytecheng.com" 
-            };
+            bool canViewAll = await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.CeoOverride) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove);
 
-            if (email == null || !allowedAllEmails.Contains(email.ToLower()))
+            if (!canViewAll)
             {
                 query = query.Where(r => r.ReturnedByEmail == email);
             }
@@ -96,6 +101,30 @@ namespace FieldZenPro.Infrastructure.Services
 
             _context.ArfReturns.Add(entity);
             await _context.SaveChangesAsync();
+
+            try
+            {
+                var tenantId = entity.TenantId > 0 ? entity.TenantId : (_currentUserService.TenantId ?? arf.TenantId);
+                if (tenantId > 0)
+                {
+                    var accountsEmails = await _permissions.GetWorkflowEmailsAsync(tenantId, "accounts");
+                    var ceoEmails = await _permissions.GetWorkflowEmailsAsync(tenantId, "ceo");
+                    var recipients = accountsEmails
+                        .Concat(ceoEmails)
+                        .Where(e => !string.IsNullOrWhiteSpace(e))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+
+                    var subject = $"ARF Return Recorded - {arf.ArfNumber}";
+                    var body = $"<p>An ARF return of <strong>{entity.ReturnAmount:N2}</strong> has been recorded against <strong>{arf.ArfNumber}</strong> by {email}.</p><p><strong>Details:</strong> {entity.Details}</p>";
+
+                    foreach (var recipient in recipients)
+                    {
+                        try { await _emailService.SendEmailAsync(recipient, subject, body); } catch { }
+                    }
+                }
+            }
+            catch { }
 
             return new ArfReturnDto
             {

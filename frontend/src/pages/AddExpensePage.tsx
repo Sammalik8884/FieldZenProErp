@@ -1,4 +1,4 @@
-import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
+
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { siteService } from "../services/siteService";
@@ -21,10 +21,10 @@ export const AddExpensePage = () => {
     const isEditMode = !!id;
     const navigate = useNavigate();
     const [expenseStatus, setExpenseStatus] = useState<string | null>(null);
-    const { user } = useAuth();
-    // Page is locked (read-only) only when viewing a non-rejected existing expense, unless the user is Munawar
-    const isMunawar = user?.email?.toLowerCase() === "munawar.hasan@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
-    const isLocked = isEditMode && expenseStatus !== null && expenseStatus !== "Rejected" && !isMunawar;
+    const { user, hasCapability } = useAuth();
+    // Page is locked (read-only) only when viewing a non-rejected existing expense, unless the user has CEO override capability
+    const canOverrideExpense = hasCapability("ceo.override");
+    const isLocked = isEditMode && expenseStatus !== null && expenseStatus !== "Rejected" && !canOverrideExpense;
 
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
@@ -556,7 +556,7 @@ export const AddExpensePage = () => {
 
             <div className={`bg-card border border-border rounded-xl p-6 shadow-sm`}>
                 <h1 className={`text-2xl font-bold tracking-tight mb-6 text-center py-3 rounded-lg bg-muted/30 text-muted-foreground/80`}>
-                    {isLocked ? "View Expense Details" : isEditMode ? (isMunawar ? "Update Expense" : "Resubmit Expense") : "Expense Details"}
+                    {isLocked ? "View Expense Details" : isEditMode ? (canOverrideExpense ? "Update Expense" : "Resubmit Expense") : "Expense Details"}
                 </h1>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
@@ -886,7 +886,7 @@ export const AddExpensePage = () => {
                             onClick={handleSubmit}
                             disabled={submitting || (!selectedSiteId && !selectedOfficeId && !customSiteName) || (!selectedArfId && !isPaidByDebt)}
                         >
-                            {submitting ? (isEditMode && isMunawar ? "Updating..." : "Submitting...") : isEditMode ? (isMunawar ? "Update Expense" : "Resubmit Expense") : "Submit Expense"}
+                            {submitting ? (isEditMode && canOverrideExpense ? "Updating..." : "Submitting...") : isEditMode ? (canOverrideExpense ? "Update Expense" : "Resubmit Expense") : "Submit Expense"}
                         </button>
                     )}
                 </div>

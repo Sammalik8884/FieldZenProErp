@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FieldZenPro.Application.DTOs.Finance;
 using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Domain.Constants;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace FieldZenPro.Api.Controllers
@@ -13,10 +15,12 @@ namespace FieldZenPro.Api.Controllers
     public class AmountRequestFormsController : ControllerBase
     {
         private readonly IAmountRequestFormService _service;
+        private readonly ITenantPermissionService _permissions;
 
-        public AmountRequestFormsController(IAmountRequestFormService service)
+        public AmountRequestFormsController(IAmountRequestFormService service, ITenantPermissionService permissions)
         {
             _service = service;
+            _permissions = permissions;
         }
 
         [HttpGet]
@@ -30,12 +34,10 @@ namespace FieldZenPro.Api.Controllers
         [Authorize]
         public async Task<ActionResult<List<AmountRequestFormDto>>> GetPendingForAccounts()
         {
-            var reviewerEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "";
             var roles = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value).ToList();
-            var allowedRoles = new[] { "CEO", "Admin", "Manager", "Accounts Head", "Accounts Assistant" };
-            var allowedEmails = new[] { "asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com" };
+            var allowedRoles = new[] { "CEO", "Admin", "Manager", "Project Director", "Accounts Head", "Accounts Assistant" };
 
-            if (!roles.Any(r => allowedRoles.Contains(r)) && !allowedEmails.Contains(reviewerEmail, StringComparer.OrdinalIgnoreCase))
+            if (!roles.Any(r => allowedRoles.Contains(r)) && !await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess))
                 return Forbid();
 
             var forms = await _service.GetPendingForAccountsAsync();
@@ -46,12 +48,10 @@ namespace FieldZenPro.Api.Controllers
         [Authorize]
         public async Task<ActionResult<List<AmountRequestFormDto>>> GetHistoryForAccounts()
         {
-            var reviewerEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "";
             var roles = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value).ToList();
-            var allowedRoles = new[] { "CEO", "Admin", "Manager", "Accounts Head", "Accounts Assistant" };
-            var allowedEmails = new[] { "asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com" };
+            var allowedRoles = new[] { "CEO", "Admin", "Manager", "Project Director", "Accounts Head", "Accounts Assistant" };
 
-            if (!roles.Any(r => allowedRoles.Contains(r)) && !allowedEmails.Contains(reviewerEmail, StringComparer.OrdinalIgnoreCase))
+            if (!roles.Any(r => allowedRoles.Contains(r)) && !await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess))
                 return Forbid();
 
             var forms = await _service.GetHistoryForAccountsAsync();
@@ -62,12 +62,10 @@ namespace FieldZenPro.Api.Controllers
         [Authorize]
         public async Task<ActionResult<List<AmountRequestFormDto>>> GetPartialForAccounts()
         {
-            var reviewerEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "";
             var roles = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value).ToList();
-            var allowedRoles = new[] { "CEO", "Admin", "Manager", "Accounts Head", "Accounts Assistant" };
-            var allowedEmails = new[] { "asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com" };
+            var allowedRoles = new[] { "CEO", "Admin", "Manager", "Project Director", "Accounts Head", "Accounts Assistant" };
 
-            if (!roles.Any(r => allowedRoles.Contains(r)) && !allowedEmails.Contains(reviewerEmail, StringComparer.OrdinalIgnoreCase))
+            if (!roles.Any(r => allowedRoles.Contains(r)) && !await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess))
                 return Forbid();
 
             var forms = await _service.GetPartialForAccountsAsync();
@@ -122,12 +120,10 @@ namespace FieldZenPro.Api.Controllers
         {
             try
             {
-                var reviewerEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "";
                 var roles = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value).ToList();
-                var allowedRoles = new[] { "CEO", "Admin", "Manager", "Accounts Head", "Accounts Assistant" };
-                var allowedEmails = new[] { "asma@mytecheng.com", "munawar.hasan@mytecheng.com", "shahbaz.ali@mytecheng.com", "faisal.ghani@mytecheng.com", "abdul.majeed@mytecheng.com" };
+                var allowedRoles = new[] { "CEO", "Admin", "Manager", "Project Director", "Accounts Head", "Accounts Assistant" };
 
-                if (!roles.Any(r => allowedRoles.Contains(r)) && !allowedEmails.Contains(reviewerEmail, StringComparer.OrdinalIgnoreCase))
+                if (!roles.Any(r => allowedRoles.Contains(r)) && !await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess))
                     return Forbid();
 
                 var result = await _service.ReleaseAmountAsync(id, dto, paymentSlips);

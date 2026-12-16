@@ -1,4 +1,3 @@
-import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -29,12 +28,10 @@ export const BoqDrawingsPortalPage = () => {
     const [visits, setVisits] = useState<SiteVisitDto[]>([]);
     const [visitsLoading, setVisitsLoading] = useState(false);
     const navigate = useNavigate();
-    const { user, hasRole } = useAuth();
+    const { user, hasRole, hasCapability } = useAuth();
     
-    // Check if user is the super assigner (CEO or Admin)
-    const isSuperAssigner = hasRole(['CEO', 'Project Director']);
-    const isRegularAssigner = user?.email?.toLowerCase() === 'm.huzefa@mytecheng.com' || user?.email?.toLowerCase() === 'ali.azeem@mytecheng.com' || isAuthorizedWorkEmail(user?.email);
-    const isAssigner = isSuperAssigner || isRegularAssigner;
+    const canApproveAndAssign = hasRole(['CEO', 'Project Director']) || hasCapability('quotations.approve');
+    const isAssigner = canApproveAndAssign;
 
     // Assignment Modal State
     const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -58,25 +55,18 @@ export const BoqDrawingsPortalPage = () => {
             const myUser = allUsers.find(u => u.email === user?.email);
             const myUserId = myUser?.id;
 
-            // Filter leads based on role
+            // Filter leads based on role and capability
             const queue = data.filter(l => {
                 const isValidStatus = l.status === "Closed" || l.status === "ConvertedToQuotation";
                 if (!isValidStatus) return false;
                 
-                if (isSuperAssigner) return true;
+                // Estimation leads / approvers / directors / CEO see all BOQ leads to assign and track them
+                if (canApproveAndAssign) return true;
                 
-                // Huzefa can see all BOQ leads to assign and track them
-                if (user?.email?.toLowerCase() === 'm.huzefa@mytecheng.com' || isAuthorizedWorkEmail(user?.email)) {
+                // Estimators and salesmen see leads they created or leads assigned to them
+                if (myUserId && (l.salesmanUserId === myUserId || l.assignedEstimatorId === myUserId)) {
                     return true;
                 }
-                
-                // If regular assigner (Ali), only see leads they created or leads assigned to them
-                if (isRegularAssigner && myUserId) {
-                    if (l.salesmanUserId === myUserId || l.assignedEstimatorId === myUserId) return true;
-                }
-                
-                // For anyone else (like other estimators), only see if assigned to them
-                if (!isSuperAssigner && !isRegularAssigner && myUserId && l.assignedEstimatorId === myUserId) return true;
                 
                 return false;
             });
@@ -116,30 +106,11 @@ export const BoqDrawingsPortalPage = () => {
         setEstimatorsLoading(true);
         try {
             const users = await authService.getUsers();
-            // Filter to only Estimation or Managers
-            const eligibleUsers = users.filter((u: any) => {
-                const isEstOrDir = u.roles?.includes('Estimation') || u.roles?.includes('Project Director');
-                const currentUserEmail = user?.email?.toLowerCase();
-                
-                // Huzefa can assign to anyone (including himself), we just hide shahbaz.ali just in case
-                if (currentUserEmail === 'm.huzefa@mytecheng.com') {
-                    const email = u.email?.toLowerCase();
-                    if (email === 'shahbaz.ali@mytecheng.com') {
-                        return false;
-                    }
-                }
-                
-                // Ali can ONLY assign to Riffat or himself
-                if (currentUserEmail === 'ali.azeem@mytecheng.com') {
-                    const email = u.email?.toLowerCase();
-                    if (email !== 'riffat.nazir@mytecheng.com' && email !== 'ali.azeem@mytecheng.com') {
-                        return false;
-                    }
-                }
-                
-                return isEstOrDir;
-            });
-            setEstimators(eligibleUsers);
+            const activeUsers = users.filter((u: any) => u.isActive !== false);
+            const eligibleUsers = activeUsers.filter((u: any) =>
+                u.roles?.includes('Estimation') || u.roles?.includes('Project Director')
+            );
+            setEstimators(eligibleUsers.length > 0 ? eligibleUsers : activeUsers);
         } catch (error) {
             toast.error("Failed to load estimators.");
         } finally {

@@ -12,8 +12,10 @@ interface AuthContextType {
     register: (credentials: RegisterDto) => Promise<any>;
     logout: () => void;
     hasRole: (allowedRoles: string[]) => boolean;
+    hasCapability: (cap: string | string[]) => boolean;
     hasFeature: (feature: PlanFeature) => boolean;
     refreshPlanFeatures: () => Promise<void>;
+    refreshCompanyMe: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -48,26 +50,67 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     }, []);
 
-    // Refresh on app load
+    // Refresh tenant capabilities and company profile on mount/login
+    const refreshCompanyMe = useCallback(async () => {
+        if (!authService.isAuthenticated()) return;
+        try {
+            const response = await apiClient.get<{
+                tenantId?: number;
+                userId?: string;
+                email?: string;
+                roles?: string[];
+                capabilities?: string[];
+                company?: {
+                    displayName?: string;
+                    legalName?: string;
+                    logoUrl?: string;
+                };
+            }>("/company/me");
+            const data = response.data;
+            setUser(prev => {
+                if (!prev) return prev;
+                const resolvedCompanyName =
+                    data?.company?.displayName ||
+                    data?.company?.legalName ||
+                    prev.companyName;
+                const updated: UserDto = {
+                    ...prev,
+                    id: data?.userId || prev.id,
+                    roles: Array.isArray(data?.roles) && data.roles.length > 0 ? data.roles : prev.roles,
+                    capabilities: Array.isArray(data?.capabilities) ? data.capabilities : (prev.capabilities ?? []),
+                    companyName: resolvedCompanyName
+                };
+                sessionStorage.setItem("user", JSON.stringify(updated));
+                return updated;
+            });
+        } catch {
+            // Silently swallow - cached user metadata remains intact
+        }
+    }, []);
+
+    // Refresh on app load & login
     useEffect(() => {
         if (isAuthenticated) {
             refreshPlanFeatures();
+            refreshCompanyMe();
         }
-    }, [isAuthenticated]);
+    }, [isAuthenticated, refreshPlanFeatures, refreshCompanyMe]);
 
     const completeSignIn = (data: any) => {
         // Access token (per tab) + rotating refresh token (shared). The password is never stored.
         authService.persistSession(data);
 
-        const userObj = {
+        const userObj: UserDto = {
             email: data.email,
             fullName: data.fullName,
             designation: data.designation,
             roles: data.roles,
-            planFeatures: data.planFeatures
+            planFeatures: data.planFeatures,
+            capabilities: Array.isArray(data.capabilities) ? data.capabilities : [],
+            companyName: data.companyName
         };
         sessionStorage.setItem("user", JSON.stringify(userObj));
-        setUser(userObj as any);
+        setUser(userObj);
         setIsAuthenticated(true);
     };
 
@@ -124,6 +167,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return user.roles.some((role: string) => allowedRoles.includes(role));
     };
 
+    const hasCapability = useCallback((cap: string | string[]) => {
+        if (!user) return false;
+        if (user.roles?.some((role: string) => role === "CEO" || role === "Admin")) {
+            return true;
+        }
+        const userCaps = user.capabilities ?? [];
+        if (userCaps.length === 0) return false;
+        const requested = Array.isArray(cap) ? cap : [cap];
+        return requested.some((c) => userCaps.includes(c));
+    }, [user]);
+
     const hasFeature = (feature: PlanFeature) => {
         if (!user || user.planFeatures === undefined || user.planFeatures === null) return false;
         // Bitwise AND to check if the specific feature flag is set
@@ -131,7 +185,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, isAuthenticated, login, loginStepTwo, register, logout, hasRole, hasFeature, refreshPlanFeatures }}>
+        <AuthContext.Provider value={{ user, isAuthenticated, login, loginStepTwo, register, logout, hasRole, hasCapability, hasFeature, refreshPlanFeatures, refreshCompanyMe }}>
             {children}
         </AuthContext.Provider>
     );

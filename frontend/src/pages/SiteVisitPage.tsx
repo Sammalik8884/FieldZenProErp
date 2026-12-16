@@ -1,4 +1,3 @@
-import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { 
@@ -27,7 +26,7 @@ export const extractApiError = (error: any, defaultMsg: string) => {
 export const SiteVisitPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, hasCapability } = useAuth();
     const [lead, setLead] = useState<SalesLeadDto | null>(null);
     const [, setVisits] = useState<SiteVisitDto[]>([]);
     
@@ -245,9 +244,9 @@ export const SiteVisitPage = () => {
                 return;
             }
 
-            // Require at least one evidence photo (optional for tahir)
-            const isTahir = user?.email?.toLowerCase() === "tahir.shareef@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
-            if (photos.length === 0 && !isTahir) {
+            // Require at least one evidence photo unless user has sales team view capability
+            const canBypassPhoto = hasCapability("sales.team_view");
+            if (photos.length === 0 && !canBypassPhoto) {
                 toast.error("Please capture at least one Evidence Photo before ending the visit.");
                 return;
             }

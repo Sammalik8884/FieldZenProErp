@@ -27,7 +27,11 @@ export interface UserDto {
     roles?: string[];
     tenantId?: string | null;
     planFeatures?: number;
+    capabilities?: string[];
+    companyName?: string;
 }
+
+export type User = UserDto;
 
 export interface AuthResponse {
     token: string;
@@ -36,6 +40,8 @@ export interface AuthResponse {
     designation: string;
     roles: string[];
     planFeatures: number;
+    capabilities?: string[];
+    companyName?: string;
     requiresTenantSelection?: boolean;
     refreshToken?: string;
     expiresInSeconds?: number;

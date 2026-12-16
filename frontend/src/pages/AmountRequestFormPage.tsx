@@ -1,4 +1,4 @@
-import { isAuthorizedWorkEmail } from '../utils/authorizedEmails';
+
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -17,7 +17,7 @@ import { useSearchParams } from "react-router-dom";
 import { FormPrompt } from "../components/common/FormPrompt";
 
 const AmountRequestFormPage = () => {
-    const { user, hasRole } = useAuth();
+    const { user, hasRole, hasCapability } = useAuth();
     const [forms, setForms] = useState<AmountRequestFormDto[]>([]);
     const [sites, setSites] = useState<SiteDto[]>([]);
     const [offices, setOffices] = useState<OfficeDto[]>([]);
@@ -75,11 +75,11 @@ const AmountRequestFormPage = () => {
     const [hiddenExpenseId, setHiddenExpenseId] = useState<string | null>(null);
     const [redCount, setRedCount] = useState<number>(0);
 
-    const isDirector = user?.email?.toLowerCase() === "shahbaz.ali@mytecheng.com" || hasRole(["CEO", "Project Director"]) || isAuthorizedWorkEmail(user?.email);
-    const isCEO = user?.email?.toLowerCase() === "munawar.hasan@mytecheng.com" || hasRole(["CEO", "Project Director"]) || isAuthorizedWorkEmail(user?.email);
-    const isAccounts = hasRole(["CEO", "Accounts Head", "Project Director"]) || isAuthorizedWorkEmail(user?.email); 
-    const isAdmin = hasRole(["Admin", "CEO"]) || user?.email === "munawar.hasan@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
-    const isMunawar = user?.email?.toLowerCase() === "munawar.hasan@mytecheng.com" || isAuthorizedWorkEmail(user?.email);
+    const isDirector = hasCapability("director.approve");
+    const isCEO = hasCapability("ceo.override");
+    const isAccounts = hasCapability("accounts.access");
+    const isAdmin = hasRole(["Admin", "CEO"]) || hasCapability("ceo.override");
+
 
     const filteredForms = React.useMemo(() => {
         let result = forms;
@@ -254,7 +254,7 @@ const AmountRequestFormPage = () => {
                 requestedAmount: exceptionAmount,
                 reason: exceptionReason
             });
-            toast.success("Exception request sent to Munawar.");
+            toast.success("Exception request sent to CEO / Approver.");
             setIsExceptionModalOpen(false);
             setExceptionReason("");
         } catch (error: any) {
@@ -843,7 +843,7 @@ const AmountRequestFormPage = () => {
                                     <div><span className="text-muted-foreground block">Advance Requested</span><span className="font-semibold text-primary text-base">{selectedForm.advanceRequested.toLocaleString()}</span></div>
                                     <div className="col-span-2">
                                         <span className="text-muted-foreground block">Account Detail</span>
-                                        {(hasRole(["Accounts Head"]) || user?.email === selectedForm.employeeEmail) ? (
+                                        {(hasRole(["Accounts Head"]) || isAccounts || user?.email === selectedForm.employeeEmail) ? (
                                             <span className="font-medium">{selectedForm.accountDetail}</span>
                                         ) : (
                                             <span className="font-medium italic text-muted-foreground">Hidden for security</span>
@@ -911,12 +911,12 @@ const AmountRequestFormPage = () => {
                                         </div>
                                     )}
 
-                                    {isCEO && (!selectedForm.ceoName && selectedForm.status.includes('Waiting for CEO') || (isMunawar && !selectedForm.status.includes('Released') && !selectedForm.status.includes('Paid'))) && (
+                                    {isCEO && ((!selectedForm.ceoName && selectedForm.status.includes('Waiting for CEO')) || (!selectedForm.status.includes('Released') && !selectedForm.status.includes('Paid'))) && (
                                         <div className="flex gap-2 pt-2 border-t border-border/50 mt-2">
-                                            {(!selectedForm.ceoName && selectedForm.status.includes('Waiting for CEO') || (isMunawar && selectedForm.status.includes('Rejected'))) && (
+                                            {((!selectedForm.ceoName && selectedForm.status.includes('Waiting for CEO')) || selectedForm.status.includes('Rejected')) && (
                                                 <button onClick={() => handleApprove(selectedForm.id, "CEO", true)} className="flex-1 bg-green-500 hover:bg-green-600 text-white py-1.5 rounded-md transition-colors text-xs font-medium">Approve</button>
                                             )}
-                                            {(!selectedForm.ceoName && selectedForm.status.includes('Waiting for CEO') || (isMunawar && selectedForm.status.includes('Approved'))) && (
+                                            {((!selectedForm.ceoName && selectedForm.status.includes('Waiting for CEO')) || selectedForm.status.includes('Approved')) && (
                                                 <button onClick={() => handleApprove(selectedForm.id, "CEO", false)} className="flex-1 bg-red-500 hover:bg-red-600 text-white py-1.5 rounded-md transition-colors text-xs font-medium">Reject</button>
                                             )}
                                         </div>
@@ -1168,7 +1168,7 @@ const AmountRequestFormPage = () => {
                     <div className="bg-background rounded-lg shadow-xl p-6 w-full max-w-md">
                         <h3 className="text-lg font-bold mb-4">Request ARF Bypass</h3>
                         <p className="text-sm text-muted-foreground mb-4">
-                            You have exceeded your limit or have an old ARF without expenses. You can request a bypass from Munawar Hasan.
+                            You have exceeded your limit or have an old ARF without expenses. You can request a bypass from CEO / Approver.
                         </p>
                         <div className="mb-4">
                             <label className="block text-sm font-medium mb-1">Reason</label>

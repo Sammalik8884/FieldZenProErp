@@ -19,59 +19,113 @@ namespace FieldZenPro.Infrastructure.Services.Finance
         private readonly IEmailService _emailService;
         private readonly ILogger<MonthlyReportGenerator> _logger;
         private readonly ITenantScope _tenantScope;
+        private readonly ITenantBrandingService _branding;
+        private readonly ITenantPermissionService _permissions;
 
         public MonthlyReportGenerator(
             ApplicationDbContext context,
             IEmailService emailService,
             ILogger<MonthlyReportGenerator> logger,
-            ITenantScope tenantScope)
+            ITenantScope tenantScope,
+            ITenantBrandingService branding,
+            ITenantPermissionService permissions)
         {
             _context = context;
             _emailService = emailService;
             _logger = logger;
             _tenantScope = tenantScope;
+            _branding = branding;
+            _permissions = permissions;
             
             QuestPDF.Settings.License = LicenseType.Community;
         }
 
         public async Task GenerateAndSendMonthlyReportAsync()
         {
-            // TODO(phase 3): recipients/branding come from TenantSettings. Until then this report is MyTech (tenant 3) only.
-            using var tenantScope = _tenantScope.Begin(3);
-            try
+            var today = DateTime.UtcNow;
+            var startDate = new DateTime(today.Year, today.Month, 1).AddMonths(-1);
+            var endDate = startDate.AddMonths(1).AddSeconds(-1);
+
+            var tenantIds = await _context.Tenants
+                .AsNoTracking()
+                .Where(t => t.IsActive)
+                .Select(t => t.Id)
+                .ToListAsync();
+
+            foreach (var tid in tenantIds)
             {
-                var today = DateTime.UtcNow;
-                var startDate = new DateTime(today.Year, today.Month, 1).AddMonths(-1);
-                var endDate = startDate.AddMonths(1).AddSeconds(-1);
+                using (_tenantScope.Begin(tid))
+                {
+                    try
+                    {
+                        var settings = await _branding.GetForTenantAsync(tid);
+                        var recipients = (settings.MonthlyReportEmails ?? string.Empty)
+                            .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                            .Select(e => e.Trim())
+                            .Where(e => !string.IsNullOrWhiteSpace(e))
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .ToList();
 
-                _logger.LogInformation($"Generating Monthly Expenses and ARFs Report for period {startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd}");
+                        if (recipients.Count == 0)
+                        {
+                            recipients = await _permissions.GetWorkflowEmailsAsync(tid, "ceo");
+                        }
 
-                var expenses = await _context.Expenses
-                    .Include(e => e.Items)
-                    .Include(e => e.Site)
-                    .Include(e => e.Office)
-                    .Where(e => e.CreatedAt >= startDate && e.CreatedAt <= endDate && !e.IsDeleted)
-                    .ToListAsync();
+                        if (recipients.Count == 0)
+                        {
+                            continue;
+                        }
 
-                var arfs = await _context.AmountRequestForms
-                    .Include(a => a.Site)
-                    .Include(a => a.Office)
-                    .Include(a => a.Payments)
-                    .Where(a => a.CreatedAt >= startDate && a.CreatedAt <= endDate && !a.IsDeleted)
-                    .ToListAsync();
+                        var expenses = await _context.Expenses
+                            .Include(e => e.Items)
+                            .Include(e => e.Site)
+                            .Include(e => e.Office)
+                            .Where(e => e.CreatedAt >= startDate && e.CreatedAt <= endDate && !e.IsDeleted)
+                            .ToListAsync();
 
-                var pdfBytes = GeneratePdf(expenses, arfs, startDate, endDate);
+                        var arfs = await _context.AmountRequestForms
+                            .Include(a => a.Site)
+                            .Include(a => a.Office)
+                            .Include(a => a.Payments)
+                            .Where(a => a.CreatedAt >= startDate && a.CreatedAt <= endDate && !a.IsDeleted)
+                            .ToListAsync();
 
-                var subject = $"Monthly Expenses and ARFs Report - {startDate:MMMM yyyy}";
-                var body = $"<p>Dear Munawar,</p><p>Please find attached the monthly report for Expenses and ARFs for the period of <strong>{startDate:MMM dd, yyyy}</strong> to <strong>{endDate:MMM dd, yyyy}</strong>.</p><p>Regards,<br/>MyTech ERP System</p>";
+                        if (expenses.Count == 0 && arfs.Count == 0)
+                        {
+                            continue;
+                        }
 
-                await _emailService.SendEmailWithAttachmentAsync("munawar.hasan@mytecheng.com", subject, body, pdfBytes, $"Monthly_Report_{startDate:MMM_yyyy}.pdf");
+                        var companyName = !string.IsNullOrWhiteSpace(settings.DisplayName)
+                            ? settings.DisplayName
+                            : (!string.IsNullOrWhiteSpace(settings.LegalName) ? settings.LegalName : "FieldZenPro");
 
-                _logger.LogInformation("Monthly report generated and emailed successfully to munawar.hasan@mytecheng.com");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to generate and send monthly report.");
+                        _logger.LogInformation("Generating Monthly Expenses and ARFs Report for tenant {TenantId} ({PeriodStart:yyyy-MM-dd} to {PeriodEnd:yyyy-MM-dd})",
+                            tid, startDate, endDate);
+
+                        var pdfBytes = GeneratePdf(expenses, arfs, startDate, endDate, companyName);
+
+                        var subject = $"Monthly Expenses and ARFs Report - {startDate:MMMM yyyy}";
+                        var body = $"<p>Dear Management,</p><p>Please find attached the monthly report for Expenses and ARFs for the period of <strong>{startDate:MMM dd, yyyy}</strong> to <strong>{endDate:MMM dd, yyyy}</strong>.</p><p>Regards,<br/>{companyName}</p>";
+
+                        foreach (var recipient in recipients)
+                        {
+                            await _emailService.SendEmailWithAttachmentAsync(
+                                recipient,
+                                subject,
+                                body,
+                                pdfBytes,
+                                $"Monthly_Report_{startDate:MMM_yyyy}.pdf");
+                        }
+
+                        _logger.LogInformation("Monthly report generated and emailed successfully for tenant {TenantId} to {Count} recipient(s).",
+                            tid, recipients.Count);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Failed to generate and send monthly report for tenant {TenantId}.", tid);
+                    }
+                }
+                _context.ChangeTracker.Clear();
             }
         }
 
@@ -79,7 +133,8 @@ namespace FieldZenPro.Infrastructure.Services.Finance
             List<FieldZenPro.Domain.Entities.Finance.Expense> expenses,
             List<FieldZenPro.Domain.Entities.Finance.AmountRequestForm> arfs,
             DateTime startDate,
-            DateTime endDate)
+            DateTime endDate,
+            string companyName)
         {
             var document = Document.Create(container =>
             {
@@ -90,7 +145,7 @@ namespace FieldZenPro.Infrastructure.Services.Finance
                     page.PageColor(Colors.White);
                     page.DefaultTextStyle(x => x.FontSize(10).FontFamily(Fonts.Arial));
 
-                    page.Header().Element(c => ComposeHeader(c, startDate, endDate));
+                    page.Header().Element(c => ComposeHeader(c, startDate, endDate, companyName));
                     page.Content().Element(c => ComposeContent(c, expenses, arfs));
                     page.Footer().Element(ComposeFooter);
                 });
@@ -99,13 +154,13 @@ namespace FieldZenPro.Infrastructure.Services.Finance
             return document.GeneratePdf();
         }
 
-        private void ComposeHeader(IContainer container, DateTime start, DateTime end)
+        private void ComposeHeader(IContainer container, DateTime start, DateTime end, string companyName)
         {
             container.Row(row =>
             {
                 row.RelativeItem().Column(column =>
                 {
-                    column.Item().Text("MyTech Engineering").FontSize(20).SemiBold().FontColor(Colors.Blue.Darken2);
+                    column.Item().Text(companyName).FontSize(20).SemiBold().FontColor(Colors.Blue.Darken2);
                     column.Item().Text("Monthly Expenses and ARFs Report").FontSize(14);
                     column.Item().Text($"Period: {start:MMM dd, yyyy} - {end:MMM dd, yyyy}").FontSize(10).FontColor(Colors.Grey.Medium);
                 });

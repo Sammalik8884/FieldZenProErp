@@ -63,7 +63,7 @@ namespace FieldZenPro.Api.Controllers
                 var internalCustomer = await _context.Customers.FirstOrDefaultAsync(c => c.Name == "Internal");
                 if (internalCustomer == null)
                 {
-                    internalCustomer = new FieldZenPro.Domain.Entities.CRM.Customer { Name = "Internal", Email = "internal@mytecheng.com", Phone = "000", Address = "Internal" };
+                    internalCustomer = new FieldZenPro.Domain.Entities.CRM.Customer { Name = "Internal", Email = "internal@company.local", Phone = "000", Address = "Internal" };
                     _context.Customers.Add(internalCustomer);
                     await _context.SaveChangesAsync();
                 }
@@ -145,7 +145,7 @@ namespace FieldZenPro.Api.Controllers
                 var internalCustomer = await _context.Customers.FirstOrDefaultAsync(c => c.Name == "Internal");
                 if (internalCustomer == null)
                 {
-                    internalCustomer = new FieldZenPro.Domain.Entities.CRM.Customer { Name = "Internal", Email = "internal@mytecheng.com", Phone = "000", Address = "Internal" };
+                    internalCustomer = new FieldZenPro.Domain.Entities.CRM.Customer { Name = "Internal", Email = "internal@company.local", Phone = "000", Address = "Internal" };
                     _context.Customers.Add(internalCustomer);
                     await _context.SaveChangesAsync();
                 }

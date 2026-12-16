@@ -6,7 +6,7 @@ import { searchService, GlobalSearchDto } from "../services/searchService";
 import { notificationService, NotificationDto } from "../services/notificationService";
 import { useAuth } from "../auth/AuthContext";
 import toast from "react-hot-toast";
-import { isAuthorizedWorkEmail } from "../utils/authorizedEmails";
+
 
 interface HeaderProps {
     onMenuClick: () => void;
@@ -15,7 +15,7 @@ interface HeaderProps {
 export const Header = ({ onMenuClick }: HeaderProps) => {
     const { theme, setTheme } = useTheme();
     const navigate = useNavigate();
-    const { hasRole, user } = useAuth();
+    const { hasRole, hasCapability } = useAuth();
 
     // Search State
     const [searchQuery, setSearchQuery] = useState("");
@@ -77,7 +77,7 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
         } else if (notif.type === "ARF_EXCEPTION" || notif.title.includes("Exception Request")) {
             navigate("/arf-exceptions");
         } else if (notif.type === "ARF" || notif.type === "ArfReleased" || notif.title.includes("Amount Request") || notif.title.includes("Amount Released") || notif.title.includes("ARF")) {
-            if (hasRole(["Accounts Head"]) || user?.email === "faisal.ghani@mytecheng.com" || user?.email === "asma@mytecheng.com" || user?.email === "abdul.majeed@mytecheng.com" || isAuthorizedWorkEmail(user?.email)) {
+            if (hasRole(["Accounts Head"]) || hasCapability("accounts.access")) {
                 navigate("/accounts/arf-dashboard");
             } else {
                 navigate("/amount-request");

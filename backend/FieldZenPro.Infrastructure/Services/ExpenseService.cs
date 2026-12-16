@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using FieldZenPro.Application.DTOs.Finance;
 using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Domain.Constants;
 using FieldZenPro.Domain.Entities.Finance;
 using FieldZenPro.Infrastructure.Persistence;
 using System;
@@ -15,12 +16,18 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly ApplicationDbContext _context;
         private readonly ICurrentUserService _currentUserService;
         private readonly IBlobService _blobService;
+        private readonly ITenantPermissionService _permissions;
 
-        public ExpenseService(ApplicationDbContext context, ICurrentUserService currentUserService, IBlobService blobService)
+        public ExpenseService(
+            ApplicationDbContext context,
+            ICurrentUserService currentUserService,
+            IBlobService blobService,
+            ITenantPermissionService permissions)
         {
             _context = context;
             _currentUserService = currentUserService;
             _blobService = blobService;
+            _permissions = permissions;
         }
 
         private ExpenseDto MapToDto(Expense entity)
@@ -89,8 +96,13 @@ namespace FieldZenPro.Infrastructure.Services
                 .Include(e => e.Items)
                 .AsQueryable();
 
-            if (role != "Admin" && role != "Manager" && role != "Accounts Head" && role != "CEO" && role != "Accounts Assistant" && 
-                email != "shahbaz.ali@mytecheng.com" && email != "munawar.hasan@mytecheng.com" && email != "asma@mytecheng.com" && email != "faisal.ghani@mytecheng.com" && email != "abdul.majeed@mytecheng.com")
+            bool canViewAll = role == "Admin" || role == "Manager" || role == "Project Director" ||
+                              role == "Accounts Head" || role == "CEO" || role == "Accounts Assistant" ||
+                              await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+
+            if (!canViewAll)
             {
                 query = query.Where(e => e.CreatedByEmail.ToLower() == email);
             }
@@ -170,8 +182,8 @@ namespace FieldZenPro.Infrastructure.Services
             entity.AmountRequestFormId = dto.AmountRequestFormId;
             entity.IsPaidByDebt = dto.IsPaidByDebt;
 
-            // If the expense was previously reviewed and rejected, reset it to Pending (unless Munawar is just updating it)
-            if (entity.Status == "Rejected" && _currentUserService.Email?.ToLower() != "munawar.hasan@mytecheng.com")
+            // If the expense was previously reviewed and rejected, reset it to Pending (unless a user with CEO override is updating it)
+            if (entity.Status == "Rejected" && !await _permissions.HasCapabilityAsync(Capabilities.CeoOverride))
             {
                 entity.Status = "Pending";
             }

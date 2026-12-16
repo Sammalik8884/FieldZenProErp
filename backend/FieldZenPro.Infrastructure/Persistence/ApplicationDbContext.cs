@@ -170,6 +170,9 @@ namespace FieldZenPro.Infrastructure.Persistence
         // ─── Auth sessions (refresh tokens) ────────────────────────────
         public DbSet<UserSession> UserSessions { get; set; }
         public DbSet<FieldZenPro.Domain.Entities.System.DocumentSequence> DocumentSequences { get; set; }
+        public DbSet<FieldZenPro.Domain.Entities.System.TenantSettings> TenantSettings { get; set; }
+        public DbSet<FieldZenPro.Domain.Entities.System.TenantRolePermission> TenantRolePermissions { get; set; }
+        public DbSet<FieldZenPro.Domain.Entities.System.UserPermission> UserPermissions { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
@@ -180,6 +183,28 @@ namespace FieldZenPro.Infrastructure.Persistence
                 e.HasKey(s => new { s.TenantId, s.DocType, s.Period });
                 e.Property(s => s.DocType).HasMaxLength(32);
                 e.Property(s => s.Period).HasMaxLength(16);
+            });
+
+            builder.Entity<FieldZenPro.Domain.Entities.System.TenantSettings>(e =>
+            {
+                e.HasIndex(s => s.TenantId).IsUnique();
+                e.Property(s => s.DefaultGstPercent).HasPrecision(18, 2);
+                e.Property(s => s.DefaultProvincialTaxPercent).HasPrecision(18, 2);
+                e.Property(s => s.DefaultIncomeTaxPercent).HasPrecision(18, 2);
+            });
+
+            builder.Entity<FieldZenPro.Domain.Entities.System.TenantRolePermission>(e =>
+            {
+                e.Property(p => p.RoleName).HasMaxLength(64);
+                e.Property(p => p.Capability).HasMaxLength(64);
+                e.HasIndex(p => new { p.TenantId, p.RoleName, p.Capability }).IsUnique();
+            });
+
+            builder.Entity<FieldZenPro.Domain.Entities.System.UserPermission>(e =>
+            {
+                e.Property(p => p.UserId).HasMaxLength(450);
+                e.Property(p => p.Capability).HasMaxLength(64);
+                e.HasIndex(p => new { p.TenantId, p.UserId, p.Capability }).IsUnique();
             });
 
             builder.Entity<UserSession>(e =>

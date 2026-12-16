@@ -68,6 +68,8 @@ export function SuperGatePage() {
                     designation: data.designation,
                     roles: data.roles,
                     planFeatures: data.planFeatures,
+                    capabilities: Array.isArray(data.capabilities) ? data.capabilities : [],
+                    companyName: data.companyName,
                 })
             );
 

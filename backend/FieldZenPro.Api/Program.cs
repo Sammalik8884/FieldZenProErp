@@ -86,6 +86,8 @@ builder.Services.AddScoped<IArfReturnService, ArfReturnService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ITenantScope, TenantScope>();
 builder.Services.AddScoped<IDocumentNumberService, DocumentNumberService>();
+builder.Services.AddScoped<ITenantBrandingService, TenantBrandingService>();
+builder.Services.AddScoped<ITenantPermissionService, TenantPermissionService>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -355,7 +357,7 @@ builder.Services.AddAuthorization(options =>
 });
 builder.Services.AddSignalR();
 builder.Services.AddScoped<FieldZenPro.Application.Interfaces.ISyncNotifier, FieldZenPro.Api.Services.SignalRSyncNotifier>();
-OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("MyTechERP");
+
 QuestPDF.Settings.License = LicenseType.Community;
 var app = builder.Build();
 

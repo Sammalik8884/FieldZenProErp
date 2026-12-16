@@ -56,7 +56,7 @@ public class SuperGateTests
     {
         var ownerTenant = await _f.CreateTenantAsync("Platform HQ");
         var customerTenant = await _f.CreateTenantAsync("Customer Co");
-        var ownerEmail = "usamamalikwork1@gmail.com";
+        var ownerEmail = FzpFactory.PlatformOwnerEmail;
         // The owner address may already exist from another run in the same database; use a fresh tenant row only if needed.
         try { await _f.CreateUserAsync(ownerTenant, ownerEmail); } catch (InvalidOperationException) { }
         var targetEmail = FzpFactory.UniqueEmail("target");

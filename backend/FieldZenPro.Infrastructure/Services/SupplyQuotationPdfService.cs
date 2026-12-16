@@ -1,4 +1,6 @@
+using FieldZenPro.Application.DTOs.Company;
 using FieldZenPro.Application.DTOs.Quotations;
+using FieldZenPro.Application.Interfaces;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -21,12 +23,25 @@ namespace FieldZenPro.Infrastructure.Services
         private static readonly Color TextMuted   = Color.FromHex("#6B7280");
         private static readonly Color HighlightGold = Color.FromHex("#CA8A04");
 
-        public byte[] GeneratePdf(SupplyQuotationDto quote)
+        private readonly ITenantBrandingService? _branding;
+
+        public SupplyQuotationPdfService(ITenantBrandingService? branding = null)
+        {
+            _branding = branding;
+        }
+
+        public byte[] GeneratePdf(SupplyQuotationDto quote, TenantSettingsDto? settings = null)
         {
             QuestPDF.Settings.License = LicenseType.Community;
+            settings ??= _branding?.GetCurrentAsync().GetAwaiter().GetResult() ?? new TenantSettingsDto();
 
-            var headerImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image2.png");
-            var footerImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image3.png");
+            var useLegacy = settings.UseLegacyStaticLetterhead;
+            var headerImagePath = useLegacy
+                ? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image2.png")
+                : string.Empty;
+            var footerImagePath = useLegacy
+                ? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "image3.png")
+                : string.Empty;
 
             var document = Document.Create(container =>
             {
@@ -41,9 +56,9 @@ namespace FieldZenPro.Infrastructure.Services
                         .FontSize(8.5f)
                         .FontColor(TextDark));
 
-                    page.Header().Element(c => ComposeCompanyLogo(c, headerImagePath));
+                    page.Header().Element(c => ComposeCompanyLogo(c, headerImagePath, settings));
                     page.Content().Element(c => ComposeFullDocument(c, quote));
-                    page.Footer().Element(c => ComposeFooter(c, footerImagePath));
+                    page.Footer().Element(c => ComposeFooter(c, footerImagePath, settings));
                 });
             });
 
@@ -67,24 +82,31 @@ namespace FieldZenPro.Infrastructure.Services
             });
         }
 
-        void ComposeCompanyLogo(IContainer container, string headerImagePath)
+        void ComposeCompanyLogo(IContainer container, string headerImagePath, TenantSettingsDto settings)
         {
             container.Column(col =>
             {
-                if (File.Exists(headerImagePath))
+                if (settings.UseLegacyStaticLetterhead && !string.IsNullOrEmpty(headerImagePath) && File.Exists(headerImagePath))
                 {
                     col.Item().Image(headerImagePath).FitWidth();
                 }
                 else
                 {
+                    var companyTitle = !string.IsNullOrWhiteSpace(settings.LegalName)
+                        ? settings.LegalName
+                        : (!string.IsNullOrWhiteSpace(settings.DisplayName) ? settings.DisplayName : "SUPPLY QUOTATION");
+
                     col.Item().Padding(10).Background(Brand).Row(row =>
                     {
                         row.RelativeItem().Column(c =>
                         {
-                            c.Item().Text("MY TECH ENGINEERING COMPANY PVT LTD")
+                            c.Item().Text(companyTitle)
                                 .Bold().FontSize(14).FontColor(Colors.White);
-                            c.Item().Text("Industrial & Commercial Solutions")
-                                .FontSize(8).FontColor(Colors.White);
+                            if (!string.IsNullOrWhiteSpace(settings.Tagline))
+                            {
+                                c.Item().Text(settings.Tagline)
+                                    .FontSize(8).FontColor(Colors.White);
+                            }
                         });
                     });
                 }
@@ -375,23 +397,66 @@ namespace FieldZenPro.Infrastructure.Services
             });
         }
 
-        void ComposeFooter(IContainer container, string footerImagePath)
+        void ComposeFooter(IContainer container, string footerImagePath, TenantSettingsDto settings)
         {
             container.Column(col =>
             {
-                if (File.Exists(footerImagePath))
+                if (settings.UseLegacyStaticLetterhead && !string.IsNullOrEmpty(footerImagePath) && File.Exists(footerImagePath))
                 {
                     col.Item().PaddingTop(2).Image(footerImagePath).FitWidth();
                 }
-                else
+                else if (!string.IsNullOrWhiteSpace(settings.LegalName) ||
+                         !string.IsNullOrWhiteSpace(settings.HeadOfficeAddress) ||
+                         !string.IsNullOrWhiteSpace(settings.NtnNumber) ||
+                         !string.IsNullOrWhiteSpace(settings.StrnNumber) ||
+                         !string.IsNullOrWhiteSpace(settings.Phone) ||
+                         !string.IsNullOrWhiteSpace(settings.SupportEmail) ||
+                         !string.IsNullOrWhiteSpace(settings.Website))
                 {
                     col.Item().LineHorizontal(1f).LineColor(Brand);
                     col.Item().PaddingTop(4).PaddingBottom(2).Row(row =>
                     {
                         row.RelativeItem(2).Column(c =>
                         {
-                            c.Item().Text("MY TECH ENGINEERING COMPANY (PVT) LTD")
-                                .Bold().FontSize(7f).FontColor(Brand);
+                            if (!string.IsNullOrWhiteSpace(settings.LegalName))
+                            {
+                                c.Item().Text(settings.LegalName)
+                                    .Bold().FontSize(7f).FontColor(Brand);
+                            }
+                            if (!string.IsNullOrWhiteSpace(settings.HeadOfficeAddress))
+                            {
+                                c.Item().Text(settings.HeadOfficeAddress)
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
+                            var taxParts = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(settings.NtnNumber)) taxParts.Add($"NTN: {settings.NtnNumber}");
+                            if (!string.IsNullOrWhiteSpace(settings.StrnNumber)) taxParts.Add($"STRN: {settings.StrnNumber}");
+                            if (taxParts.Count > 0)
+                            {
+                                c.Item().Text(string.Join("  |  ", taxParts))
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
+                        });
+
+                        row.RelativeItem(2).AlignCenter().Column(c =>
+                        {
+                            var phoneParts = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(settings.Phone)) phoneParts.Add($"Phone: {settings.Phone}");
+                            if (!string.IsNullOrWhiteSpace(settings.SecondaryPhone)) phoneParts.Add($"Alt: {settings.SecondaryPhone}");
+                            if (phoneParts.Count > 0)
+                            {
+                                c.Item().AlignCenter().Text(string.Join("  |  ", phoneParts))
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
+
+                            var webParts = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(settings.SupportEmail)) webParts.Add($"Email: {settings.SupportEmail}");
+                            if (!string.IsNullOrWhiteSpace(settings.Website)) webParts.Add($"Web: {settings.Website}");
+                            if (webParts.Count > 0)
+                            {
+                                c.Item().AlignCenter().Text(string.Join("  |  ", webParts))
+                                    .FontSize(6f).FontColor(TextMuted);
+                            }
                         });
                     });
                 }
