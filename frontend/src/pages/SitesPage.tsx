@@ -1,17 +1,20 @@
-import { useState, useEffect } from "react";
-import { MapPin, Plus, Edit, Trash2, Loader2, Search } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { MapPin, Plus, Edit, Trash2, Loader2, Building2, Globe, X } from "lucide-react";
+import { StatCard } from "../components/dashboard/StatCard";
+import { PageHeader } from "../components/ui/PageHeader";
+import { DataTable, type DataTableColumnDef } from "../components/ui/DataTable";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { siteService } from "../services/siteService";
 import { customerService } from "../services/customerService";
 import { SiteDto, CreateSiteDto } from "../types/site";
 import { CustomerDto } from "../types/customer";
-import { ConfirmModal } from "../components/common/ConfirmModal";
 import { toast } from "react-hot-toast";
 
 export const SitesPage = () => {
     const [sites, setSites] = useState<SiteDto[]>([]);
     const [customers, setCustomers] = useState<CustomerDto[]>([]);
     const [loading, setLoading] = useState(true);
-    const [searchQuery, setSearchQuery] = useState("");
+    const [activeCityTab, setActiveCityTab] = useState<string>("ALL");
 
     // Modal State
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -21,31 +24,22 @@ export const SitesPage = () => {
         name: "",
         address: "",
         city: "",
-        customerId: 0
+        customerId: 0,
     });
 
-    const [confirmModal, setConfirmModal] = useState<{ isOpen: boolean; title: string; message: string; type: 'info'|'warning'|'danger'; onConfirm: () => void }>({ isOpen: false, title: "", message: "", type: "info", onConfirm: () => {} });
-
-    const confirmAction = (title: string, message: string, type: 'info' | 'warning' | 'danger', action: () => Promise<void>) => {
-        setConfirmModal({
-            isOpen: true, title, message, type,
-            onConfirm: async () => {
-                setConfirmModal(prev => ({ ...prev, isOpen: false }));
-                await action();
-            }
-        });
-    };
+    const [deleteTarget, setDeleteTarget] = useState<SiteDto | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     const fetchData = async () => {
         try {
             setLoading(true);
             const [sitesData, customersData] = await Promise.all([
                 siteService.getAll(),
-                customerService.getAll()
+                customerService.getAll(),
             ]);
             setSites(sitesData);
             setCustomers(customersData);
-        } catch (error) {
+        } catch {
             toast.error("Failed to load data.");
         } finally {
             setLoading(false);
@@ -56,11 +50,35 @@ export const SitesPage = () => {
         fetchData();
     }, []);
 
-    const filteredSites = sites.filter(s =>
-        s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.customerName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.city?.toLowerCase().includes(searchQuery.toLowerCase())
+    const linkedCustomerCount = useMemo(
+        () => new Set(sites.map((s) => s.customerId)).size,
+        [sites]
     );
+
+    const cityGroups = useMemo(() => {
+        const counts = new Map<string, number>();
+        for (const s of sites) {
+            const city = s.city?.trim();
+            if (city) {
+                counts.set(city, (counts.get(city) || 0) + 1);
+            }
+        }
+        return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+    }, [sites]);
+
+    const statusTabs = useMemo(() => {
+        const topCities = cityGroups.slice(0, 6).map(([city, count]) => ({
+            key: city,
+            label: city,
+            count,
+        }));
+        return [{ key: "ALL", label: "All Locations", count: sites.length }, ...topCities];
+    }, [cityGroups, sites.length]);
+
+    const filteredSites = useMemo(() => {
+        if (activeCityTab === "ALL") return sites;
+        return sites.filter((s) => (s.city?.trim() || "") === activeCityTab);
+    }, [sites, activeCityTab]);
 
     const handleOpenModal = (site?: SiteDto) => {
         if (site) {
@@ -69,11 +87,16 @@ export const SitesPage = () => {
                 name: site.name,
                 address: site.address || "",
                 city: site.city || "",
-                customerId: site.customerId
+                customerId: site.customerId,
             });
         } else {
             setEditingSite(null);
-            setFormData({ name: "", address: "", city: "", customerId: customers.length > 0 ? customers[0].id : 0 });
+            setFormData({
+                name: "",
+                address: "",
+                city: "",
+                customerId: customers.length > 0 ? customers[0].id : 0,
+            });
         }
         setIsModalOpen(true);
     };
@@ -98,207 +121,321 @@ export const SitesPage = () => {
             setIsModalOpen(false);
             fetchData();
         } catch (error: any) {
-            toast.error(error.response?.data?.Error || error.response?.data?.Message || "Error saving site");
+            toast.error(
+                error.response?.data?.Error ||
+                    error.response?.data?.Message ||
+                    "Error saving site"
+            );
         } finally {
             setFormLoading(false);
         }
     };
 
-    const handleDelete = (id: number) => {
-        confirmAction("Delete Site", "Are you sure you want to delete this site? This action cannot be undone.", "danger", async () => {
-            try {
-                await siteService.delete(id);
-                toast.success("Site deleted successfully");
-                fetchData();
-            } catch (error: any) {
-                toast.error(error.response?.data?.Error || error.response?.data?.error || "Failed to delete site. Please check server logs.");
-            }
-        });
+    const handleConfirmDelete = async () => {
+        if (!deleteTarget) return;
+        setDeleting(true);
+        try {
+            await siteService.delete(deleteTarget.id);
+            toast.success("Site deleted successfully");
+            setDeleteTarget(null);
+            fetchData();
+        } catch (error: any) {
+            toast.error(
+                error.response?.data?.Error ||
+                    error.response?.data?.error ||
+                    "Failed to delete site. Please check server logs."
+            );
+        } finally {
+            setDeleting(false);
+        }
     };
 
-    return (
-        <div className="p-8 animate-in fade-in duration-500">
-            <div className="flex justify-between items-center mb-8">
-                <div>
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">Sites / Locations</h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Manage physical locations tied to your customers.</p>
-                </div>
-                <button
-                    onClick={() => handleOpenModal()}
-                    className="bg-primary text-primary-foreground px-4 py-2 rounded-lg font-medium hover:-translate-y-0.5 transition-all shadow-lg hover:shadow-primary/25 flex items-center space-x-2"
-                >
-                    <Plus className="h-5 w-5" />
-                    <span>Add Site</span>
-                </button>
-            </div>
-
-            <div className="bg-secondary/30 border border-border/50 rounded-2xl overflow-hidden backdrop-blur-sm shadow-xl">
-                <div className="p-4 border-b border-border/40 flex justify-between items-center">
-                    <div className="relative w-72">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <input
-                            type="text"
-                            placeholder="Search sites..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="bg-background/50 border border-border text-sm rounded-lg pl-9 pr-4 py-2 w-full focus:outline-none focus:ring-1 focus:ring-primary"
-                        />
+    const columns = useMemo<DataTableColumnDef<SiteDto>[]>(
+        () => [
+            {
+                id: "name",
+                header: "Site Name",
+                accessorKey: "name",
+                meta: { label: "Site Name", csvHeader: "Site Name" },
+                cell: ({ row }) => (
+                    <div className="flex items-center gap-2 font-semibold text-foreground">
+                        <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <span>{row.original.name}</span>
                     </div>
-                </div>
+                ),
+            },
+            {
+                id: "customerName",
+                header: "Customer",
+                accessorFn: (r) => r.customerName || "",
+                meta: { label: "Customer", csvHeader: "Customer" },
+                cell: ({ row }) => (
+                    <span className="font-medium text-foreground">
+                        {row.original.customerName || "—"}
+                    </span>
+                ),
+            },
+            {
+                id: "address",
+                header: "Address",
+                accessorFn: (r) => r.address || "",
+                meta: { label: "Address", csvHeader: "Address" },
+                cell: ({ row }) => (
+                    <span className="text-muted-foreground text-xs">
+                        {row.original.address || "—"}
+                    </span>
+                ),
+            },
+            {
+                id: "city",
+                header: "City",
+                accessorFn: (r) => r.city || "",
+                meta: { label: "City", csvHeader: "City" },
+                cell: ({ row }) =>
+                    row.original.city ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-background border border-border text-foreground">
+                            {row.original.city}
+                        </span>
+                    ) : (
+                        <span className="text-muted-foreground">—</span>
+                    ),
+            },
+            {
+                id: "actions",
+                header: "Actions",
+                enableSorting: false,
+                meta: { align: "right", hideFromCsv: true },
+                cell: ({ row }) => {
+                    const site = row.original;
+                    return (
+                        <div className="flex justify-end items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => handleOpenModal(site)}
+                                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-input bg-card hover:bg-secondary text-xs font-medium text-foreground transition-colors"
+                            >
+                                <Edit className="h-3.5 w-3.5 text-muted-foreground" />
+                                <span>Edit</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setDeleteTarget(site)}
+                                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-destructive/30 bg-destructive/5 hover:bg-destructive/15 text-xs font-medium text-destructive transition-colors"
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>Delete</span>
+                            </button>
+                        </div>
+                    );
+                },
+            },
+        ],
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [customers]
+    );
 
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                        <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/40">
-                            <tr>
-                                <th className="px-6 py-4 font-medium">Site Name</th>
-                                <th className="px-6 py-4 font-medium">Customer</th>
-                                <th className="px-6 py-4 font-medium">Address</th>
-                                <th className="px-6 py-4 font-medium">City</th>
-                                <th className="px-6 py-4 font-medium text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/30">
-                            {loading ? (
-                                <tr>
-                                    <td colSpan={5} className="px-6 py-12 text-center">
-                                        <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary opacity-50" />
-                                    </td>
-                                </tr>
-                            ) : filteredSites.length === 0 ? (
-                                <tr>
-                                    <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
-                                        No sites found.
-                                    </td>
-                                </tr>
-                            ) : (
-                                filteredSites.map((site) => (
-                                    <tr key={site.id} className="hover:bg-secondary/50 transition-colors group">
-                                        <td className="px-6 py-4 font-medium text-foreground flex items-center space-x-2">
-                                            <MapPin className="h-4 w-4 text-primary/70" />
-                                            <span>{site.name}</span>
-                                        </td>
-                                        <td className="px-6 py-4 font-medium text-primary">
-                                            {site.customerName}
-                                        </td>
-                                        <td className="px-6 py-4 text-muted-foreground">
-                                            {site.address || "-"}
-                                        </td>
-                                        <td className="px-6 py-4 text-muted-foreground">
-                                            {site.city || "-"}
-                                        </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <div className="flex justify-end space-x-2">
-                                                <button
-                                                    onClick={() => handleOpenModal(site)}
-                                                    className="p-2 border border-primary/30 text-primary hover:bg-primary/20 hover:text-primary rounded-lg transition-colors flex items-center space-x-1 font-medium bg-primary/10"
-                                                >
-                                                    <Edit className="h-4 w-4" />
-                                                    <span className="text-xs">Edit</span>
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDelete(site.id)}
-                                                    className="p-2 border border-destructive/30 text-destructive hover:bg-destructive/20 hover:text-destructive rounded-lg transition-colors flex items-center space-x-1 font-medium bg-destructive/10"
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                    <span className="text-xs">Delete</span>
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+    return (
+        <div className="space-y-6 pb-12">
+            <PageHeader
+                eyebrow="CRM & SALES"
+                title="Sites & Locations"
+                count={sites.length}
+                subtitle="Manage physical buildings, facilities, and regional job locations linked to your customers."
+                actions={
+                    <button
+                        type="button"
+                        onClick={() => handleOpenModal()}
+                        className="btn-vermillion inline-flex items-center gap-2 h-9 px-4 text-xs"
+                    >
+                        <Plus className="h-4 w-4" />
+                        <span>Add Site</span>
+                    </button>
+                }
+            />
+
+            <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
+                <StatCard
+                    title="Registered Sites"
+                    value={sites.length}
+                    subtitle="Active physical locations"
+                    icon={MapPin}
+                    accentColor="orange"
+                />
+                <StatCard
+                    title="Customers Covered"
+                    value={linkedCustomerCount}
+                    subtitle="Accounts with linked sites"
+                    icon={Building2}
+                    accentColor="blue"
+                />
+                <StatCard
+                    title="Cities / Regions"
+                    value={cityGroups.length}
+                    subtitle="Geographic footprint"
+                    icon={Globe}
+                    accentColor="emerald"
+                />
             </div>
 
-            {/* Modal */}
+            <DataTable
+                data={filteredSites}
+                columns={columns}
+                loading={loading}
+                searchPlaceholder="Search site name, customer, address, city... (Press /)"
+                statusTabs={statusTabs.length > 1 ? statusTabs : undefined}
+                activeStatusTab={activeCityTab}
+                onStatusTabChange={setActiveCityTab}
+                exportFilename="sites"
+                densityStorageKey="fzp_density_sites"
+                defaultPageSize={25}
+                emptyTitle="No sites found"
+                emptyDescription="Register a customer site location or clear active filters."
+                emptyAction={
+                    <button
+                        type="button"
+                        onClick={() => handleOpenModal()}
+                        className="btn-vermillion inline-flex items-center gap-1.5 h-8 px-3.5 text-xs"
+                    >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add Site</span>
+                    </button>
+                }
+            />
+
+            {/* Add / Edit Site Modal */}
             {isModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in">
-                    <div className="bg-secondary border border-border rounded-2xl w-full max-w-md shadow-2xl overflow-hidden relative">
-                        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary to-accent" />
-
-                        <div className="p-6">
-                            <h2 className="text-xl font-bold mb-4 flex items-center space-x-2">
-                                <MapPin className="h-5 w-5 text-primary" />
-                                <span>{editingSite ? "Edit Site Location" : "Add New Site"}</span>
-                            </h2>
-
-                            <form onSubmit={handleSubmit} className="space-y-4">
-                                <div>
-                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Customer *</label>
-                                    <select
-                                        required
-                                        value={formData.customerId}
-                                        onChange={e => setFormData({ ...formData, customerId: Number(e.target.value) })}
-                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary appearance-none"
-                                    >
-                                        <option value={0} disabled>Select a customer...</option>
-                                        {customers.map(c => (
-                                            <option key={c.id} value={c.id}>{c.name}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Site Name *</label>
-                                    <input
-                                        type="text" required
-                                        value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })}
-                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
-                                        placeholder="e.g. Headquarters, North Branch..."
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Address *</label>
-                                    <input
-                                        type="text" required
-                                        value={formData.address} onChange={e => setFormData({ ...formData, address: e.target.value })}
-                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">City</label>
-                                    <input
-                                        type="text"
-                                        value={formData.city} onChange={e => setFormData({ ...formData, city: e.target.value })}
-                                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary"
-                                    />
-                                </div>
-
-                                <div className="flex justify-end space-x-3 pt-4 mt-6 border-t border-border/50">
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsModalOpen(false)}
-                                        className="px-4 py-2 text-sm font-medium hover:bg-secondary/50 rounded-lg transition-colors"
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        disabled={formLoading}
-                                        className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:-translate-y-0.5 transition-transform flex items-center space-x-2"
-                                    >
-                                        {formLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                                        <span>Save Site</span>
-                                    </button>
-                                </div>
-                            </form>
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
+                    onMouseDown={(e) => {
+                        if (e.target === e.currentTarget && !formLoading) setIsModalOpen(false);
+                    }}
+                >
+                    <div className="bg-card text-card-foreground border border-border rounded-lg w-full max-w-md elevation-2 overflow-hidden">
+                        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <MapPin className="h-4 w-4 text-primary" />
+                                <h2 className="text-base font-bold tracking-[-0.015em] text-foreground">
+                                    {editingSite ? "Edit Site Location" : "Add New Site"}
+                                </h2>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsModalOpen(false)}
+                                className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
                         </div>
+
+                        <form onSubmit={handleSubmit} className="p-5 space-y-3.5">
+                            <div>
+                                <label className="text-xs font-semibold text-muted-foreground mb-1 block">
+                                    Customer *
+                                </label>
+                                <select
+                                    required
+                                    value={formData.customerId}
+                                    onChange={(e) =>
+                                        setFormData({
+                                            ...formData,
+                                            customerId: Number(e.target.value),
+                                        })
+                                    }
+                                    className="w-full h-9 bg-background border border-input rounded-lg px-3 text-sm text-foreground focus:outline-none focus:border-foreground/50"
+                                >
+                                    <option value={0} disabled>
+                                        Select a customer...
+                                    </option>
+                                    {customers.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-semibold text-muted-foreground mb-1 block">
+                                    Site Name *
+                                </label>
+                                <input
+                                    type="text"
+                                    required
+                                    value={formData.name}
+                                    onChange={(e) =>
+                                        setFormData({ ...formData, name: e.target.value })
+                                    }
+                                    placeholder="e.g. Headquarters, North Plant..."
+                                    className="w-full h-9 bg-background border border-input rounded-lg px-3 text-sm text-foreground focus:outline-none focus:border-foreground/50"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-semibold text-muted-foreground mb-1 block">
+                                    Address *
+                                </label>
+                                <input
+                                    type="text"
+                                    required
+                                    value={formData.address}
+                                    onChange={(e) =>
+                                        setFormData({ ...formData, address: e.target.value })
+                                    }
+                                    className="w-full h-9 bg-background border border-input rounded-lg px-3 text-sm text-foreground focus:outline-none focus:border-foreground/50"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-semibold text-muted-foreground mb-1 block">
+                                    City
+                                </label>
+                                <input
+                                    type="text"
+                                    value={formData.city}
+                                    onChange={(e) =>
+                                        setFormData({ ...formData, city: e.target.value })
+                                    }
+                                    className="w-full h-9 bg-background border border-input rounded-lg px-3 text-sm text-foreground focus:outline-none focus:border-foreground/50"
+                                />
+                            </div>
+
+                            <div className="flex justify-end gap-2 pt-4 mt-2 border-t border-border">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsModalOpen(false)}
+                                    className="h-9 px-3.5 text-xs font-semibold rounded-lg border border-input bg-card hover:bg-secondary text-foreground transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={formLoading}
+                                    className="btn-vermillion h-9 px-4 text-xs inline-flex items-center gap-1.5"
+                                >
+                                    {formLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                                    <span>Save Site</span>
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}
 
-            <ConfirmModal
-                isOpen={confirmModal.isOpen}
-                title={confirmModal.title}
-                message={confirmModal.message}
-                type={confirmModal.type}
-                confirmText="Delete"
-                onConfirm={confirmModal.onConfirm}
-                onCancel={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
+            <ConfirmDialog
+                open={Boolean(deleteTarget)}
+                title="Delete Site"
+                description={
+                    deleteTarget
+                        ? `Are you sure you want to delete "${deleteTarget.name}"? This action cannot be undone.`
+                        : ""
+                }
+                confirmLabel="Delete"
+                variant="destructive"
+                loading={deleting}
+                onConfirm={handleConfirmDelete}
+                onCancel={() => {
+                    if (!deleting) setDeleteTarget(null);
+                }}
             />
         </div>
     );

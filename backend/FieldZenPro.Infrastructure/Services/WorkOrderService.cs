@@ -102,6 +102,49 @@ namespace FieldZenPro.Infrastructure.Services
             return entities.Select(MapToDto).ToList();
         }
 
+        public async Task<(List<WorkOrderDto> Items, int TotalCount)> GetPagedWorkOrdersAsync(int page, int pageSize, string? search, string? status)
+        {
+            var query = _context.WorkOrders.AsNoTracking().AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                query = query.Where(w =>
+                    (w.JobNumber != null && w.JobNumber.ToLower().Contains(s)) ||
+                    (w.Description != null && w.Description.ToLower().Contains(s)) ||
+                    (w.Contract != null && w.Contract.Customer != null && w.Contract.Customer.CompanyName != null && w.Contract.Customer.CompanyName.ToLower().Contains(s)) ||
+                    (w.Contract != null && w.Contract.Customer != null && w.Contract.Customer.Name != null && w.Contract.Customer.Name.ToLower().Contains(s)) ||
+                    (w.ReferenceQuotation != null && w.ReferenceQuotation.Customer != null && w.ReferenceQuotation.Customer.Name != null && w.ReferenceQuotation.Customer.Name.ToLower().Contains(s)) ||
+                    (w.Technician != null && w.Technician.FullName != null && w.Technician.FullName.ToLower().Contains(s)) ||
+                    (w.Technician != null && w.Technician.UserName != null && w.Technician.UserName.ToLower().Contains(s)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status.Trim(), "all", StringComparison.OrdinalIgnoreCase))
+            {
+                if (Enum.TryParse<WorkOrderStatus>(status.Trim(), true, out var parsedStatus))
+                {
+                    query = query.Where(w => w.Status == parsedStatus);
+                }
+            }
+
+            var totalCount = await query.CountAsync();
+            var entities = await query
+                .Include(w => w.Contract)
+                    .ThenInclude(c => c!.Customer)
+                .Include(w => w.ReferenceQuotation)
+                    .ThenInclude(q => q!.Customer)
+                .Include(w => w.Asset)
+                    .ThenInclude(a => a!.Site)
+                .Include(w => w.Technician)
+                .Include(w => w.TimeLogs)
+                .OrderByDescending(w => w.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (entities.Select(MapToDto).ToList(), totalCount);
+        }
+
         public async Task<List<WorkOrderDto>> GetMyJobsAsync(string technicianId)
         {
             var entities = await _repository.GetByTechnicianAsync(technicianId);

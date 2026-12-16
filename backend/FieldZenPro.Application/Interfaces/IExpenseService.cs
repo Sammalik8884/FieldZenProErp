@@ -8,6 +8,7 @@ namespace FieldZenPro.Application.Interfaces
     {
         Task<ExpenseDto> GetByIdAsync(int id);
         Task<List<ExpenseDto>> GetAllAsync();
+        Task<(List<ExpenseDto> Items, int TotalCount)> GetPagedAsync(int page, int pageSize, string? search, string? status);
         Task<List<ExpenseDto>> GetBySiteIdAsync(int siteId);
         Task<ExpenseDto> CreateAsync(CreateExpenseDto dto);
         Task<ExpenseDto> UpdateAsync(int id, CreateExpenseDto dto);

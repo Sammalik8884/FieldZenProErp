@@ -111,6 +111,56 @@ namespace FieldZenPro.Infrastructure.Services
             return entities.Select(MapToDto).ToList();
         }
 
+        public async Task<(List<ExpenseDto> Items, int TotalCount)> GetPagedAsync(int page, int pageSize, string? search, string? status)
+        {
+            var email = _currentUserService.Email?.ToLower();
+            var role = _currentUserService.Role;
+
+            var query = _context.Expenses.AsNoTracking().AsQueryable();
+
+            bool canViewAll = role == "Admin" || role == "Manager" || role == "Project Director" ||
+                              role == "Accounts Head" || role == "CEO" || role == "Accounts Assistant" ||
+                              await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+
+            if (!canViewAll)
+            {
+                query = query.Where(e => e.CreatedByEmail != null && e.CreatedByEmail.ToLower() == email);
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                query = query.Where(e =>
+                    (e.CreatedByEmail != null && e.CreatedByEmail.ToLower().Contains(s)) ||
+                    (e.Status != null && e.Status.ToLower().Contains(s)) ||
+                    (e.ReviewerComments != null && e.ReviewerComments.ToLower().Contains(s)) ||
+                    (e.AmountRequestForm != null && e.AmountRequestForm.ArfNumber != null && e.AmountRequestForm.ArfNumber.ToLower().Contains(s)) ||
+                    (e.Site != null && e.Site.Name != null && e.Site.Name.ToLower().Contains(s)) ||
+                    (e.Office != null && e.Office.Name != null && e.Office.Name.ToLower().Contains(s)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status.Trim(), "all", StringComparison.OrdinalIgnoreCase))
+            {
+                var st = status.Trim().ToLower();
+                query = query.Where(e => e.Status != null && e.Status.ToLower() == st);
+            }
+
+            var totalCount = await query.CountAsync();
+            var entities = await query
+                .Include(e => e.Site)
+                .Include(e => e.Office)
+                .Include(e => e.AmountRequestForm)
+                .Include(e => e.Items)
+                .OrderByDescending(e => e.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (entities.Select(MapToDto).ToList(), totalCount);
+        }
+
         public async Task<List<ExpenseDto>> GetBySiteIdAsync(int siteId)
         {
             var entities = await _context.Expenses

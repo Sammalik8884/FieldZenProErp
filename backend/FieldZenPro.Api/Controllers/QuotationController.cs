@@ -49,10 +49,22 @@ namespace FieldZenPro.Api.Controllers
 
         [HttpGet]
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Estimation + "," + Roles.Salesman)]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(
+            [FromQuery] int? page = null,
+            [FromQuery] int? pageSize = null,
+            [FromQuery] string? search = null,
+            [FromQuery] string? status = null)
         {
-            var data = await _service.GetAllQuotesAsync();
-            return Ok(data);
+            if (!page.HasValue)
+            {
+                var data = await _service.GetAllQuotesAsync();
+                return Ok(data);
+            }
+
+            int p = Math.Max(1, page.Value);
+            int ps = Math.Clamp(pageSize ?? 50, 1, 200);
+            var (items, totalCount) = await _service.GetPagedQuotesAsync(p, ps, search, status);
+            return Ok(new { items, totalCount, page = p, pageSize = ps });
         }
 
         [HttpGet("{id}")]

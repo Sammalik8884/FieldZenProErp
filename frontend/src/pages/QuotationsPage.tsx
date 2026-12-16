@@ -1,11 +1,31 @@
-import { useState, useEffect } from "react";
-import { Loader2, Search, Plus, FileText, DownloadCloud, Send, Edit, Trash2, FilePlus2, Briefcase, CheckCircle, XCircle, FileSignature, Activity, AlertTriangle, Copy, Pin, Sheet } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import {
+    Plus,
+    FileText,
+    DownloadCloud,
+    Send,
+    Edit,
+    Trash2,
+    FilePlus2,
+    Briefcase,
+    CheckCircle,
+    XCircle,
+    FileSignature,
+    Activity,
+    AlertTriangle,
+    Copy,
+    Pin,
+    Sheet,
+    CheckCircle2,
+} from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
+import { PageHeader } from "../components/ui/PageHeader";
+import { DataTable, type DataTableColumnDef } from "../components/ui/DataTable";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { quotationService, QuotationDto } from "../services/quotationService";
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { ConfirmModal } from "../components/common/ConfirmModal";
 import { PromptModal } from "../components/common/PromptModal";
 import { GenerateInvoiceFromQuoteModal } from "../components/common/GenerateInvoiceFromQuoteModal";
 
@@ -14,11 +34,23 @@ const extractApiError = (error: any, fallback: string) => {
         return error?.message || fallback;
     }
     const d = error.response.data;
-    if (typeof d === 'string') return d;
+    if (typeof d === "string") return d;
     return d.error || d.Error || d.message || d.Message || d.detail || d.title || fallback;
 };
 
-type TabKey = 'all' | 'pending' | 'draft' | 'pendingapproval' | 'approved' | 'senttocustomer' | 'rejected';
+type TabKey =
+    | "all"
+    | "pending"
+    | "draft"
+    | "pendingapproval"
+    | "approved"
+    | "senttocustomer"
+    | "rejected";
+
+type QuoteRowItem = QuotationDto & {
+    _revisionLevel: number;
+    _hasChildren: boolean;
+};
 
 export const QuotationsPage = () => {
     const navigate = useNavigate();
@@ -26,423 +58,834 @@ export const QuotationsPage = () => {
     const [quotations, setQuotations] = useState<QuotationDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
-    const [activeTab, setActiveTab] = useState<TabKey>('all');
-    const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(20);
-    
+    const [activeTab, setActiveTab] = useState<TabKey>("all");
+
     const canApproveQuotations = hasCapability("quotations.approve");
 
-    const TABS: { key: TabKey; label: string }[] = canApproveQuotations 
+    const TABS: { key: TabKey; label: string }[] = canApproveQuotations
         ? [
-            { key: 'all',             label: 'All' },
-            { key: 'draft',           label: 'Draft' },
-            { key: 'pendingapproval', label: 'Pending Approval' },
-            { key: 'approved',        label: 'Approved' },
-            { key: 'senttocustomer',  label: 'Sent' },
-            { key: 'rejected',        label: 'Rejected' },
-        ]
+              { key: "all", label: "All" },
+              { key: "draft", label: "Draft" },
+              { key: "pendingapproval", label: "Pending Approval" },
+              { key: "approved", label: "Approved" },
+              { key: "senttocustomer", label: "Sent" },
+              { key: "rejected", label: "Rejected" },
+          ]
         : [
-            { key: 'all',             label: 'All' },
-            { key: 'pending',         label: 'Pending' },
-            { key: 'approved',        label: 'Approved' },
-            { key: 'senttocustomer',  label: 'Sent' },
-            { key: 'rejected',        label: 'Rejected' },
-        ];
+              { key: "all", label: "All" },
+              { key: "pending", label: "Pending" },
+              { key: "approved", label: "Approved" },
+              { key: "senttocustomer", label: "Sent" },
+              { key: "rejected", label: "Rejected" },
+          ];
 
     const [pinnedQuotes, setPinnedQuotes] = useState<number[]>(() => {
-        const saved = localStorage.getItem('pinnedQuotes');
-        return saved ? JSON.parse(saved) : [];
+        try {
+            const saved = localStorage.getItem("pinnedQuotes");
+            return saved ? JSON.parse(saved) : [];
+        } catch {
+            return [];
+        }
     });
 
     const togglePin = (id: number) => {
-        setPinnedQuotes(prev => {
-            const newPins = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
-            localStorage.setItem('pinnedQuotes', JSON.stringify(newPins));
+        setPinnedQuotes((prev) => {
+            const newPins = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
+            localStorage.setItem("pinnedQuotes", JSON.stringify(newPins));
             return newPins;
         });
     };
 
-    const [confirmModal, setConfirmModal] = useState<{ isOpen: boolean; title: string; message: string; type: 'info'|'warning'|'danger'; onConfirm: () => void }>({ isOpen: false, title: "", message: "", type: "info", onConfirm: () => {} });
-    const [promptModal, setPromptModal] = useState<{ isOpen: boolean; title: string; message: string; onConfirm: (val: string) => void }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
-    const [quoteInvoiceModal, setQuoteInvoiceModal] = useState<{isOpen: boolean, quote: QuotationDto | null}>({ isOpen: false, quote: null });
+    const [confirmDialog, setConfirmDialog] = useState<{
+        open: boolean;
+        title: string;
+        description: string;
+        confirmLabel?: string;
+        variant: "primary" | "destructive" | "warning";
+        onConfirm: () => void;
+    }>({
+        open: false,
+        title: "",
+        description: "",
+        variant: "primary",
+        onConfirm: () => {},
+    });
+
+    const [promptModal, setPromptModal] = useState<{
+        isOpen: boolean;
+        title: string;
+        message: string;
+        onConfirm: (val: string) => void;
+    }>({ isOpen: false, title: "", message: "", onConfirm: () => {} });
+
+    const [quoteInvoiceModal, setQuoteInvoiceModal] = useState<{
+        isOpen: boolean;
+        quote: QuotationDto | null;
+    }>({ isOpen: false, quote: null });
+
+    const normalizeStatus = (s: string) => s.toLowerCase().replace(/\s/g, "");
 
     const totalQuotations = quotations.length;
-    const pendingQuotes = quotations.filter(q => ['draft', 'pendingapproval'].includes(q.status.toLowerCase())).length;
+    const pendingQuotes = quotations.filter((q) =>
+        ["draft", "pendingapproval"].includes(normalizeStatus(q.status))
+    ).length;
+    const approvedOrSentQuotes = quotations.filter((q) =>
+        ["approved", "senttocustomer"].includes(normalizeStatus(q.status))
+    ).length;
     const pipelineValue = quotations.reduce((sum, q) => sum + q.grandTotal, 0);
 
     const fmt = (n: number) =>
-        n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(1)}M`
-        : n >= 1_000 ? `$${(n / 1_000).toFixed(1)}K`
-        : `$${n.toFixed(0)}`;
+        n >= 1_000_000
+            ? `$${(n / 1_000_000).toFixed(1)}M`
+            : n >= 1_000
+            ? `$${(n / 1_000).toFixed(1)}K`
+            : `$${n.toFixed(0)}`;
 
     const fetchData = async () => {
         try {
             setLoading(true);
             const data = await quotationService.getAllQuotations();
             setQuotations(data);
-        } catch (error) {
+        } catch {
             toast.error("Failed to load quotations");
         } finally {
             setLoading(false);
         }
     };
 
-    useEffect(() => { 
-        fetchData(); 
+    useEffect(() => {
+        fetchData();
         window.scrollTo(0, 0);
     }, []);
 
-    const normalizeStatus = (s: string) => s.toLowerCase().replace(/\s/g, '');
+    // Build hierarchical parent -> revision rows after status tab + search filtering
+    const hierarchicalRows = useMemo<QuoteRowItem[]>(() => {
+        const tabFiltered =
+            activeTab === "all"
+                ? quotations
+                : activeTab === "pending"
+                ? quotations.filter((q) =>
+                      ["draft", "pendingapproval"].includes(normalizeStatus(q.status))
+                  )
+                : quotations.filter((q) => normalizeStatus(q.status) === activeTab);
 
-    const tabFilteredQuotations = activeTab === 'all'
-        ? quotations
-        : activeTab === 'pending'
-        ? quotations.filter(q => ['draft', 'pendingapproval'].includes(normalizeStatus(q.status)))
-        : quotations.filter(q => normalizeStatus(q.status) === activeTab);
+        const qLower = searchQuery.trim().toLowerCase();
+        const searched = !qLower
+            ? tabFiltered
+            : tabFiltered.filter(
+                  (q) =>
+                      q.quoteNumber.toLowerCase().includes(qLower) ||
+                      q.customerName.toLowerCase().includes(qLower) ||
+                      (q.siteName && q.siteName.toLowerCase().includes(qLower)) ||
+                      (q.projectCode && q.projectCode.toLowerCase().includes(qLower)) ||
+                      q.status.toLowerCase().includes(qLower)
+              );
 
-    const filteredQuotations = tabFilteredQuotations.filter(q =>
-        q.quoteNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.status.toLowerCase().includes(searchQuery.toLowerCase())
+        const sorted = [...searched].sort((a, b) => {
+            const aPinned = pinnedQuotes.includes(a.id);
+            const bPinned = pinnedQuotes.includes(b.id);
+            if (aPinned && !bPinned) return -1;
+            if (!aPinned && bPinned) return 1;
+            return b.id - a.id;
+        });
+
+        const roots = sorted.filter((quote) => {
+            if (!quote.parentQuoteId) return true;
+            return !sorted.some((q) => q.id === quote.parentQuoteId);
+        });
+
+        const out: QuoteRowItem[] = [];
+        const visited = new Set<number>();
+
+        const pushWithChildren = (quote: QuotationDto, level: number) => {
+            if (visited.has(quote.id)) return;
+            visited.add(quote.id);
+            const hasChildren = quotations.some((q) => q.parentQuoteId === quote.id);
+            out.push({
+                ...quote,
+                _revisionLevel: level,
+                _hasChildren: hasChildren,
+            });
+            const children = sorted
+                .filter((q) => q.parentQuoteId === quote.id)
+                .sort((a, b) => a.id - b.id);
+            for (const child of children) {
+                pushWithChildren(child, level + 1);
+            }
+        };
+
+        for (const root of roots) {
+            pushWithChildren(root, 0);
+        }
+
+        return out;
+    }, [quotations, activeTab, searchQuery, pinnedQuotes]);
+
+    const statusTabs = useMemo(
+        () =>
+            TABS.map((tab) => {
+                let count = 0;
+                if (tab.key === "all") count = quotations.length;
+                else if (tab.key === "pending")
+                    count = quotations.filter((q) =>
+                        ["draft", "pendingapproval"].includes(normalizeStatus(q.status))
+                    ).length;
+                else
+                    count = quotations.filter((q) => normalizeStatus(q.status) === tab.key).length;
+                return { key: tab.key, label: tab.label, count };
+            }),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [quotations, canApproveQuotations]
     );
-
-    const sortedFilteredQuotations = [...filteredQuotations].sort((a, b) => {
-        const aPinned = pinnedQuotes.includes(a.id);
-        const bPinned = pinnedQuotes.includes(b.id);
-        if (aPinned && !bPinned) return -1;
-        if (!aPinned && bPinned) return 1;
-        return b.id - a.id; // Newest first
-    });
-
-    const tabCounts = TABS.reduce((acc, tab) => {
-        if (tab.key === 'all') acc[tab.key] = quotations.length;
-        else if (tab.key === 'pending') acc[tab.key] = quotations.filter(q => ['draft', 'pendingapproval'].includes(normalizeStatus(q.status))).length;
-        else acc[tab.key] = quotations.filter(q => normalizeStatus(q.status) === tab.key).length;
-        return acc;
-    }, {} as Record<TabKey, number>);
 
     const handleDownloadPdf = async (id: number, quoteNumber: string, siteName?: string) => {
         try {
             toast.loading("Generating PDF...", { id: `pdf-${id}` });
             const blob = await quotationService.downloadPdf(id);
-            if (blob.type !== 'application/pdf') {
+            if (blob.type !== "application/pdf") {
                 const text = await blob.text();
                 let errorMsg = "Failed to generate PDF";
-                try { const j = JSON.parse(text); errorMsg = j.Error || j.error || j.Message || errorMsg; } catch(e) {}
-                toast.error(errorMsg, { id: `pdf-${id}` }); return;
+                try {
+                    const j = JSON.parse(text);
+                    errorMsg = j.Error || j.error || j.Message || errorMsg;
+                } catch {
+                    // Ignore
+                }
+                toast.error(errorMsg, { id: `pdf-${id}` });
+                return;
             }
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = url; a.download = siteName ? `${quoteNumber} ${siteName}.pdf` : `${quoteNumber}.pdf`;
-            document.body.appendChild(a); a.click();
+            a.href = url;
+            a.download = siteName ? `${quoteNumber} ${siteName}.pdf` : `${quoteNumber}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
             window.URL.revokeObjectURL(url);
             toast.success("PDF Downloaded", { id: `pdf-${id}` });
-        } catch (error) { toast.error("Failed to download PDF", { id: `pdf-${id}` }); }
+        } catch {
+            toast.error("Failed to download PDF", { id: `pdf-${id}` });
+        }
     };
 
     const handleDownloadExcel = async (id: number, quoteNumber: string, siteName?: string) => {
         try {
             toast.loading("Generating Excel...", { id: `excel-${id}` });
             const blob = await quotationService.downloadExcel(id);
-            if (blob.type !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+            if (blob.type !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
                 const text = await blob.text();
                 let errorMsg = "Failed to generate Excel";
-                try { const j = JSON.parse(text); errorMsg = j.Error || j.error || j.Message || errorMsg; } catch(e) {}
-                toast.error(errorMsg, { id: `excel-${id}` }); return;
+                try {
+                    const j = JSON.parse(text);
+                    errorMsg = j.Error || j.error || j.Message || errorMsg;
+                } catch {
+                    // Ignore
+                }
+                toast.error(errorMsg, { id: `excel-${id}` });
+                return;
             }
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = url; a.download = siteName ? `${quoteNumber} ${siteName}.xlsx` : `${quoteNumber}.xlsx`;
-            document.body.appendChild(a); a.click();
+            a.href = url;
+            a.download = siteName ? `${quoteNumber} ${siteName}.xlsx` : `${quoteNumber}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
             window.URL.revokeObjectURL(url);
             toast.success("Excel Downloaded", { id: `excel-${id}` });
-        } catch (error) { toast.error("Failed to download Excel", { id: `excel-${id}` }); }
+        } catch {
+            toast.error("Failed to download Excel", { id: `excel-${id}` });
+        }
     };
 
-    const confirmAction = (title: string, message: string, type: 'info' | 'warning' | 'danger', action: () => Promise<void>) => {
-        setConfirmModal({ isOpen: true, title, message, type, onConfirm: async () => { setConfirmModal(prev => ({ ...prev, isOpen: false })); await action(); } });
+    const confirmAction = (
+        title: string,
+        description: string,
+        variant: "primary" | "destructive" | "warning",
+        confirmLabel: string,
+        action: () => Promise<void>
+    ) => {
+        setConfirmDialog({
+            open: true,
+            title,
+            description,
+            confirmLabel,
+            variant,
+            onConfirm: async () => {
+                setConfirmDialog((prev) => ({ ...prev, open: false }));
+                await action();
+            },
+        });
     };
 
-    const handleSendEmail = (id: number) => confirmAction("Send Email", "Send this quotation to the customer via email?", "info", async () => {
-        try { toast.loading("Sending...", { id: `email-${id}` }); await quotationService.sendEmail(id); toast.success("Email sent", { id: `email-${id}` }); fetchData(); }
-        catch (error: any) { toast.error(extractApiError(error, "Failed to send email"), { id: `email-${id}` }); }
-    });
+    const handleSendEmail = (id: number) =>
+        confirmAction(
+            "Send Quotation Email",
+            "Send this quotation directly to the customer via email?",
+            "primary",
+            "Send Email",
+            async () => {
+                try {
+                    toast.loading("Sending...", { id: `email-${id}` });
+                    await quotationService.sendEmail(id);
+                    toast.success("Email sent", { id: `email-${id}` });
+                    fetchData();
+                } catch (error: any) {
+                    toast.error(extractApiError(error, "Failed to send email"), { id: `email-${id}` });
+                }
+            }
+        );
 
-    const handleGenerateInvoice = (id: number) => { const quote = quotations.find(q => q.id === id); if (quote) setQuoteInvoiceModal({ isOpen: true, quote }); };
+    const handleGenerateInvoice = (id: number) => {
+        const quote = quotations.find((q) => q.id === id);
+        if (quote) setQuoteInvoiceModal({ isOpen: true, quote });
+    };
 
-    const handleConvertToWorkOrder = (id: number) => confirmAction("Convert to Work Order", "Convert this quotation to a Work Order?", "info", async () => {
-        try { toast.loading("Converting...", { id: `wo-${id}` }); const r = await quotationService.convertToWorkOrder(id); toast.success(r.message, { id: `wo-${id}` }); }
-        catch (error: any) { toast.error(extractApiError(error, "Failed to convert"), { id: `wo-${id}` }); }
-    });
+    const handleConvertToWorkOrder = (id: number) =>
+        confirmAction(
+            "Convert to Work Order",
+            "Create an active field Work Order from this quotation?",
+            "primary",
+            "Convert",
+            async () => {
+                try {
+                    toast.loading("Converting...", { id: `wo-${id}` });
+                    const r = await quotationService.convertToWorkOrder(id);
+                    toast.success(r.message, { id: `wo-${id}` });
+                } catch (error: any) {
+                    toast.error(extractApiError(error, "Failed to convert"), { id: `wo-${id}` });
+                }
+            }
+        );
 
-    const handleApprove = (id: number) => confirmAction("Approve Quotation", "Approve this quotation?", "info", async () => {
-        try { toast.loading("Approving...", { id: `approve-${id}` }); await quotationService.approve(id); toast.success("Quotation Approved", { id: `approve-${id}` }); fetchData(); }
-        catch (error: any) { toast.error(extractApiError(error, "Failed to approve"), { id: `approve-${id}` }); }
-    });
+    const handleApprove = (id: number) =>
+        confirmAction(
+            "Approve Quotation",
+            "Approve this quotation for customer issuance and billing?",
+            "primary",
+            "Approve",
+            async () => {
+                try {
+                    toast.loading("Approving...", { id: `approve-${id}` });
+                    await quotationService.approve(id);
+                    toast.success("Quotation Approved", { id: `approve-${id}` });
+                    fetchData();
+                } catch (error: any) {
+                    toast.error(extractApiError(error, "Failed to approve"), { id: `approve-${id}` });
+                }
+            }
+        );
 
-    const handleSubmitForApproval = (id: number) => confirmAction("Submit for Approval", "Submit this quotation for approval?", "info", async () => {
-        try { toast.loading("Submitting...", { id: `submit-${id}` }); await quotationService.submitForApproval(id); toast.success("Quotation Submitted for Approval", { id: `submit-${id}` }); fetchData(); }
-        catch (error: any) { toast.error(extractApiError(error, "Failed to submit"), { id: `submit-${id}` }); }
-    });
+    const handleSubmitForApproval = (id: number) =>
+        confirmAction(
+            "Submit for Approval",
+            "Submit this draft quotation to management for approval?",
+            "primary",
+            "Submit",
+            async () => {
+                try {
+                    toast.loading("Submitting...", { id: `submit-${id}` });
+                    await quotationService.submitForApproval(id);
+                    toast.success("Quotation Submitted for Approval", { id: `submit-${id}` });
+                    fetchData();
+                } catch (error: any) {
+                    toast.error(extractApiError(error, "Failed to submit"), { id: `submit-${id}` });
+                }
+            }
+        );
 
-    const handleSendToSalesman = (id: number) => confirmAction("Send to Salesman", "Send this quote to the linked salesman?", "info", async () => {
-        try { toast.loading("Sending...", { id: `send-salesman-${id}` }); await quotationService.sendToSalesman(id); toast.success("Sent to Salesman", { id: `send-salesman-${id}` }); fetchData(); }
-        catch (error: any) { toast.error(extractApiError(error, "Failed to send"), { id: `send-salesman-${id}` }); }
-    });
+    const handleSendToSalesman = (id: number) =>
+        confirmAction(
+            "Send to Salesman",
+            "Forward this quotation to the linked salesman?",
+            "primary",
+            "Send",
+            async () => {
+                try {
+                    toast.loading("Sending...", { id: `send-salesman-${id}` });
+                    await quotationService.sendToSalesman(id);
+                    toast.success("Sent to Salesman", { id: `send-salesman-${id}` });
+                    fetchData();
+                } catch (error: any) {
+                    toast.error(extractApiError(error, "Failed to send"), {
+                        id: `send-salesman-${id}`,
+                    });
+                }
+            }
+        );
 
-    const handleReject = (id: number) => setPromptModal({ isOpen: true, title: "Reject Quotation", message: "Reason for rejection:", onConfirm: async (comment) => {
-        setPromptModal(prev => ({ ...prev, isOpen: false }));
-        try { toast.loading("Rejecting...", { id: `reject-${id}` }); await quotationService.reject(id, comment); toast.success("Quotation Rejected", { id: `reject-${id}` }); fetchData(); }
-        catch (error: any) { toast.error(extractApiError(error, "Failed to reject"), { id: `reject-${id}` }); }
-    }});
+    const handleReject = (id: number) =>
+        setPromptModal({
+            isOpen: true,
+            title: "Reject Quotation",
+            message: "Reason for rejection:",
+            onConfirm: async (comment) => {
+                setPromptModal((prev) => ({ ...prev, isOpen: false }));
+                try {
+                    toast.loading("Rejecting...", { id: `reject-${id}` });
+                    await quotationService.reject(id, comment);
+                    toast.success("Quotation Rejected", { id: `reject-${id}` });
+                    fetchData();
+                } catch (error: any) {
+                    toast.error(extractApiError(error, "Failed to reject"), { id: `reject-${id}` });
+                }
+            },
+        });
 
-    const handleConvertToContract = (id: number) => confirmAction("Convert to Contract", "Convert this quotation to an AMC Contract?", "info", async () => {
-        try { toast.loading("Converting...", { id: `contract-${id}` }); const r = await quotationService.convertToContract(id); toast.success(r.message, { id: `contract-${id}` }); }
-        catch (error: any) { toast.error(extractApiError(error, "Failed to convert"), { id: `contract-${id}` }); }
-    });
+    const handleConvertToContract = (id: number) =>
+        confirmAction(
+            "Convert to AMC Contract",
+            "Convert this quotation into an Annual Maintenance Contract (AMC)?",
+            "primary",
+            "Convert",
+            async () => {
+                try {
+                    toast.loading("Converting...", { id: `contract-${id}` });
+                    const r = await quotationService.convertToContract(id);
+                    toast.success(r.message, { id: `contract-${id}` });
+                } catch (error: any) {
+                    toast.error(extractApiError(error, "Failed to convert"), {
+                        id: `contract-${id}`,
+                    });
+                }
+            }
+        );
 
-    const handleDeleteQuote = (id: number) => confirmAction("Delete Quotation", "Are you sure you want to delete this quotation? This action cannot be undone.", "danger", async () => {
-        try { await quotationService.deleteQuotation(id); toast.success("Quotation deleted."); fetchData(); }
-        catch (error: any) { toast.error(extractApiError(error, "Failed to delete quotation")); }
-    });
+    const handleDeleteQuote = (id: number) =>
+        confirmAction(
+            "Delete Quotation",
+            "Are you sure you want to permanently delete this quotation? This action cannot be undone.",
+            "destructive",
+            "Delete Quotation",
+            async () => {
+                try {
+                    await quotationService.deleteQuotation(id);
+                    toast.success("Quotation deleted.");
+                    fetchData();
+                } catch (error: any) {
+                    toast.error(extractApiError(error, "Failed to delete quotation"));
+                }
+            }
+        );
 
-    const getStatusColor = (status: string) => {
+    const getStatusBadgeClasses = (status: string) => {
         switch (normalizeStatus(status)) {
-            case 'draft': return 'bg-gray-500/20 text-gray-400 border-gray-500/30';
-            case 'senttocustomer': return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
-            case 'approved': return 'bg-green-500/20 text-green-400 border-green-500/30';
-            case 'rejected': return 'bg-red-500/20 text-red-400 border-red-500/30';
-            case 'pendingapproval': return 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30';
-            default: return 'bg-primary/20 text-primary border-primary/30';
+            case "draft":
+                return "bg-secondary text-muted-foreground border-border";
+            case "senttocustomer":
+                return "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25";
+            case "approved":
+                return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25";
+            case "rejected":
+                return "bg-destructive/10 text-destructive border-destructive/25";
+            case "pendingapproval":
+                return "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25";
+            default:
+                return "bg-secondary text-foreground border-border";
         }
     };
 
     const getStatusLabel = (status: string) => {
-        if (normalizeStatus(status) === 'pendingapproval') return 'Pending';
-        if (normalizeStatus(status) === 'senttocustomer') return 'Sent';
+        if (normalizeStatus(status) === "pendingapproval") return "Pending";
+        if (normalizeStatus(status) === "senttocustomer") return "Sent";
         return status;
     };
 
-    return (
-        <div className="p-8 animate-in fade-in duration-500">
-            <div className="flex justify-between items-center mb-8">
-                <div>
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">Quotations</h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Manage your sales pipeline and generate invoices.</p>
-                </div>
-                <button onClick={() => navigate('/quotations/new')} className="bg-primary text-primary-foreground px-4 py-2 rounded-lg font-medium hover:-translate-y-0.5 transition-all shadow-lg hover:shadow-primary/25 flex items-center space-x-2">
-                    <Plus className="h-5 w-5" /><span>Create Quotation</span>
-                </button>
-            </div>
-
-            <div className="mb-8 grid gap-4 grid-cols-1 md:grid-cols-3 lg:grid-cols-4">
-                <StatCard title="Total Quotations" value={totalQuotations} subtitle="All time quotes issued" icon={FileText} href="#" accentColor="orange" />
-                <StatCard title="Pipeline Value" value={fmt(pipelineValue)} subtitle="Total value of all quotes" icon={Activity} href="#" accentColor="emerald" trend="up" trendLabel="Potential revenue" />
-                <StatCard title="Pending Quotes" value={pendingQuotes} subtitle="Draft or awaiting approval" icon={AlertTriangle} href="#" accentColor="amber" />
-            </div>
-
-            <div className="bg-secondary/30 border border-border/50 rounded-2xl overflow-hidden backdrop-blur-sm shadow-xl">
-                {/* Status Tabs */}
-                <div className="border-b border-border/40 px-4 pt-4 flex gap-1 overflow-x-auto">
-                    {TABS.map(tab => (
-                        <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-                            className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-all flex items-center gap-2 whitespace-nowrap ${
-                                activeTab === tab.key
-                                    ? 'bg-background border border-border/60 border-b-background -mb-px text-foreground'
-                                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
-                            }`}
+    const columns = useMemo<DataTableColumnDef<QuoteRowItem>[]>(
+        () => [
+            {
+                id: "quoteNumber",
+                header: "Quote #",
+                accessorFn: (row) => row.quoteNumber,
+                meta: { label: "Quote #", csvHeader: "Quote Number" },
+                cell: ({ row }) => {
+                    const quote = row.original;
+                    const isPinned = pinnedQuotes.includes(quote.id);
+                    return (
+                        <div
+                            className="flex items-center gap-2 font-semibold text-foreground whitespace-nowrap"
+                            style={{ paddingLeft: `${quote._revisionLevel * 1.25}rem` }}
                         >
-                            {tab.label}
-                            {tabCounts[tab.key] > 0 && (
-                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${activeTab === tab.key ? 'bg-primary/20 text-primary' : 'bg-secondary/80 text-muted-foreground'}`}>
-                                    {tabCounts[tab.key]}
+                            {quote._revisionLevel > 0 && (
+                                <span className="text-muted-foreground font-normal">↳</span>
+                            )}
+                            <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                            <span>{quote.quoteNumber}</span>
+                            {isPinned && (
+                                <Pin className="h-3 w-3 text-primary fill-primary shrink-0" />
+                            )}
+                            {quote._revisionLevel > 0 && (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-secondary text-foreground border border-border">
+                                    Rev
                                 </span>
                             )}
-                        </button>
-                    ))}
-                </div>
-
-                <div className="p-4 border-b border-border/40 flex justify-between items-center">
-                    <div className="relative w-72">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <input type="text" placeholder="Search quotes..." value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                            className="bg-background/50 border border-border text-sm rounded-lg pl-9 pr-4 py-2 w-full focus:outline-none focus:ring-1 focus:ring-primary" />
-                    </div>
-                    <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                        <span>Show:</span>
-                        <select
-                            value={itemsPerPage}
-                            onChange={(e) => { setItemsPerPage(Number(e.target.value)); setCurrentPage(1); }}
-                            className="bg-background/50 border border-border text-sm rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-primary"
-                        >
-                            <option value={10}>10</option>
-                            <option value={20}>20</option>
-                            <option value={50}>50</option>
-                            <option value={100}>100</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                        <thead className="text-xs text-muted-foreground uppercase bg-secondary/50 border-b border-border/40">
-                            <tr>
-                                <th className="px-6 py-4 font-medium">Quote #</th>
-                                <th className="px-6 py-4 font-medium">Customer</th>
-                                <th className="px-6 py-4 font-medium">Details</th>
-                                <th className="px-6 py-4 font-medium">Amount</th>
-                                <th className="px-6 py-4 font-medium">Valid Until</th>
-                                <th className="px-6 py-4 font-medium">Status</th>
-                                <th className="px-6 py-4 font-medium text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/30">
-                            {loading ? (
-                                <tr><td colSpan={7} className="px-6 py-12 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary opacity-50" /></td></tr>
-                            ) : sortedFilteredQuotations.length === 0 ? (
-                                <tr><td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
-                                    No {activeTab !== 'all' ? `"${TABS.find(t => t.key === activeTab)?.label}" ` : ''}quotations found.
-                                </td></tr>
-                            ) : (
-                                (() => {
-                                    const renderedRows: React.ReactNode[] = [];
-                                    const processedIds = new Set<number>();
-
-                                    const renderQuoteRow = (quote: any, level: number = 0) => {
-                                        const hasChildren = quotations.some(q => q.parentQuoteId === quote.id);
-                                        return (
-                                        <tr key={`quote-${quote.id}`} className={`hover:bg-secondary/50 transition-colors group ${level > 0 ? 'bg-secondary/10' : ''}`}>
-                                            <td className="px-6 py-4 font-medium text-foreground">
-                                                <div className="flex items-center space-x-2" style={{ paddingLeft: `${level * 1.5}rem` }}>
-                                                    {level > 0 && <span className="text-muted-foreground">↳</span>}
-                                                    <FileText className="h-4 w-4 text-primary/70" />
-                                                    <span>{quote.quoteNumber}</span>
-                                                    {level > 0 && <span className="ml-2 px-1.5 py-0.5 rounded text-[9px] font-bold bg-primary/20 text-primary uppercase tracking-wider">Revision</span>}
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 font-medium text-primary">
-                                                {quote.customerName}
-                                                {quote.siteName && <span className="text-xs text-muted-foreground block font-normal">{quote.siteName}</span>}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <div className="flex gap-1 flex-wrap">
-                                                    {quote.quoteMode ? quote.quoteMode.split(',').map((mode: string, idx: number) => (
-                                                        <span key={idx} className="px-2 py-0.5 rounded text-[10px] bg-secondary text-muted-foreground border border-border">{mode.trim()}</span>
-                                                    )) : (
-                                                        <span className="px-2 py-0.5 rounded text-[10px] bg-secondary text-muted-foreground border border-border">Local</span>
-                                                    )}
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 text-foreground font-semibold">
-                                                {quote.grandTotal.toLocaleString()} <span className="text-xs text-muted-foreground font-normal">{quote.currency}</span>
-                                            </td>
-                                            <td className="px-6 py-4 text-muted-foreground">{new Date(quote.validUntil).toLocaleDateString()}</td>
-                                            <td className="px-6 py-4">
-                                                <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${getStatusColor(quote.status)}`}>
-                                                    {getStatusLabel(quote.status)}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <div className="flex justify-end items-center space-x-1">
-                                                    <button onClick={() => togglePin(quote.id)} title={pinnedQuotes.includes(quote.id) ? "Unpin" : "Pin"} className={`p-2 rounded-lg transition-colors ${pinnedQuotes.includes(quote.id) ? 'text-primary bg-primary/10 hover:bg-primary/20' : 'text-muted-foreground hover:text-primary hover:bg-primary/10'}`}>
-                                                        <Pin className={`h-4 w-4 ${pinnedQuotes.includes(quote.id) ? 'fill-current' : ''}`} />
-                                                    </button>
-                                                    <button onClick={() => handleDownloadPdf(quote.id, quote.quoteNumber, quote.siteName)} title="Download PDF" className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"><DownloadCloud className="h-4 w-4" /></button>
-                                                    <button onClick={() => handleDownloadExcel(quote.id, quote.quoteNumber, quote.siteName)} title="Download Excel" className="p-2 text-muted-foreground hover:text-green-600 hover:bg-green-600/10 rounded-lg transition-colors"><Sheet className="h-4 w-4" /></button>
-                                                    {!hasRole(["Estimation"]) && (
-                                                        <button onClick={() => handleSendEmail(quote.id)} title="Send Email" className="p-2 text-muted-foreground hover:text-blue-400 hover:bg-blue-400/10 rounded-lg transition-colors"><Send className="h-4 w-4" /></button>
-                                                    )}
-                                                    {!hasChildren && (
-                                                        <button onClick={() => navigate(`/quotations/edit/${quote.id}`)} title="Edit" className="p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"><Edit className="h-4 w-4" /></button>
-                                                    )}
-                                                    <button onClick={() => navigate(`/quotations/revise/${quote.id}`)} title="Revise" className="p-2 text-muted-foreground hover:text-indigo-500 hover:bg-indigo-500/10 rounded-lg transition-colors"><Copy className="h-4 w-4" /></button>
-                                                    {normalizeStatus(quote.status) === 'draft' && (
-                                                        <>
-                                                            <button onClick={() => handleSubmitForApproval(quote.id)} title="Submit for Approval" className="p-2 text-muted-foreground hover:text-yellow-500 hover:bg-yellow-500/10 rounded-lg transition-colors"><Send className="h-4 w-4" /></button>
-                                                            <button onClick={() => handleSendToSalesman(quote.id)} title="Send to Salesman" className="p-2 text-muted-foreground hover:text-blue-500 hover:bg-blue-500/10 rounded-lg transition-colors"><Send className="h-4 w-4" /></button>
-                                                        </>
-                                                    )}
-                                                    {normalizeStatus(quote.status) === 'pendingapproval' && canApproveQuotations && (
-                                                        <>
-                                                            <button onClick={() => handleApprove(quote.id)} title="Approve" className="p-2 text-muted-foreground hover:text-green-500 hover:bg-green-500/10 rounded-lg transition-colors"><CheckCircle className="h-4 w-4" /></button>
-                                                            <button onClick={() => handleReject(quote.id)} title="Reject" className="p-2 text-muted-foreground hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"><XCircle className="h-4 w-4" /></button>
-                                                        </>
-                                                    )}
-                                                    {!['draft', 'pendingapproval', 'rejected'].includes(normalizeStatus(quote.status)) && (
-                                                        <>
-                                                            <button onClick={() => handleGenerateInvoice(quote.id)} title="Generate Invoice" className="p-2 text-muted-foreground hover:text-green-500 hover:bg-green-500/10 rounded-lg transition-colors"><FilePlus2 className="h-4 w-4" /></button>
-                                                            <button onClick={() => handleConvertToWorkOrder(quote.id)} title="Convert to Work Order" className="p-2 text-muted-foreground hover:text-blue-500 hover:bg-blue-500/10 rounded-lg transition-colors"><Briefcase className="h-4 w-4" /></button>
-                                                            <button onClick={() => handleConvertToContract(quote.id)} title="Convert to AMC Contract" className="p-2 text-muted-foreground hover:text-purple-500 hover:bg-purple-500/10 rounded-lg transition-colors"><FileSignature className="h-4 w-4" /></button>
-                                                        </>
-                                                    )}
-                                                    <button onClick={() => handleDeleteQuote(quote.id)} title="Delete" className="p-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors"><Trash2 className="h-4 w-4" /></button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                    };
-
-                                    // Extract root quotes for pagination
-                                    const rootQuotes = sortedFilteredQuotations.filter(quote => {
-                                        if (!quote.parentQuoteId) return true;
-                                        // Also root if its parent is NOT in the current sortedFilteredQuotations
-                                        const parentInList = sortedFilteredQuotations.some(q => q.id === quote.parentQuoteId);
-                                        return !parentInList;
-                                    });
-
-                                    const totalPages = Math.ceil(rootQuotes.length / itemsPerPage);
-                                    const paginatedRoots = rootQuotes.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-
-                                    paginatedRoots.forEach(quote => {
-                                        if (processedIds.has(quote.id)) return;
-                                        renderedRows.push(renderQuoteRow(quote, 0));
-                                        processedIds.add(quote.id);
-
-                                        const renderChildren = (parentId: number, currentLevel: number) => {
-                                            const children = sortedFilteredQuotations.filter(q => q.parentQuoteId === parentId);
-                                            children.sort((a,b) => a.id - b.id);
-                                            children.forEach(child => {
-                                                if (processedIds.has(child.id)) return;
-                                                renderedRows.push(renderQuoteRow(child, currentLevel + 1));
-                                                processedIds.add(child.id);
-                                                renderChildren(child.id, currentLevel + 1);
-                                            });
-                                        };
-                                        renderChildren(quote.id, 0);
-                                    });
-
-                                    return (
-                                        <>
-                                            {renderedRows}
-                                            {totalPages > 1 && (
-                                                <tr>
-                                                    <td colSpan={7} className="px-6 py-4">
-                                                        <div className="flex justify-between items-center text-sm text-muted-foreground">
-                                                            <div>
-                                                                Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, rootQuotes.length)} of {rootQuotes.length} quotations
-                                                            </div>
-                                                            <div className="flex space-x-2">
-                                                                <button onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} disabled={currentPage === 1} className="px-3 py-1 bg-secondary/50 border border-border rounded-lg disabled:opacity-50">Prev</button>
-                                                                <span className="px-3 py-1">Page {currentPage} of {totalPages}</span>
-                                                                <button onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))} disabled={currentPage === totalPages} className="px-3 py-1 bg-secondary/50 border border-border rounded-lg disabled:opacity-50">Next</button>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            )}
-                                        </>
-                                    );
-                                })()
+                        </div>
+                    );
+                },
+            },
+            {
+                id: "customerName",
+                header: "Customer & Site",
+                accessorFn: (row) => row.customerName,
+                meta: {
+                    label: "Customer & Site",
+                    csvHeader: "Customer",
+                    csvValue: (r) => (r.siteName ? `${r.customerName} (${r.siteName})` : r.customerName),
+                },
+                cell: ({ row }) => {
+                    const quote = row.original;
+                    return (
+                        <div className="min-w-[160px]">
+                            <div className="font-semibold text-foreground">{quote.customerName}</div>
+                            {quote.siteName && (
+                                <div className="text-xs text-muted-foreground truncate">
+                                    {quote.siteName}
+                                </div>
                             )}
-                        </tbody>
-                    </table>
-                </div>
+                        </div>
+                    );
+                },
+            },
+            {
+                id: "quoteMode",
+                header: "Mode",
+                accessorFn: (row) => row.quoteMode || "Local",
+                meta: { label: "Mode", csvHeader: "Mode" },
+                cell: ({ row }) => {
+                    const modes = row.original.quoteMode
+                        ? row.original.quoteMode.split(",")
+                        : ["Local"];
+                    return (
+                        <div className="flex gap-1 flex-wrap">
+                            {modes.map((mode, idx) => (
+                                <span
+                                    key={idx}
+                                    className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-background text-muted-foreground border border-border"
+                                >
+                                    {mode.trim()}
+                                </span>
+                            ))}
+                        </div>
+                    );
+                },
+            },
+            {
+                id: "grandTotal",
+                header: "Amount",
+                accessorFn: (row) => row.grandTotal,
+                meta: {
+                    align: "right",
+                    label: "Amount",
+                    csvHeader: "Grand Total",
+                    csvValue: (r) => `${r.grandTotal} ${r.currency}`,
+                },
+                cell: ({ row }) => {
+                    const quote = row.original;
+                    return (
+                        <span className="font-semibold text-foreground tabular-nums whitespace-nowrap">
+                            {quote.grandTotal.toLocaleString()}{" "}
+                            <span className="text-xs text-muted-foreground font-normal">
+                                {quote.currency}
+                            </span>
+                        </span>
+                    );
+                },
+            },
+            {
+                id: "validUntil",
+                header: "Valid Until",
+                accessorFn: (row) => row.validUntil,
+                meta: {
+                    label: "Valid Until",
+                    csvHeader: "Valid Until",
+                    csvValue: (r) => new Date(r.validUntil).toLocaleDateString(),
+                },
+                cell: ({ row }) => (
+                    <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                        {new Date(row.original.validUntil).toLocaleDateString()}
+                    </span>
+                ),
+            },
+            {
+                id: "status",
+                header: "Status",
+                accessorFn: (row) => getStatusLabel(row.status),
+                meta: { label: "Status", csvHeader: "Status" },
+                cell: ({ row }) => (
+                    <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-[0.03em] border whitespace-nowrap ${getStatusBadgeClasses(
+                            row.original.status
+                        )}`}
+                    >
+                        {getStatusLabel(row.original.status)}
+                    </span>
+                ),
+            },
+            {
+                id: "actions",
+                header: "Actions",
+                enableSorting: false,
+                meta: { align: "right", hideFromCsv: true },
+                cell: ({ row }) => {
+                    const quote = row.original;
+                    const normStatus = normalizeStatus(quote.status);
+                    const isPinned = pinnedQuotes.includes(quote.id);
+
+                    return (
+                        <div className="flex justify-end items-center gap-1">
+                            <button
+                                type="button"
+                                onClick={() => togglePin(quote.id)}
+                                title={isPinned ? "Unpin" : "Pin to top"}
+                                className={`p-1.5 rounded-lg transition-colors ${
+                                    isPinned
+                                        ? "text-primary bg-primary/10 hover:bg-primary/15"
+                                        : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                                }`}
+                            >
+                                <Pin className={`h-3.5 w-3.5 ${isPinned ? "fill-current" : ""}`} />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    handleDownloadPdf(quote.id, quote.quoteNumber, quote.siteName)
+                                }
+                                title="Download PDF"
+                                className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors"
+                            >
+                                <DownloadCloud className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    handleDownloadExcel(quote.id, quote.quoteNumber, quote.siteName)
+                                }
+                                title="Download Excel"
+                                className="p-1.5 text-muted-foreground hover:text-emerald-600 hover:bg-emerald-500/10 rounded-lg transition-colors"
+                            >
+                                <Sheet className="h-3.5 w-3.5" />
+                            </button>
+                            {!hasRole(["Estimation"]) && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleSendEmail(quote.id)}
+                                    title="Send Email"
+                                    className="p-1.5 text-muted-foreground hover:text-blue-600 hover:bg-blue-500/10 rounded-lg transition-colors"
+                                >
+                                    <Send className="h-3.5 w-3.5" />
+                                </button>
+                            )}
+                            {!quote._hasChildren && (
+                                <button
+                                    type="button"
+                                    onClick={() => navigate(`/quotations/edit/${quote.id}`)}
+                                    title="Edit"
+                                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors"
+                                >
+                                    <Edit className="h-3.5 w-3.5" />
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => navigate(`/quotations/revise/${quote.id}`)}
+                                title="Create Revision"
+                                className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors"
+                            >
+                                <Copy className="h-3.5 w-3.5" />
+                            </button>
+                            {normStatus === "draft" && (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSubmitForApproval(quote.id)}
+                                        title="Submit for Approval"
+                                        className="p-1.5 text-muted-foreground hover:text-amber-600 hover:bg-amber-500/10 rounded-lg transition-colors"
+                                    >
+                                        <Send className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSendToSalesman(quote.id)}
+                                        title="Send to Salesman"
+                                        className="p-1.5 text-muted-foreground hover:text-blue-600 hover:bg-blue-500/10 rounded-lg transition-colors"
+                                    >
+                                        <Send className="h-3.5 w-3.5" />
+                                    </button>
+                                </>
+                            )}
+                            {normStatus === "pendingapproval" && canApproveQuotations && (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleApprove(quote.id)}
+                                        title="Approve"
+                                        className="p-1.5 text-muted-foreground hover:text-emerald-600 hover:bg-emerald-500/10 rounded-lg transition-colors"
+                                    >
+                                        <CheckCircle className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleReject(quote.id)}
+                                        title="Reject"
+                                        className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
+                                    >
+                                        <XCircle className="h-3.5 w-3.5" />
+                                    </button>
+                                </>
+                            )}
+                            {!["draft", "pendingapproval", "rejected"].includes(normStatus) && (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleGenerateInvoice(quote.id)}
+                                        title="Generate Invoice"
+                                        className="p-1.5 text-muted-foreground hover:text-emerald-600 hover:bg-emerald-500/10 rounded-lg transition-colors"
+                                    >
+                                        <FilePlus2 className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleConvertToWorkOrder(quote.id)}
+                                        title="Convert to Work Order"
+                                        className="p-1.5 text-muted-foreground hover:text-blue-600 hover:bg-blue-500/10 rounded-lg transition-colors"
+                                    >
+                                        <Briefcase className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleConvertToContract(quote.id)}
+                                        title="Convert to AMC Contract"
+                                        className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors"
+                                    >
+                                        <FileSignature className="h-3.5 w-3.5" />
+                                    </button>
+                                </>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => handleDeleteQuote(quote.id)}
+                                title="Delete"
+                                className="p-1.5 text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                    );
+                },
+            },
+        ],
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [pinnedQuotes, quotations, canApproveQuotations]
+    );
+
+    return (
+        <div className="space-y-6 pb-12">
+            <PageHeader
+                eyebrow="ESTIMATIONS & BILLING"
+                title="Quotations"
+                count={totalQuotations}
+                subtitle="Manage commercial proposals, multi-level revisions, approvals, and downstream invoicing."
+                actions={
+                    <button
+                        type="button"
+                        onClick={() => navigate("/quotations/new")}
+                        className="btn-vermillion inline-flex items-center gap-2 h-9 px-4 text-xs"
+                    >
+                        <Plus className="h-4 w-4" />
+                        <span>Create Quotation</span>
+                    </button>
+                }
+            />
+
+            <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                <StatCard
+                    title="Total Quotations"
+                    value={totalQuotations}
+                    subtitle="All quotes & revisions"
+                    icon={FileText}
+                    accentColor="orange"
+                />
+                <StatCard
+                    title="Pipeline Value"
+                    value={fmt(pipelineValue)}
+                    subtitle="Cumulative commercial value"
+                    icon={Activity}
+                    accentColor="emerald"
+                    trend="up"
+                    trendLabel="Pipeline"
+                />
+                <StatCard
+                    title="Pending Review"
+                    value={pendingQuotes}
+                    subtitle="Draft or awaiting approval"
+                    icon={AlertTriangle}
+                    accentColor="amber"
+                />
+                <StatCard
+                    title="Approved / Sent"
+                    value={approvedOrSentQuotes}
+                    subtitle="Ready for dispatch or billing"
+                    icon={CheckCircle2}
+                    accentColor="blue"
+                />
             </div>
 
-            <ConfirmModal isOpen={confirmModal.isOpen} title={confirmModal.title} message={confirmModal.message} type={confirmModal.type} onConfirm={confirmModal.onConfirm} onCancel={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))} />
-            <PromptModal isOpen={promptModal.isOpen} title={promptModal.title} message={promptModal.message} onConfirm={promptModal.onConfirm} onCancel={() => setPromptModal(prev => ({ ...prev, isOpen: false }))} />
+            <DataTable
+                data={hierarchicalRows}
+                columns={columns}
+                loading={loading}
+                searchPlaceholder="Search quote #, customer, site, status... (Press /)"
+                searchValue={searchQuery}
+                onSearchChange={setSearchQuery}
+                statusTabs={statusTabs}
+                activeStatusTab={activeTab}
+                onStatusTabChange={(key) => setActiveTab(key as TabKey)}
+                exportFilename="quotations"
+                densityStorageKey="fzp_density_quotations"
+                defaultPageSize={25}
+                getRowClassName={(row) => (row._revisionLevel > 0 ? "bg-background/40" : "")}
+                emptyTitle="No quotations found"
+                emptyDescription="Create a new quotation or switch status filters above."
+                emptyAction={
+                    <button
+                        type="button"
+                        onClick={() => navigate("/quotations/new")}
+                        className="btn-vermillion inline-flex items-center gap-1.5 h-8 px-3.5 text-xs"
+                    >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Create Quotation</span>
+                    </button>
+                }
+            />
+
+            <ConfirmDialog
+                open={confirmDialog.open}
+                title={confirmDialog.title}
+                description={confirmDialog.description}
+                confirmLabel={confirmDialog.confirmLabel}
+                variant={confirmDialog.variant}
+                onConfirm={confirmDialog.onConfirm}
+                onCancel={() => setConfirmDialog((prev) => ({ ...prev, open: false }))}
+            />
+
+            <PromptModal
+                isOpen={promptModal.isOpen}
+                title={promptModal.title}
+                message={promptModal.message}
+                onConfirm={promptModal.onConfirm}
+                onCancel={() => setPromptModal((prev) => ({ ...prev, isOpen: false }))}
+            />
+
             {quoteInvoiceModal.quote && (
-                <GenerateInvoiceFromQuoteModal isOpen={quoteInvoiceModal.isOpen} onClose={() => setQuoteInvoiceModal({ isOpen: false, quote: null })} onSuccess={() => { setQuoteInvoiceModal({ isOpen: false, quote: null }); fetchData(); }} quotation={quoteInvoiceModal.quote} />
+                <GenerateInvoiceFromQuoteModal
+                    isOpen={quoteInvoiceModal.isOpen}
+                    onClose={() => setQuoteInvoiceModal({ isOpen: false, quote: null })}
+                    onSuccess={() => {
+                        setQuoteInvoiceModal({ isOpen: false, quote: null });
+                        fetchData();
+                    }}
+                    quotation={quoteInvoiceModal.quote}
+                />
             )}
         </div>
     );

@@ -17,6 +17,7 @@ namespace FieldZenPro.Application.Interfaces
         Task<QuotationDto?> GetQuoteByIdAsync(int id);
 
         Task<IEnumerable<QuotationDto>> GetAllQuotesAsync();
+        Task<(List<QuotationDto> Items, int TotalCount)> GetPagedQuotesAsync(int page, int pageSize, string? search, string? status);
 
         Task<QuotationDto> UpdateQuoteAsync(int id, CreateQuotationDto dto);
 

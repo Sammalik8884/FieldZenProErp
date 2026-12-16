@@ -199,6 +199,64 @@ namespace FieldZenPro.Infrastructure.Services
             return entities.Select(MapToDto).ToList();
         }
 
+        public async Task<(List<AmountRequestFormDto> Items, int TotalCount)> GetPagedAsync(int page, int pageSize, string? search, string? status)
+        {
+            var role = _currentUserService.Role;
+            var email = _currentUserService.Email?.ToLower();
+
+            var query = _context.AmountRequestForms.AsNoTracking().AsQueryable();
+
+            bool canViewAll = role == "Admin" || role == "Manager" || role == "Project Director" ||
+                              role == "Accounts Head" || role == "CEO" || role == "Accounts Assistant" ||
+                              await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) ||
+                              await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+
+            if (!canViewAll)
+            {
+                query = query.Where(a => a.EmployeeEmail != null && a.EmployeeEmail.ToLower() == email);
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                query = query.Where(a =>
+                    (a.ArfNumber != null && a.ArfNumber.ToLower().Contains(s)) ||
+                    (a.EmployeeName != null && a.EmployeeName.ToLower().Contains(s)) ||
+                    (a.EmployeeEmail != null && a.EmployeeEmail.ToLower().Contains(s)) ||
+                    (a.PurposeOfAdvance != null && a.PurposeOfAdvance.ToLower().Contains(s)) ||
+                    (a.ClientName != null && a.ClientName.ToLower().Contains(s)) ||
+                    (a.CustomSiteName != null && a.CustomSiteName.ToLower().Contains(s)) ||
+                    (a.Site != null && a.Site.Name != null && a.Site.Name.ToLower().Contains(s)) ||
+                    (a.Office != null && a.Office.Name != null && a.Office.Name.ToLower().Contains(s)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status.Trim(), "all", StringComparison.OrdinalIgnoreCase))
+            {
+                var st = status.Trim().ToLower();
+                if (st == "pending")
+                {
+                    query = query.Where(a => a.Status != null && !a.Status.ToLower().Contains("released") && !a.Status.ToLower().Contains("rejected"));
+                }
+                else
+                {
+                    query = query.Where(a => a.Status != null && (a.Status.ToLower() == st || a.Status.ToLower().Contains(st)));
+                }
+            }
+
+            var totalCount = await query.CountAsync();
+            var entities = await query
+                .Include(a => a.Site)
+                .Include(a => a.Office)
+                .Include(a => a.Payments)
+                .OrderByDescending(a => a.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (entities.Select(MapToDto).ToList(), totalCount);
+        }
+
         public async Task<List<AmountRequestFormDto>> GetPendingForAccountsAsync()
         {
             var query = _context.AmountRequestForms

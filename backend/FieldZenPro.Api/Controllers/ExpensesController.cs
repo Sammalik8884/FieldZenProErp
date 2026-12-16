@@ -23,10 +23,22 @@ namespace FieldZenPro.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(
+            [FromQuery] int? page = null,
+            [FromQuery] int? pageSize = null,
+            [FromQuery] string? search = null,
+            [FromQuery] string? status = null)
         {
-            var expenses = await _expenseService.GetAllAsync();
-            return Ok(expenses);
+            if (!page.HasValue)
+            {
+                var expenses = await _expenseService.GetAllAsync();
+                return Ok(expenses);
+            }
+
+            int p = System.Math.Max(1, page.Value);
+            int ps = System.Math.Clamp(pageSize ?? 50, 1, 200);
+            var (items, totalCount) = await _expenseService.GetPagedAsync(p, ps, search, status);
+            return Ok(new { items, totalCount, page = p, pageSize = ps });
         }
 
         [HttpGet("{id}")]

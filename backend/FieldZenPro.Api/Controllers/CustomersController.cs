@@ -22,23 +22,80 @@ namespace FieldZenPro.Api.Controllers
         { _context = context; }
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician + "," + Roles.Salesman + "," + Roles.Estimation + "," + Roles.ProcurementHead + "," + Roles.ProcurementExecutive + "," + Roles.SiteSupervisor + "," + Roles.RegionalHead)]
         [HttpGet]
-        public async Task<ActionResult<List<CustomerDto>>> GetAll()
+        public async Task<IActionResult> GetAll(
+            [FromQuery] int? page = null,
+            [FromQuery] int? pageSize = null,
+            [FromQuery] string? search = null,
+            [FromQuery] string? status = null)
         {
-            var customers = await _context.Customers.OrderByDescending(x => x.Id).Select(x => new CustomerDto
+            if (!page.HasValue)
             {
-                Id = x.Id,
-                Name = x.Name,
-                Email = x.Email,
-                Phone = x.Phone,
-                Address = x.Address,
-                IsProspect = x.IsProspect,
-                ContactPersonName = x.ContactPersonName,
-                HasVisitingCard = x.HasVisitingCard,
-                ContractorCompanyName = x.ContractorCompanyName,
-                FurtherDetails = x.FurtherDetails,
-                RowVersionBytes = x.RowVersion
-            }).ToListAsync();
-            return Ok(customers);
+                var customers = await _context.Customers.OrderByDescending(x => x.Id).Select(x => new CustomerDto
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    Email = x.Email,
+                    Phone = x.Phone,
+                    Address = x.Address,
+                    IsProspect = x.IsProspect,
+                    ContactPersonName = x.ContactPersonName,
+                    HasVisitingCard = x.HasVisitingCard,
+                    ContractorCompanyName = x.ContractorCompanyName,
+                    FurtherDetails = x.FurtherDetails,
+                    RowVersionBytes = x.RowVersion
+                }).ToListAsync();
+                return Ok(customers);
+            }
+
+            int p = Math.Max(1, page.Value);
+            int ps = Math.Clamp(pageSize ?? 50, 1, 200);
+
+            var query = _context.Customers.AsNoTracking().AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                query = query.Where(x =>
+                    (x.Name != null && x.Name.ToLower().Contains(s)) ||
+                    (x.CompanyName != null && x.CompanyName.ToLower().Contains(s)) ||
+                    (x.Email != null && x.Email.ToLower().Contains(s)) ||
+                    (x.Phone != null && x.Phone.ToLower().Contains(s)) ||
+                    (x.ContactPersonName != null && x.ContactPersonName.ToLower().Contains(s)) ||
+                    (x.ContractorCompanyName != null && x.ContractorCompanyName.ToLower().Contains(s)) ||
+                    (x.Address != null && x.Address.ToLower().Contains(s)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status.Trim(), "all", StringComparison.OrdinalIgnoreCase))
+            {
+                var st = status.Trim().ToLower();
+                if (st == "prospect")
+                    query = query.Where(x => x.IsProspect);
+                else if (st == "customer" || st == "active")
+                    query = query.Where(x => !x.IsProspect);
+            }
+
+            var totalCount = await query.CountAsync();
+            var items = await query
+                .OrderByDescending(x => x.Id)
+                .Skip((p - 1) * ps)
+                .Take(ps)
+                .Select(x => new CustomerDto
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    Email = x.Email,
+                    Phone = x.Phone,
+                    Address = x.Address,
+                    IsProspect = x.IsProspect,
+                    ContactPersonName = x.ContactPersonName,
+                    HasVisitingCard = x.HasVisitingCard,
+                    ContractorCompanyName = x.ContractorCompanyName,
+                    FurtherDetails = x.FurtherDetails,
+                    RowVersionBytes = x.RowVersion
+                })
+                .ToListAsync();
+
+            return Ok(new { items, totalCount, page = p, pageSize = ps });
         }
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Salesman)]
         [HttpPost]

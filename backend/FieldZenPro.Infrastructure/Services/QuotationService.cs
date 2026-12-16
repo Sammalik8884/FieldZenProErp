@@ -426,6 +426,101 @@ namespace FieldZenPro.Infrastructure.Services
                 .ToListAsync();
         }
 
+        public async Task<(List<QuotationDto> Items, int TotalCount)> GetPagedQuotesAsync(int page, int pageSize, string? search, string? status)
+        {
+            var userId = _currentUserService.UserId;
+            var userRoles = _currentUserService.Roles?.ToList() ?? new List<string>();
+
+            bool canApproveAll = userRoles.Contains(Roles.Admin)
+                || userRoles.Contains(Roles.Manager)
+                || userRoles.Contains("Admin")
+                || userRoles.Contains("Manager")
+                || await _permissions.HasCapabilityAsync(Capabilities.QuotationsApprove);
+
+            var query = _context.Quotations.AsNoTracking().AsQueryable();
+
+            if (!canApproveAll)
+            {
+                if (userRoles.Contains(Roles.Salesman))
+                {
+                    var myLeadQuoteIds = await _context.SalesLeads
+                        .AsNoTracking()
+                        .Where(l => l.SalesmanUserId == userId && l.QuotationId != null)
+                        .Select(l => l.QuotationId!.Value)
+                        .ToListAsync();
+                    query = query.Where(q => q.CreatedByUserId == userId || myLeadQuoteIds.Contains(q.Id));
+                }
+                else
+                {
+                    query = query.Where(q => q.CreatedByUserId == userId);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                query = query.Where(q =>
+                    (q.QuoteNumber != null && q.QuoteNumber.ToLower().Contains(s)) ||
+                    (q.QuoteHeadline != null && q.QuoteHeadline.ToLower().Contains(s)) ||
+                    (q.Notes != null && q.Notes.ToLower().Contains(s)) ||
+                    (q.ProjectCode != null && q.ProjectCode.ToLower().Contains(s)) ||
+                    (q.BoqReferenceNumber != null && q.BoqReferenceNumber.ToLower().Contains(s)) ||
+                    (q.Customer != null && q.Customer.Name != null && q.Customer.Name.ToLower().Contains(s)) ||
+                    (q.Customer != null && q.Customer.CompanyName != null && q.Customer.CompanyName.ToLower().Contains(s)) ||
+                    (q.Site != null && q.Site.Name != null && q.Site.Name.ToLower().Contains(s)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status.Trim(), "all", StringComparison.OrdinalIgnoreCase))
+            {
+                if (Enum.TryParse<QuotationStatus>(status.Trim(), true, out var parsedStatus))
+                {
+                    query = query.Where(q => q.Status == parsedStatus);
+                }
+            }
+
+            var totalCount = await query.CountAsync();
+            var items = await query
+                .OrderByDescending(q => q.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(q => new QuotationDto
+                {
+                    RowVersionBytes = q.RowVersion,
+                    Id = q.Id,
+                    QuoteNumber = q.QuoteNumber,
+                    ParentQuoteId = q.ParentQuoteId,
+                    CustomerId = q.CustomerId,
+                    CustomerName = q.Customer != null ? q.Customer.Name : "Unknown",
+                    ContactPersonName = q.Customer != null ? q.Customer.ContactPersonName : null,
+                    SiteName = q.Site != null ? q.Site.Name : null,
+                    ValidUntil = q.ValidUntil,
+                    Status = q.Status.ToString(),
+                    CreatedAt = q.CreatedAt,
+                    UpdatedAt = q.UpdatedAt,
+                    QuoteMode = q.QuoteMode,
+                    SupplyColumnMode = q.SupplyColumnMode,
+                    Currency = q.Currency,
+                    SubTotal = q.SubTotal,
+                    GSTPercentage = q.GSTPercentage,
+                    GSTAmount = q.GSTAmount,
+                    IncomeTaxPercentage = q.IncomeTaxPercentage,
+                    IncomeTaxAmount = q.IncomeTaxAmount,
+                    ProvincialTaxType = q.ProvincialTaxType,
+                    ProvincialTaxPercentage = q.ProvincialTaxPercentage,
+                    ProvincialTaxAmount = q.ProvincialTaxAmount,
+                    Adjustment = q.Adjustment,
+                    GrandTotal = q.GrandTotal,
+                    RevisionNumber = q.RevisionNumber,
+                    ProjectCode = q.ProjectCode,
+                    QuoteHeadline = q.QuoteHeadline,
+                    BoqReferenceNumber = q.BoqReferenceNumber,
+                    Items = new List<QuotationItemDto>()
+                })
+                .ToListAsync();
+
+            return (items, totalCount);
+        }
+
         public async Task DeleteQuoteAsync(int id)
         {
             var quote = await _quotationRepository.GetQuoteWithItemsAsync(id);

@@ -16,6 +16,7 @@ namespace FieldZenPro.Application.Interfaces
         Task<WorkOrderDto> CreateWorkOrderAsync(CreateWorkOrderDto request);
         Task<WorkOrderDto?> GetWorkOrderByIdAsync(int id);
         Task<List<WorkOrderDto>> GetAllWorkOrdersAsync(FieldZenPro.Application.Filters.PaginationFilter filter);
+        Task<(List<WorkOrderDto> Items, int TotalCount)> GetPagedWorkOrdersAsync(int page, int pageSize, string? search, string? status);
         Task<bool> UpdateWorkOrderAsync(int id, UpdateWorkOrderDto request);
         Task<bool> DeleteWorkOrderAsync(int id);
         Task<List<WorkOrderDto>> GetMyJobsAsync(string technicianId);

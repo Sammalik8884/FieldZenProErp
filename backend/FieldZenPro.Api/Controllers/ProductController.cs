@@ -43,18 +43,58 @@ namespace FieldZenPro.Api.Controllers
 
         [HttpGet]
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Technician + "," + Roles.Estimation + "," + Roles.Salesman)]
-        public async Task<IActionResult> GetAll([FromQuery] PaginationFilter filter)
+        public async Task<IActionResult> GetAll(
+            [FromQuery] int? page = null,
+            [FromQuery] int? pageNumber = null,
+            [FromQuery] int? pageSize = null,
+            [FromQuery] string? search = null,
+            [FromQuery] string? searchText = null,
+            [FromQuery] string? searchType = null,
+            [FromQuery] string? status = null)
         {
-            var searchFilter = ProductSearchHelper.GetSearchExpression(filter.SearchText);
+            if (!page.HasValue)
+            {
+                var legacyPage = pageNumber.HasValue && pageNumber.Value >= 1 ? pageNumber.Value : 1;
+                var legacyPageSize = pageSize.HasValue && pageSize.Value >= 1 ? pageSize.Value : 10;
+                var searchFilter = ProductSearchHelper.GetSearchExpression(searchText ?? string.Empty);
 
-            var data = await _genericRepository.GetPagedResponseAsync(
-                filter.PageNumber,
-                filter.PageSize,
-                includeProperties: "Category",
-                searchFilter
-            );
+                var data = await _genericRepository.GetPagedResponseAsync(
+                    legacyPage,
+                    legacyPageSize,
+                    includeProperties: "Category",
+                    searchFilter
+                );
 
-            return Ok(data);
+                return Ok(data);
+            }
+
+            int p = Math.Max(1, page.Value);
+            int ps = Math.Clamp(pageSize ?? 50, 1, 200);
+            var effectiveSearch = !string.IsNullOrWhiteSpace(search) ? search : searchText;
+
+            var query = _context.Products.AsNoTracking().Include(x => x.Category).AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(effectiveSearch))
+            {
+                query = query.Where(ProductSearchHelper.GetSearchExpression(effectiveSearch));
+            }
+
+            if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status.Trim(), "all", StringComparison.OrdinalIgnoreCase))
+            {
+                if (Enum.TryParse<FieldZenPro.Domain.Enums.ProductType>(status.Trim(), true, out var parsedType))
+                {
+                    query = query.Where(x => x.Type == parsedType);
+                }
+            }
+
+            var totalCount = await query.CountAsync();
+            var items = await query
+                .OrderByDescending(x => x.Id)
+                .Skip((p - 1) * ps)
+                .Take(ps)
+                .ToListAsync();
+
+            return Ok(new { items, totalCount, page = p, pageSize = ps });
         }
 
         [HttpGet("{id}")]

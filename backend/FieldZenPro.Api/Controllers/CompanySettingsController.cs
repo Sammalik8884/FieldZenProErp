@@ -5,6 +5,7 @@ using FieldZenPro.Api.Middleware;
 using FieldZenPro.Application.DTOs.Company;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Domain.Constants;
+using FieldZenPro.Domain.Enums;
 using FieldZenPro.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -101,6 +102,67 @@ namespace FieldZenPro.Api.Controllers
                 .ToListAsync();
 
             return Ok(announcements);
+        }
+
+        [HttpGet("counters")]
+        public async Task<IActionResult> GetCounters()
+        {
+            if (_currentUser.TenantId == null)
+            {
+                return Ok(new
+                {
+                    pendingArfs = 0,
+                    pendingArfExceptions = 0,
+                    pendingQuotations = 0,
+                    pendingExpenses = 0,
+                    openWorkOrders = 0,
+                    pendingProcurements = 0
+                });
+            }
+
+            var tenantId = _currentUser.TenantId.Value;
+
+            var pendingArfs = await _db.AmountRequestForms
+                .AsNoTracking()
+                .CountAsync(a => a.TenantId == tenantId && !a.IsDeleted &&
+                                 a.Status != null &&
+                                 !a.Status.Contains("Released") &&
+                                 !a.Status.Contains("Rejected"));
+
+            var pendingArfExceptions = await _db.ArfExceptionRequests
+                .AsNoTracking()
+                .CountAsync(e => e.TenantId == tenantId && e.Status == "Pending");
+
+            var pendingQuotations = await _db.Quotations
+                .AsNoTracking()
+                .CountAsync(q => q.TenantId == tenantId && !q.IsDeleted &&
+                                 (q.Status == QuotationStatus.Draft || q.Status == QuotationStatus.PendingApproval));
+
+            var pendingExpenses = await _db.Expenses
+                .AsNoTracking()
+                .CountAsync(e => e.TenantId == tenantId && !e.IsDeleted && e.Status == "Pending");
+
+            var openWorkOrders = await _db.WorkOrders
+                .AsNoTracking()
+                .CountAsync(w => w.TenantId == tenantId && !w.IsDeleted &&
+                                 w.Status != WorkOrderStatus.Completed &&
+                                 w.Status != WorkOrderStatus.Approved &&
+                                 w.Status != WorkOrderStatus.Cancelled);
+
+            var pendingProcurements = await _db.ProcurementRequests
+                .AsNoTracking()
+                .CountAsync(p => p.TenantId == tenantId &&
+                                 (p.Status == "PendingRegionalHead" || p.Status == "PendingPDApproval"));
+
+            return Ok(new
+            {
+                pendingArfs,
+                pendingArfExceptions,
+                pendingQuotations,
+                pendingExpenses,
+                openWorkOrders,
+                pendingProcurements
+            });
         }
 
         [HttpGet("settings")]

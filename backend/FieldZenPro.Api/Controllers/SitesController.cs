@@ -25,32 +25,89 @@ namespace FieldZenPro.Api.Controllers
 
         [Authorize(Roles = Roles.AllInternal)]
         [HttpGet]
-        public async Task<ActionResult<List<SiteDto>>> GetAll()
+        public async Task<IActionResult> GetAll(
+            [FromQuery] int? page = null,
+            [FromQuery] int? pageSize = null,
+            [FromQuery] string? search = null,
+            [FromQuery] string? status = null)
         {
-            var query = _context.Sites.Include(x => x.Customer).AsQueryable();
+            if (!page.HasValue)
+            {
+                var query = _context.Sites.Include(x => x.Customer).AsQueryable();
+
+                if (_currentUserService.Role == Roles.ProcurementExecutive)
+                {
+                    var user = await _context.Users.FindAsync(_currentUserService.UserId);
+                    if (user != null && user.SiteId.HasValue)
+                    {
+                        query = query.Where(s => s.Id == user.SiteId.Value);
+                    }
+                }
+
+                var sites = await query
+                       .OrderByDescending(s => s.Id)
+                       .Select(s => new SiteDto
+                       {
+                           Id = s.Id,
+                           Name = s.Name,
+                           Address = s.Address,
+                           City = s.City,
+                           CustomerId = s.CustomerId,
+                           CustomerName = s.Customer != null ? s.Customer.Name : string.Empty,
+                           RowVersionBytes = s.RowVersion
+                       }).ToListAsync();
+                return Ok(sites);
+            }
+
+            int p = Math.Max(1, page.Value);
+            int ps = Math.Clamp(pageSize ?? 50, 1, 200);
+
+            var pagedQuery = _context.Sites.AsNoTracking().AsQueryable();
 
             if (_currentUserService.Role == Roles.ProcurementExecutive)
             {
                 var user = await _context.Users.FindAsync(_currentUserService.UserId);
                 if (user != null && user.SiteId.HasValue)
                 {
-                    query = query.Where(s => s.Id == user.SiteId.Value);
+                    pagedQuery = pagedQuery.Where(s => s.Id == user.SiteId.Value);
                 }
             }
 
-            var sites = await query
-                   .OrderByDescending(s => s.Id)
-                   .Select(s => new SiteDto
-                   {
-                       Id = s.Id,
-                       Name = s.Name,
-                       Address = s.Address,
-                       City = s.City,
-                       CustomerId = s.CustomerId,
-                       CustomerName = s.Customer.Name,
-                       RowVersionBytes = s.RowVersion
-                   }).ToListAsync();
-            return Ok(sites);
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var s = search.Trim().ToLower();
+                pagedQuery = pagedQuery.Where(x =>
+                    (x.Name != null && x.Name.ToLower().Contains(s)) ||
+                    (x.Address != null && x.Address.ToLower().Contains(s)) ||
+                    (x.City != null && x.City.ToLower().Contains(s)) ||
+                    (x.Customer != null && x.Customer.Name != null && x.Customer.Name.ToLower().Contains(s)) ||
+                    (x.Customer != null && x.Customer.CompanyName != null && x.Customer.CompanyName.ToLower().Contains(s)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status.Trim(), "all", StringComparison.OrdinalIgnoreCase))
+            {
+                var st = status.Trim().ToLower();
+                pagedQuery = pagedQuery.Where(x => x.ProjectStatus != null && x.ProjectStatus.ToLower() == st);
+            }
+
+            var totalCount = await pagedQuery.CountAsync();
+            var items = await pagedQuery
+                .OrderByDescending(s => s.Id)
+                .Skip((p - 1) * ps)
+                .Take(ps)
+                .Select(s => new SiteDto
+                {
+                    Id = s.Id,
+                    Name = s.Name,
+                    Address = s.Address,
+                    City = s.City,
+                    CustomerId = s.CustomerId,
+                    CustomerName = s.Customer != null ? s.Customer.Name : string.Empty,
+                    RowVersionBytes = s.RowVersion
+                })
+                .ToListAsync();
+
+            return Ok(new { items, totalCount, page = p, pageSize = ps });
         }
       
         [HttpPost]

@@ -48,9 +48,32 @@ namespace FieldZenPro.Api.Controllers
 
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer)]
         [HttpGet]
-        public async Task<ActionResult<List<WorkOrderDto>>> GetAll([FromQuery] FieldZenPro.Application.Filters.PaginationFilter filter)
+        public async Task<IActionResult> GetAll(
+            [FromQuery] int? page = null,
+            [FromQuery] int? pageNumber = null,
+            [FromQuery] int? pageSize = null,
+            [FromQuery] string? search = null,
+            [FromQuery] string? searchText = null,
+            [FromQuery] string? searchType = null,
+            [FromQuery] string? status = null)
         {
-            return Ok(await _service.GetAllWorkOrdersAsync(filter));
+            if (!page.HasValue)
+            {
+                var filter = new FieldZenPro.Application.Filters.PaginationFilter
+                {
+                    PageNumber = pageNumber.HasValue && pageNumber.Value >= 1 ? pageNumber.Value : 1,
+                    PageSize = pageSize.HasValue && pageSize.Value >= 1 ? pageSize.Value : 10,
+                    SearchText = searchText,
+                    SearchType = searchType
+                };
+                return Ok(await _service.GetAllWorkOrdersAsync(filter));
+            }
+
+            int p = Math.Max(1, page.Value);
+            int ps = Math.Clamp(pageSize ?? 50, 1, 200);
+            var effectiveSearch = !string.IsNullOrWhiteSpace(search) ? search : searchText;
+            var (items, totalCount) = await _service.GetPagedWorkOrdersAsync(p, ps, effectiveSearch, status);
+            return Ok(new { items, totalCount, page = p, pageSize = ps });
         }
 
 

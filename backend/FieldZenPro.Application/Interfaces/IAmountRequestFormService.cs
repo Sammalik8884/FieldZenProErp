@@ -8,6 +8,7 @@ namespace FieldZenPro.Application.Interfaces
     {
         Task<AmountRequestFormDto> GetByIdAsync(int id);
         Task<List<AmountRequestFormDto>> GetAllAsync();
+        Task<(List<AmountRequestFormDto> Items, int TotalCount)> GetPagedAsync(int page, int pageSize, string? search, string? status);
         Task<List<AmountRequestFormDto>> GetPendingForAccountsAsync();
         Task<List<AmountRequestFormDto>> GetPartialForAccountsAsync();
         Task<List<AmountRequestFormDto>> GetHistoryForAccountsAsync();

@@ -24,10 +24,22 @@ namespace FieldZenPro.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<AmountRequestFormDto>>> GetAll()
+        public async Task<IActionResult> GetAll(
+            [FromQuery] int? page = null,
+            [FromQuery] int? pageSize = null,
+            [FromQuery] string? search = null,
+            [FromQuery] string? status = null)
         {
-            var forms = await _service.GetAllAsync();
-            return Ok(forms);
+            if (!page.HasValue)
+            {
+                var forms = await _service.GetAllAsync();
+                return Ok(forms);
+            }
+
+            int p = System.Math.Max(1, page.Value);
+            int ps = System.Math.Clamp(pageSize ?? 50, 1, 200);
+            var (items, totalCount) = await _service.GetPagedAsync(p, ps, search, status);
+            return Ok(new { items, totalCount, page = p, pageSize = ps });
         }
 
         [HttpGet("accounts/pending")]
