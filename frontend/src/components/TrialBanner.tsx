@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { AlertTriangle, X, Clock, Zap } from "lucide-react";
-import { apiClient } from "../services/apiClient";
+import { apiClient, isImpersonating } from "../services/apiClient";
 
 interface TrialStatus {
     isOnTrial: boolean;
@@ -61,7 +61,7 @@ export const TrialBanner: React.FC = () => {
     const isPublicRoute = ["/login", "/signup", "/subscription"].some(p => location.pathname.startsWith(p));
 
     useEffect(() => {
-        if (isPublicRoute) return;
+        if (isPublicRoute || isImpersonating()) return;
         fetchTrialStatus()
             .then((res: { data: TrialStatus }) => setStatus(res.data))
             .catch(() => {}); // Silently fail
@@ -114,7 +114,7 @@ export const useTrialEnforcement = () => {
     const isPublicRoute = ["/login", "/signup", "/subscription"].some(p => location.pathname.startsWith(p));
 
     useEffect(() => {
-        if (isPublicRoute) { setShouldBlock(false); return; }
+        if (isPublicRoute || isImpersonating()) { setShouldBlock(false); return; }
         fetchTrialStatus()
             .then((res: { data: TrialStatus }) => {
                 const s: TrialStatus = res.data;

@@ -77,7 +77,11 @@ builder.Services.AddSingleton(jwtOptions);
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ISessionService, UserSessionService>();
-builder.Services.AddSingleton<IPlatformAccess, PlatformAccess>();
+builder.Services.AddDataProtection();
+builder.Services.AddMemoryCache();
+var platformAccess = new PlatformAccess(builder.Configuration);
+builder.Services.AddSingleton<IPlatformAccess>(platformAccess);
+builder.Services.AddScoped<ITenantPurgeService, TenantPurgeService>();
 builder.Services.AddScoped<IActivityService, ActivityService>();
 builder.Services.AddScoped<IChecklistRepository, ChecklistRepository>();
 builder.Services.AddScoped<ICheckListService, CheckListService>();
@@ -340,6 +344,19 @@ builder.Services.AddSwaggerGen(option =>
 });
 builder.Services.AddAuthorization(options =>
 {
+    options.AddPolicy("PlatformOwner", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("scope", "platform");
+        policy.RequireAssertion(ctx =>
+        {
+            var email = ctx.User.FindFirstValue(ClaimTypes.Email) ?? ctx.User.FindFirstValue("email");
+            if (ctx.Resource is HttpContext httpCtx)
+                return httpCtx.RequestServices.GetRequiredService<IPlatformAccess>().IsOwner(email);
+            return platformAccess.IsOwner(email);
+        });
+    });
+
     var modules = typeof(Permissions).GetNestedTypes();
     foreach (var module in modules)
     {
@@ -479,7 +496,32 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
+
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true && context.User.HasClaim("scope", "platform"))
+    {
+        var path = context.Request.Path;
+        bool isApi = path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase);
+        bool isPlatformApi = path.StartsWithSegments("/api/platform", StringComparison.OrdinalIgnoreCase);
+        bool isHealth = path.Equals("/api/health", StringComparison.OrdinalIgnoreCase);
+
+        if (isApi && !isPlatformApi && !isHealth)
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "Platform token is restricted to /api/platform endpoints.",
+                code = "platform_token_restricted"
+            });
+            return;
+        }
+    }
+    await next();
+});
 app.UseAuthorization();
+app.UseMiddleware<ReadOnlyImpersonationMiddleware>();
+app.UseMiddleware<ModuleAccessMiddleware>();
 
 if (hangfireEnabled)
 {

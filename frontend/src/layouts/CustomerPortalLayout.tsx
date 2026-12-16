@@ -1,12 +1,15 @@
 import { Outlet, NavLink } from "react-router-dom";
 import { LogOut, LayoutDashboard, Receipt } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
+import { ImpersonationBanner } from "../components/ImpersonationBanner";
+import { PlatformAnnouncementBanner } from "../components/PlatformAnnouncementBanner";
 
 export const CustomerPortalLayout = () => {
     const { user, logout } = useAuth();
 
     return (
         <div className="min-h-screen bg-background text-foreground flex flex-col w-full">
+            <ImpersonationBanner />
             {/* Top Navigation Bar */}
             <header className="sticky top-0 z-40 border-b border-border bg-card px-4 sm:px-6 py-3.5 flex items-center justify-between elevation-1">
                 <div className="flex items-center space-x-3">
@@ -91,6 +94,7 @@ export const CustomerPortalLayout = () => {
 
             {/* Page Content */}
             <main className="flex-1 px-3 sm:px-6 py-6 md:px-8 max-w-7xl mx-auto w-full">
+                <PlatformAnnouncementBanner />
                 <Outlet />
             </main>
 

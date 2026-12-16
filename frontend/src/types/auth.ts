@@ -29,6 +29,9 @@ export interface UserDto {
     planFeatures?: number;
     capabilities?: string[];
     companyName?: string;
+    enabledModules?: string[];
+    impersonatedBy?: string | null;
+    impersonationReadOnly?: boolean;
 }
 
 export type User = UserDto;

@@ -1,10 +1,15 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
+using FieldZenPro.Api.Middleware;
 using FieldZenPro.Application.DTOs.Company;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Domain.Constants;
+using FieldZenPro.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace FieldZenPro.Api.Controllers
 {
@@ -16,15 +21,21 @@ namespace FieldZenPro.Api.Controllers
         private readonly ITenantBrandingService _branding;
         private readonly ITenantPermissionService _permissions;
         private readonly ICurrentUserService _currentUser;
+        private readonly ApplicationDbContext _db;
+        private readonly IMemoryCache _cache;
 
         public CompanySettingsController(
             ITenantBrandingService branding,
             ITenantPermissionService permissions,
-            ICurrentUserService currentUser)
+            ICurrentUserService currentUser,
+            ApplicationDbContext db,
+            IMemoryCache cache)
         {
             _branding = branding;
             _permissions = permissions;
             _currentUser = currentUser;
+            _db = db;
+            _cache = cache;
         }
 
         [HttpGet("me")]
@@ -32,6 +43,14 @@ namespace FieldZenPro.Api.Controllers
         {
             var settings = await _branding.GetCurrentAsync();
             var capabilities = await _permissions.GetCurrentCapabilitiesAsync();
+            var tenantId = _currentUser.TenantId ?? 0;
+            var enabledModules = tenantId > 0
+                ? (await ModuleAccessMiddleware.GetEnabledModulesAsync(_db, _cache, tenantId)).ToArray()
+                : ModuleAccessMiddleware.DefaultModules;
+
+            var impersonatedBy = User.FindFirst("impersonatedBy")?.Value;
+            var impersonationReadOnly = User.FindFirst("impersonationReadOnly")?.Value == "true";
+
             return Ok(new
             {
                 tenantId = _currentUser.TenantId,
@@ -39,6 +58,9 @@ namespace FieldZenPro.Api.Controllers
                 email = _currentUser.Email,
                 roles = _currentUser.Roles.ToList(),
                 capabilities = capabilities.OrderBy(c => c).ToList(),
+                enabledModules,
+                impersonatedBy,
+                impersonationReadOnly,
                 company = new
                 {
                     settings.DisplayName,
@@ -57,6 +79,28 @@ namespace FieldZenPro.Api.Controllers
                     settings.LogoUrl
                 }
             });
+        }
+
+        [HttpGet("announcements")]
+        public async Task<IActionResult> GetAnnouncements()
+        {
+            var now = DateTime.UtcNow;
+            var announcements = await _db.PlatformAnnouncements
+                .AsNoTracking()
+                .Where(a => a.IsActive && (a.ExpiresAt == null || a.ExpiresAt > now))
+                .OrderByDescending(a => a.CreatedAt)
+                .Select(a => new
+                {
+                    id = a.Id,
+                    title = a.Title,
+                    message = a.Message,
+                    severity = a.Severity,
+                    expiresAt = a.ExpiresAt,
+                    createdAt = a.CreatedAt
+                })
+                .ToListAsync();
+
+            return Ok(announcements);
         }
 
         [HttpGet("settings")]

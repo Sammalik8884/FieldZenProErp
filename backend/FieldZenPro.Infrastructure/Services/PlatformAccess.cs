@@ -24,5 +24,7 @@ namespace FieldZenPro.Infrastructure.Services
 
         public bool IsPlatformOwner(string? email)
             => !string.IsNullOrWhiteSpace(email) && _owners.Contains(email.Trim().ToLowerInvariant());
+
+        public bool IsOwner(string? email) => IsPlatformOwner(email);
     }
 }

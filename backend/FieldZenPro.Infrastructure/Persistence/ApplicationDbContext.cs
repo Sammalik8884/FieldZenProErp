@@ -10,6 +10,7 @@ using FieldZenPro.Domain.Entities.CRM;
 using FieldZenPro.Domain.Entities.Finance;
 using FieldZenPro.Domain.Entities.HR;
 using FieldZenPro.Domain.Entities.Job;
+using FieldZenPro.Domain.Entities.Platform;
 using FieldZenPro.Domain.Entities.System;
 using FieldZenPro.Domain.Entities.sales;
 using FieldZenPro.Domain.Interfaces;
@@ -173,6 +174,12 @@ namespace FieldZenPro.Infrastructure.Persistence
         public DbSet<FieldZenPro.Domain.Entities.System.TenantSettings> TenantSettings { get; set; }
         public DbSet<FieldZenPro.Domain.Entities.System.TenantRolePermission> TenantRolePermissions { get; set; }
         public DbSet<FieldZenPro.Domain.Entities.System.UserPermission> UserPermissions { get; set; }
+
+        // ─── Global Platform Control Center ────────────────────────────
+        public DbSet<PlatformAdminSecurity> PlatformAdminSecurities { get; set; }
+        public DbSet<PlatformAuditLog> PlatformAuditLogs { get; set; }
+        public DbSet<PlatformInvoice> PlatformInvoices { get; set; }
+        public DbSet<PlatformAnnouncement> PlatformAnnouncements { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
@@ -249,6 +256,54 @@ namespace FieldZenPro.Infrastructure.Persistence
                 entity.Property(e => e.Id)
                       .UseIdentityColumn()
                       .ValueGeneratedOnAdd();
+                entity.Property(e => e.MonthlyFeePkr).HasPrecision(18, 2);
+                entity.Property(e => e.Slug).HasMaxLength(120);
+                entity.Property(e => e.PlanTier).HasMaxLength(40);
+                entity.Property(e => e.BillingCycle).HasMaxLength(24);
+                entity.Property(e => e.ContactEmail).HasMaxLength(256);
+                entity.Property(e => e.ContactPhone).HasMaxLength(64);
+                entity.Property(e => e.City).HasMaxLength(120);
+                entity.Property(e => e.NtnNumber).HasMaxLength(64);
+            });
+
+            builder.Entity<PlatformAdminSecurity>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Email).HasMaxLength(256).IsRequired();
+                e.HasIndex(x => x.Email).IsUnique();
+            });
+
+            builder.Entity<PlatformAuditLog>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.ActorEmail).HasMaxLength(256).IsRequired();
+                e.Property(x => x.Action).HasMaxLength(100).IsRequired();
+                e.Property(x => x.TargetCompanyName).HasMaxLength(200);
+                e.Property(x => x.IpAddress).HasMaxLength(64);
+                e.HasIndex(x => x.CreatedAt);
+                e.HasIndex(x => x.TargetTenantId);
+            });
+
+            builder.Entity<PlatformInvoice>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.InvoiceNumber).HasMaxLength(40).IsRequired();
+                e.HasIndex(x => x.InvoiceNumber).IsUnique();
+                e.Property(x => x.PeriodLabel).HasMaxLength(64).IsRequired();
+                e.Property(x => x.AmountPkr).HasColumnType("decimal(18,2)");
+                e.Property(x => x.Status).HasMaxLength(24).IsRequired();
+                e.Property(x => x.PaymentMethod).HasMaxLength(40);
+                e.Property(x => x.PaymentReference).HasMaxLength(120);
+                e.HasIndex(x => x.TenantId);
+                e.HasIndex(x => new { x.Status, x.DueDate });
+            });
+
+            builder.Entity<PlatformAnnouncement>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+                e.Property(x => x.Severity).HasMaxLength(24).IsRequired();
+                e.HasIndex(x => new { x.IsActive, x.ExpiresAt });
             });
             builder.Entity<Product>()
          .Property(p => p.Price)
@@ -532,13 +587,13 @@ namespace FieldZenPro.Infrastructure.Persistence
             }
 
             var auditEntries = new List<AuditEntry>();
-            var userId = _currentUserService.UserId ?? "System";
+            var userId = _currentUserService?.UserId ?? "System";
             var tenantId = CurrentTenantId ?? 0;
 
             foreach (var entry in ChangeTracker.Entries())
             {
-                // UserSession holds token hashes - never write it to the audit log.
-                if (entry.Entity is AuditLog || entry.Entity is UserSession || entry.Entity is FieldZenPro.Domain.Entities.System.DocumentSequence || entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
+                // UserSession / PlatformAdminSecurity hold secrets/hashes - never write them or platform audit entries to tenant AuditLogs.
+                if (entry.Entity is AuditLog || entry.Entity is UserSession || entry.Entity is FieldZenPro.Domain.Entities.System.DocumentSequence || entry.Entity is PlatformAdminSecurity || entry.Entity is PlatformAuditLog || entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
                     continue;
 
                 // Only audit syncable entities or entities we care about, but to be exhaustive we audit all non-audit entities.

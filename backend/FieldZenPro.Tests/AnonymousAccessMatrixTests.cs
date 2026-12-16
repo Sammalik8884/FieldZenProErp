@@ -22,6 +22,7 @@ public class AnonymousAccessMatrixTests
     private static readonly Regex[] Allowlist =
     {
         new(@"^api/auth/(login|login-step-two|register|refresh|logout|forgot-password|reset-password)$", RegexOptions.IgnoreCase),
+        new(@"^api/platform/auth/(login|confirm-totp|verify-totp)$", RegexOptions.IgnoreCase),
         new(@"^api/stripewebhook", RegexOptions.IgnoreCase),
         new(@"^api/health$", RegexOptions.IgnoreCase),
     };

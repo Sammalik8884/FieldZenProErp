@@ -1,5 +1,5 @@
 import axios from "axios";
-import { apiClient, API_BASE_URL, clearAuthStorage, getRefreshToken, persistTokens } from "./apiClient";
+import { apiClient, API_BASE_URL, clearAuthStorage, getRefreshToken, isImpersonating, persistTokens } from "./apiClient";
 import { LoginDto, RegisterDto, AuthResponse, ForgotPasswordDto, ResetPasswordDto } from "../types/auth";
 
 export const authService = {
@@ -61,7 +61,7 @@ export const authService = {
     /** Signs out: revokes the server session (best effort) and clears every stored credential. */
     logout: () => {
         const refreshToken = getRefreshToken();
-        if (refreshToken && sessionStorage.getItem("sa_session") !== "1") {
+        if (refreshToken && !isImpersonating()) {
             axios.post(`${API_BASE_URL}/Auth/logout`, { refreshToken }, { timeout: 5000 }).catch(() => undefined);
         }
         clearAuthStorage();

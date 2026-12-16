@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using FieldZenPro.Domain.Entities;
+using FieldZenPro.Domain.Entities.Platform;
 using FieldZenPro.Domain.Interfaces;
 using FieldZenPro.Infrastructure.Persistence;
 using Xunit;
@@ -19,6 +20,7 @@ public class TenantIsolationTests
     private static readonly HashSet<Type> Global = new()
     {
         typeof(Tenant), typeof(SubscriptionPlan), typeof(TenantSubscription), typeof(UserSession),
+        typeof(PlatformAdminSecurity), typeof(PlatformAuditLog), typeof(PlatformInvoice), typeof(PlatformAnnouncement),
         typeof(AppUser), typeof(IdentityRole), typeof(IdentityUserRole<string>), typeof(IdentityUserClaim<string>),
         typeof(IdentityUserLogin<string>), typeof(IdentityRoleClaim<string>), typeof(IdentityUserToken<string>)
     };

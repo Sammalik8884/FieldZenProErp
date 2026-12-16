@@ -235,7 +235,7 @@ namespace FieldZenPro.Infrastructure.Services
             foreach (var user in matched.GroupBy(u => u.TenantId).Select(g => g.First()))
             {
                 if (!user.IsActive) { sawInactiveUser = true; continue; }
-                if (user.TenantId != 0 && (!tenants.TryGetValue(user.TenantId, out var tenant) || !tenant.IsActive))
+                if (user.TenantId != 0 && (!tenants.TryGetValue(user.TenantId, out var tenant) || !tenant.IsActive || tenant.DeletedAt != null))
                 { sawSuspendedCompany = true; continue; }
                 eligible.Add(user);
             }
@@ -349,9 +349,11 @@ namespace FieldZenPro.Infrastructure.Services
                 throw new AuthFailureException("account_inactive", "Your account has been deactivated. Please contact your administrator.", 403);
             if (user.TenantId != 0)
             {
-                var tenantActive = await _context.Tenants.AsNoTracking()
-                    .Where(t => t.Id == user.TenantId).Select(t => (bool?)t.IsActive).FirstOrDefaultAsync();
-                if (tenantActive != true)
+                var tenantState = await _context.Tenants.AsNoTracking()
+                    .Where(t => t.Id == user.TenantId)
+                    .Select(t => new { t.IsActive, t.DeletedAt })
+                    .FirstOrDefaultAsync();
+                if (tenantState == null || !tenantState.IsActive || tenantState.DeletedAt != null)
                     throw new AuthFailureException("company_suspended", "This company account is suspended. Please contact support.", 403);
             }
         }

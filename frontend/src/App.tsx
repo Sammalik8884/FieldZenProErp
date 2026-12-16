@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { CompanySettingsPage } from "./pages/CompanySettingsPage";
 import { createBrowserRouter, RouterProvider, createRoutesFromElements, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
@@ -8,7 +9,7 @@ import { PlanFeature } from "./types/auth";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 import { CustomerPortalLayout } from "./layouts/CustomerPortalLayout";
 import { LoginPage } from "./pages/LoginPage";
-import { SuperGatePage } from "./pages/SuperGatePage";
+
 import { SignupPage } from "./pages/SignupPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
@@ -91,6 +92,8 @@ import { SyncProvider } from "./contexts/SyncContext";
 import SyncStatusWidget from "./components/common/SyncStatusWidget";
 import { NotificationProvider } from "./contexts/NotificationContext";
 
+const PlatformApp = lazy(() => import("./platform/PlatformApp"));
+
 // Smart root route: Logged out -> landing.html, Logged in -> dashboard/portal
 const RootRoute = () => {
     const { isAuthenticated, hasRole } = useAuth();
@@ -113,7 +116,20 @@ const router = createBrowserRouter(
                     <Route path="/signup" element={<SignupPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                     <Route path="/reset-password" element={<ResetPasswordPage />} />
-                    <Route path="/iamnotexpectingthat" element={<SuperGatePage />} />
+                    <Route
+                        path="/platform/*"
+                        element={
+                            <Suspense
+                                fallback={
+                                    <div className="min-h-screen bg-[#1f1f1f] text-white flex items-center justify-center text-sm font-medium tracking-wide">
+                                        Loading Platform Control Center...
+                                    </div>
+                                }
+                            >
+                                <PlatformApp />
+                            </Suspense>
+                        }
+                    />
 
                     {/* Protected Routes */}
                     <Route element={<ProtectedRoute />}>

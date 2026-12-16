@@ -4,5 +4,6 @@ namespace FieldZenPro.Application.Interfaces
     public interface IPlatformAccess
     {
         bool IsPlatformOwner(string? email);
+        bool IsOwner(string? email);
     }
 }

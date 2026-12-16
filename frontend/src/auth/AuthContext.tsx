@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
 import { UserDto, LoginDto, RegisterDto, PlanFeature } from "../types/auth";
 import { authService } from "../services/authService";
-import { apiClient } from "../services/apiClient";
+import { apiClient, isImpersonating } from "../services/apiClient";
 import { clearTrialCache } from "../components/TrialBanner";
 
 interface AuthContextType {
@@ -14,6 +14,7 @@ interface AuthContextType {
     hasRole: (allowedRoles: string[]) => boolean;
     hasCapability: (cap: string | string[]) => boolean;
     hasFeature: (feature: PlanFeature) => boolean;
+    isModuleEnabled: (moduleKey?: string) => boolean;
     refreshPlanFeatures: () => Promise<void>;
     refreshCompanyMe: () => Promise<void>;
 }
@@ -28,18 +29,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => authService.isAuthenticated());
 
     // Silently refresh planFeatures from the backend on every app load.
-    // This ensures upgraded tenants get their new features immediately
-    // without needing to log out and back in.
     const refreshPlanFeatures = useCallback(async () => {
         if (!authService.isAuthenticated()) return;
-        // Skip for superadmin impersonation sessions - they have no tenant subscription
-        if (sessionStorage.getItem("sa_session") === "1") return;
+        // Skip for platform owner impersonation sessions
+        if (isImpersonating()) return;
         try {
             const response = await apiClient.get<{ planFeatures: number; planName: string; status: string }>(
                 "/subscription/refresh-features"
             );
             const { planFeatures } = response.data;
-            setUser(prev => {
+            setUser((prev) => {
                 if (!prev) return prev;
                 const updated = { ...prev, planFeatures };
                 sessionStorage.setItem("user", JSON.stringify(updated));
@@ -50,7 +49,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
     }, []);
 
-    // Refresh tenant capabilities and company profile on mount/login
+    // Refresh tenant capabilities, enabledModules, impersonation flags, and company profile on mount/login
     const refreshCompanyMe = useCallback(async () => {
         if (!authService.isAuthenticated()) return;
         try {
@@ -60,6 +59,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 email?: string;
                 roles?: string[];
                 capabilities?: string[];
+                enabledModules?: string[];
+                impersonatedBy?: string | null;
+                impersonationReadOnly?: boolean;
                 company?: {
                     displayName?: string;
                     legalName?: string;
@@ -67,7 +69,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 };
             }>("/company/me");
             const data = response.data;
-            setUser(prev => {
+
+            if (data?.impersonatedBy) {
+                sessionStorage.setItem("fzp_impersonating", "1");
+                sessionStorage.setItem("fzp_impersonated_by", data.impersonatedBy);
+                sessionStorage.setItem("fzp_impersonation_readonly", data.impersonationReadOnly ? "1" : "0");
+            }
+
+            setUser((prev) => {
                 if (!prev) return prev;
                 const resolvedCompanyName =
                     data?.company?.displayName ||
@@ -76,9 +85,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 const updated: UserDto = {
                     ...prev,
                     id: data?.userId || prev.id,
+                    email: data?.email || prev.email,
                     roles: Array.isArray(data?.roles) && data.roles.length > 0 ? data.roles : prev.roles,
                     capabilities: Array.isArray(data?.capabilities) ? data.capabilities : (prev.capabilities ?? []),
-                    companyName: resolvedCompanyName
+                    companyName: resolvedCompanyName,
+                    enabledModules: Array.isArray(data?.enabledModules) ? data.enabledModules : prev.enabledModules,
+                    impersonatedBy: data?.impersonatedBy !== undefined ? data.impersonatedBy : prev.impersonatedBy,
+                    impersonationReadOnly:
+                        data?.impersonationReadOnly !== undefined
+                            ? data.impersonationReadOnly
+                            : prev.impersonationReadOnly,
                 };
                 sessionStorage.setItem("user", JSON.stringify(updated));
                 return updated;
@@ -107,7 +123,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             roles: data.roles,
             planFeatures: data.planFeatures,
             capabilities: Array.isArray(data.capabilities) ? data.capabilities : [],
-            companyName: data.companyName
+            companyName: data.companyName,
+            enabledModules: Array.isArray(data.enabledModules) ? data.enabledModules : undefined,
         };
         sessionStorage.setItem("user", JSON.stringify(userObj));
         setUser(userObj);
@@ -118,7 +135,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         try {
             const data = await authService.login(credentials);
             if (data.requiresTenantSelection) {
-                return data; // Return to the UI so it can pop up the tenant selection
+                return data;
             }
             if (data.token) {
                 completeSignIn(data);
@@ -128,12 +145,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         } catch (error: any) {
             const code = error.response?.data?.code;
             if (SAFE_LOGIN_ERROR_CODES.includes(code)) {
-                throw new Error(error.response?.data?.error || error.response?.data?.message || "Sign in is not possible right now.");
+                throw new Error(
+                    error.response?.data?.error ||
+                        error.response?.data?.message ||
+                        "Sign in is not possible right now."
+                );
             }
             if (error.response && error.response.status === 401) {
                 throw new Error("Invalid email or password.");
             }
-            throw new Error(error.response?.data?.message || error.response?.data?.error || error.message || "Login failed. Please check your credentials.");
+            throw new Error(
+                error.response?.data?.message ||
+                    error.response?.data?.error ||
+                    error.message ||
+                    "Login failed. Please check your credentials."
+            );
         }
     };
 
@@ -167,25 +193,52 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return user.roles.some((role: string) => allowedRoles.includes(role));
     };
 
-    const hasCapability = useCallback((cap: string | string[]) => {
-        if (!user) return false;
-        if (user.roles?.some((role: string) => role === "CEO" || role === "Admin")) {
-            return true;
-        }
-        const userCaps = user.capabilities ?? [];
-        if (userCaps.length === 0) return false;
-        const requested = Array.isArray(cap) ? cap : [cap];
-        return requested.some((c) => userCaps.includes(c));
-    }, [user]);
+    const hasCapability = useCallback(
+        (cap: string | string[]) => {
+            if (!user) return false;
+            if (user.roles?.some((role: string) => role === "CEO" || role === "Admin")) {
+                return true;
+            }
+            const userCaps = user.capabilities ?? [];
+            if (userCaps.length === 0) return false;
+            const requested = Array.isArray(cap) ? cap : [cap];
+            return requested.some((c) => userCaps.includes(c));
+        },
+        [user]
+    );
 
     const hasFeature = (feature: PlanFeature) => {
         if (!user || user.planFeatures === undefined || user.planFeatures === null) return false;
-        // Bitwise AND to check if the specific feature flag is set
         return (user.planFeatures & feature) === feature;
     };
 
+    const isModuleEnabled = useCallback(
+        (moduleKey?: string) => {
+            if (!moduleKey) return true;
+            if (!Array.isArray(user?.enabledModules)) return true;
+            const normalized = moduleKey.trim().toLowerCase();
+            return user.enabledModules.some((m) => m.trim().toLowerCase() === normalized);
+        },
+        [user?.enabledModules]
+    );
+
     return (
-        <AuthContext.Provider value={{ user, isAuthenticated, login, loginStepTwo, register, logout, hasRole, hasCapability, hasFeature, refreshPlanFeatures, refreshCompanyMe }}>
+        <AuthContext.Provider
+            value={{
+                user,
+                isAuthenticated,
+                login,
+                loginStepTwo,
+                register,
+                logout,
+                hasRole,
+                hasCapability,
+                hasFeature,
+                isModuleEnabled,
+                refreshPlanFeatures,
+                refreshCompanyMe,
+            }}
+        >
             {children}
         </AuthContext.Provider>
     );
