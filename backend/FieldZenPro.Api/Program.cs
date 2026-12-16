@@ -189,6 +189,15 @@ builder.Services.AddScoped<FieldZenPro.Application.Interfaces.HR.IEmployeeInfoSe
 builder.Services.AddScoped<FieldZenPro.Application.Interfaces.IProcurementService, FieldZenPro.Infrastructure.Services.Procurement.ProcurementService>();
 builder.Services.AddScoped<FieldZenPro.Application.Interfaces.IVendorService, FieldZenPro.Infrastructure.Services.Procurement.VendorService>();
 builder.Services.AddScoped<UniversalSyncService>();
+builder.Services.Configure<FieldZenPro.Infrastructure.AI.AiOptions>(
+    builder.Configuration.GetSection(FieldZenPro.Infrastructure.AI.AiOptions.SectionName));
+builder.Services.AddHttpClient(FieldZenPro.Infrastructure.AI.AiOptions.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddScoped<FieldZenPro.Infrastructure.AI.IChatModelProviderFactory, FieldZenPro.Infrastructure.AI.ChatModelProviderFactory>();
+builder.Services.AddScoped<FieldZenPro.Infrastructure.AI.IZenToolExecutor, FieldZenPro.Infrastructure.AI.ZenToolExecutor>();
+builder.Services.AddScoped<FieldZenPro.Infrastructure.AI.IBoqToQuoteService, FieldZenPro.Infrastructure.AI.BoqToQuoteService>();
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -281,6 +290,12 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("auth", httpContext => RateLimitPartition.GetFixedWindowLimiter(
         httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = isTesting ? 100000 : 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+    // Zen AI Copilot & BOQ parser: 60 per minute per authenticated user (or client IP).
+    options.AddPolicy("ai", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = isTesting ? 100000 : 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
     // Everything else: generous per-user (or per-IP) ceiling.
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>

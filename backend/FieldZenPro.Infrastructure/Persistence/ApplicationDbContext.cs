@@ -10,6 +10,7 @@ using FieldZenPro.Domain.Entities.CRM;
 using FieldZenPro.Domain.Entities.Finance;
 using FieldZenPro.Domain.Entities.HR;
 using FieldZenPro.Domain.Entities.Job;
+using FieldZenPro.Domain.Entities.AI;
 using FieldZenPro.Domain.Entities.Platform;
 using FieldZenPro.Domain.Entities.System;
 using FieldZenPro.Domain.Entities.sales;
@@ -180,6 +181,12 @@ namespace FieldZenPro.Infrastructure.Persistence
         public DbSet<PlatformAuditLog> PlatformAuditLogs { get; set; }
         public DbSet<PlatformInvoice> PlatformInvoices { get; set; }
         public DbSet<PlatformAnnouncement> PlatformAnnouncements { get; set; }
+
+        // ─── Zen AI Copilot ────────────────────────────────────────────
+        public DbSet<AiConversation> AiConversations { get; set; }
+        public DbSet<AiMessage> AiMessages { get; set; }
+        public DbSet<AiActionProposal> AiActionProposals { get; set; }
+        public DbSet<TenantAiUsage> TenantAiUsages { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
@@ -304,6 +311,42 @@ namespace FieldZenPro.Infrastructure.Persistence
                 e.Property(x => x.Title).HasMaxLength(200).IsRequired();
                 e.Property(x => x.Severity).HasMaxLength(24).IsRequired();
                 e.HasIndex(x => new { x.IsActive, x.ExpiresAt });
+            });
+
+            builder.Entity<AiConversation>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.UserId).HasMaxLength(128).IsRequired();
+                e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+                e.HasIndex(x => new { x.TenantId, x.UserId, x.UpdatedAt });
+                e.HasMany(x => x.Messages)
+                 .WithOne(m => m.Conversation)
+                 .HasForeignKey(m => m.ConversationId)
+                 .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<AiMessage>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Role).HasMaxLength(24).IsRequired();
+                e.HasIndex(x => new { x.ConversationId, x.CreatedAt });
+            });
+
+            builder.Entity<AiActionProposal>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.UserId).HasMaxLength(128).IsRequired();
+                e.Property(x => x.ActionType).HasMaxLength(64).IsRequired();
+                e.Property(x => x.Summary).HasMaxLength(500).IsRequired();
+                e.Property(x => x.Status).HasMaxLength(24).IsRequired();
+                e.HasIndex(x => new { x.TenantId, x.UserId, x.Status });
+            });
+
+            builder.Entity<TenantAiUsage>(e =>
+            {
+                e.HasKey(x => x.Id);
+                e.Property(x => x.YearMonth).HasMaxLength(7).IsRequired();
+                e.HasIndex(x => new { x.TenantId, x.YearMonth }).IsUnique();
             });
             builder.Entity<Product>()
          .Property(p => p.Price)
@@ -593,7 +636,7 @@ namespace FieldZenPro.Infrastructure.Persistence
             foreach (var entry in ChangeTracker.Entries())
             {
                 // UserSession / PlatformAdminSecurity hold secrets/hashes - never write them or platform audit entries to tenant AuditLogs.
-                if (entry.Entity is AuditLog || entry.Entity is UserSession || entry.Entity is FieldZenPro.Domain.Entities.System.DocumentSequence || entry.Entity is PlatformAdminSecurity || entry.Entity is PlatformAuditLog || entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
+                if (entry.Entity is AuditLog || entry.Entity is UserSession || entry.Entity is FieldZenPro.Domain.Entities.System.DocumentSequence || entry.Entity is PlatformAdminSecurity || entry.Entity is PlatformAuditLog || entry.Entity is AiMessage || entry.Entity is TenantAiUsage || entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
                     continue;
 
                 // Only audit syncable entities or entities we care about, but to be exhaustive we audit all non-audit entities.

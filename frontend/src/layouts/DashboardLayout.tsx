@@ -1,4 +1,4 @@
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense, lazy } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
@@ -9,6 +9,9 @@ import { MeetingAlertModal } from "../components/common/MeetingAlertModal";
 import { CommandPalette } from "../components/navigation/CommandPalette";
 import { recordRecentPage } from "../components/navigation/navRegistry";
 import { OrderfulPageSkeleton } from "../App";
+import { useAuth } from "../auth/AuthContext";
+
+const ZenCopilotDrawer = lazy(() => import("../components/ai/ZenCopilotDrawer"));
 
 export const DashboardLayout = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
@@ -16,6 +19,7 @@ export const DashboardLayout = () => {
     );
     const isTrialExpired = useTrialEnforcement();
     const location = useLocation();
+    const { isModuleEnabled } = useAuth();
 
     // Auto-close sidebar on mobile navigation & record recent workspace visit
     useEffect(() => {
@@ -49,6 +53,11 @@ export const DashboardLayout = () => {
         <div className="flex flex-col h-screen bg-background text-foreground overflow-hidden w-full max-w-[100vw]">
             <ImpersonationBanner />
             <CommandPalette />
+            {isModuleEnabled("ai_copilot") && (
+                <Suspense fallback={null}>
+                    <ZenCopilotDrawer />
+                </Suspense>
+            )}
 
             <div className="flex flex-1 min-h-0 overflow-hidden w-full">
                 {/* Blocking wall for expired trials */}

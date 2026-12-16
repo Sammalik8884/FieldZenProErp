@@ -17,6 +17,7 @@ import {
     Pin,
     Sheet,
     CheckCircle2,
+    FileSpreadsheet,
 } from "lucide-react";
 import { StatCard } from "../components/dashboard/StatCard";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -54,7 +55,7 @@ type QuoteRowItem = QuotationDto & {
 
 export const QuotationsPage = () => {
     const navigate = useNavigate();
-    const { hasRole, hasCapability } = useAuth();
+    const { hasRole, hasCapability, isModuleEnabled } = useAuth();
     const [quotations, setQuotations] = useState<QuotationDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
@@ -786,14 +787,32 @@ export const QuotationsPage = () => {
                 count={totalQuotations}
                 subtitle="Manage commercial proposals, multi-level revisions, approvals, and downstream invoicing."
                 actions={
-                    <button
-                        type="button"
-                        onClick={() => navigate("/quotations/new")}
-                        className="btn-vermillion inline-flex items-center gap-2 h-9 px-4 text-xs"
-                    >
-                        <Plus className="h-4 w-4" />
-                        <span>Create Quotation</span>
-                    </button>
+                    <>
+                        {isModuleEnabled("ai_copilot") && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    window.dispatchEvent(
+                                        new CustomEvent("fzp:open-zen-ai", { detail: { tab: "boq" } })
+                                    )
+                                }
+                                className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[#1f1f1f] dark:bg-secondary text-white dark:text-foreground border border-[#1f1f1f] dark:border-border hover:bg-[#2c2c2c] dark:hover:border-muted-foreground/40 text-xs font-semibold transition-colors elevation-1"
+                            >
+                                <FileSpreadsheet className="h-3.5 w-3.5 text-[#e42b0c] shrink-0" />
+                                <span>
+                                    Generate from BOQ (Zen<span className="text-[#e42b0c] font-bold">*</span>)
+                                </span>
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => navigate("/quotations/new")}
+                            className="btn-vermillion inline-flex items-center gap-2 h-9 px-4 text-xs"
+                        >
+                            <Plus className="h-4 w-4" />
+                            <span>Create Quotation</span>
+                        </button>
+                    </>
                 }
             />
 

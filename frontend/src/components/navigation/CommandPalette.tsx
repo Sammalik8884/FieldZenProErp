@@ -46,10 +46,10 @@ export const CommandPalette: React.FC = () => {
                 e.preventDefault();
                 setOpen((prev) => !prev);
             } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
-                if (isModuleEnabled("ai_copilot")) {
+                if (isModuleEnabled("ai_copilot") && !e.defaultPrevented) {
                     e.preventDefault();
                     setOpen(false);
-                    window.dispatchEvent(new CustomEvent("fzp:open-zen-ai"));
+                    window.dispatchEvent(new CustomEvent("fzp:open-zen-ai", { detail: { toggle: true } }));
                 }
             } else if (e.key === "Escape" && open) {
                 e.preventDefault();
@@ -164,7 +164,7 @@ export const CommandPalette: React.FC = () => {
     const handleSelectQuickAction = (qa: QuickActionConfig) => {
         setOpen(false);
         if (qa.customEvent) {
-            window.dispatchEvent(new CustomEvent(qa.customEvent));
+            window.dispatchEvent(new CustomEvent(qa.customEvent, { detail: { open: true } }));
             return;
         }
         if (qa.href) {
