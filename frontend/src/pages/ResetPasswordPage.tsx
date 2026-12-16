@@ -1,14 +1,8 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Key, Loader2, AlertTriangle, CheckCircle2, Eye, EyeOff } from "lucide-react";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { ArrowRight, Loader2, AlertTriangle, CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { authService } from "../services/authService";
 import { isAxiosError } from "axios";
-
-function cn(...inputs: ClassValue[]) {
-    return twMerge(clsx(inputs));
-}
 
 export const ResetPasswordPage = () => {
     const [searchParams] = useSearchParams();
@@ -44,7 +38,9 @@ export const ResetPasswordPage = () => {
         const hasNonalphas = /[^a-zA-Z0-9]/.test(newPassword);
 
         if (newPassword.length < 6 || !hasUpperCase || !hasLowerCase || !hasNumbers || !hasNonalphas) {
-            setMessage("Password must be at least 6 characters and contain an uppercase letter, lowercase letter, number, and special character.");
+            setMessage(
+                "Password must be at least 6 characters and contain an uppercase letter, lowercase letter, number, and special character."
+            );
             setIsSuccess(false);
             return;
         }
@@ -70,118 +66,122 @@ export const ResetPasswordPage = () => {
     };
 
     return (
-        <div className="min-h-[100dvh] bg-background text-foreground flex items-center justify-center relative overflow-x-hidden overflow-y-auto px-4 py-8">
-            {/* Background Orbs */}
-            <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
-            <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
+        <div className="min-h-[100dvh] bg-[#f5f5f5] dark:bg-[#141414] text-[#101828] dark:text-[#f5f5f5] flex flex-col">
+            <header className="h-16 bg-white dark:bg-[#1f1f1f] border-b border-[#e5e7eb] dark:border-[#2a2a2a] px-6 flex items-center justify-between">
+                <a href="/landing" className="text-xl font-semibold tracking-tight text-black dark:text-white">
+                    FieldZenPro<span className="text-[#e42b0c]">*</span>
+                </a>
+                <Link
+                    to="/login"
+                    className="px-3.5 py-2 rounded-lg border border-[#d4d4d4] dark:border-[#3a3a3a] text-xs font-medium uppercase tracking-[0.025em] text-[#101828] dark:text-[#f5f5f5] hover:bg-[#f5f5f5] dark:hover:bg-[#262626]"
+                >
+                    Sign In
+                </Link>
+            </header>
 
-            <div className="w-full max-w-md p-8 relative z-10">
-                <div className="bg-secondary/40 border border-border/50 backdrop-blur-xl rounded-2xl p-8 shadow-2xl relative overflow-hidden">
-                    <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
-
-                    <div className="mb-8 text-center flex flex-col items-center">
-                        <div className="h-16 w-16 bg-primary/20 rounded-2xl flex items-center justify-center mb-4 border border-primary/30 shadow-[0_0_30px_rgba(var(--primary),0.3)]">
-                            <Key className="h-8 w-8 text-primary" />
+            <main className="flex-1 flex items-center justify-center px-4 py-12">
+                <div className="w-full max-w-[440px]">
+                    <div
+                        className="bg-white dark:bg-[#1f1f1f] border border-[#e5e7eb] dark:border-[#2a2a2a] rounded-lg p-8"
+                        style={{
+                            boxShadow:
+                                "rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+                        }}
+                    >
+                        <div className="mb-6">
+                            <span className="inline-block border border-[#d4d4d4] dark:border-[#3a3a3a] rounded-lg px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.3px] text-[#4a5565] dark:text-[#99a1af] mb-3">
+                                SET NEW PASSWORD
+                            </span>
+                            <h1 className="text-[28px] leading-[1.2] font-normal tracking-[-0.025em] text-[#101828] dark:text-white">
+                                Choose a new password
+                            </h1>
+                            <p className="text-sm text-[#4a5565] dark:text-[#99a1af] mt-1.5">
+                                Enter and confirm your new FieldZenPro password.
+                            </p>
                         </div>
-                        <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-                            Create New Password
-                        </h1>
-                        <p className="text-muted-foreground mt-2 text-sm">
-                            Please enter your new password below.
-                        </p>
-                    </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        {message && (
-                            <div className={cn(
-                                "border text-sm p-3 rounded-lg flex items-start space-x-2 animate-in fade-in zoom-in duration-300",
-                                isSuccess ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500" : "bg-amber-500/10 border-amber-500/30 text-amber-500"
-                            )}>
-                                {isSuccess ? (
-                                    <CheckCircle2 className="h-5 w-5 shrink-0 mt-0.5" />
-                                ) : (
-                                    <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
-                                )}
-                                <span>{message}</span>
-                            </div>
-                        )}
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            {message && (
+                                <div
+                                    className={`border text-sm p-3.5 rounded-lg flex items-start gap-2.5 ${
+                                        isSuccess
+                                            ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200"
+                                            : "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200"
+                                    }`}
+                                >
+                                    {isSuccess ? (
+                                        <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                                    ) : (
+                                        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                                    )}
+                                    <span>{message}</span>
+                                </div>
+                            )}
 
-                        <div className="space-y-4">
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-foreground/80">New Password</label>
-                                <div className="relative group">
-                                    <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                            <div className="space-y-1.5">
+                                <label
+                                    htmlFor="reset-new-password"
+                                    className="block text-xs font-medium uppercase tracking-[0.3px] text-[#364153] dark:text-[#d4d4d4]"
+                                >
+                                    New Password
+                                </label>
+                                <div className="relative">
                                     <input
+                                        id="reset-new-password"
                                         type={showPassword ? "text" : "password"}
                                         required
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
-                                        className="w-full bg-background border border-border rounded-xl pl-10 pr-10 py-3 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-sm shadow-inner"
-                                        placeholder="••••••••"
+                                        className="w-full h-11 bg-white dark:bg-[#141414] border border-[#d4d4d4] dark:border-[#3a3a3a] rounded-lg pl-4 pr-11 text-sm text-[#101828] dark:text-white focus:outline-none focus:border-[#101828] dark:focus:border-white"
+                                        placeholder="Enter new password"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#676767] hover:text-[#101828] p-1"
+                                        aria-label="Toggle password visibility"
                                     >
-                                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                                     </button>
                                 </div>
-                                <p className="text-[11px] text-muted-foreground/80 mt-1 leading-tight">
-                                    Must contain at least 6 characters, including 1 uppercase, 1 lowercase, 1 number, and 1 special character.
-                                </p>
                             </div>
 
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-foreground/80">Confirm Password</label>
-                                <div className="relative group">
-                                    <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                                    <input
-                                        type={showPassword ? "text" : "password"}
-                                        required
-                                        value={confirmPassword}
-                                        onChange={(e) => setConfirmPassword(e.target.value)}
-                                        className="w-full bg-background border border-border rounded-xl pl-10 pr-10 py-3 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all text-sm shadow-inner"
-                                        placeholder="••••••••"
-                                    />
-                                </div>
+                            <div className="space-y-1.5">
+                                <label
+                                    htmlFor="reset-confirm-password"
+                                    className="block text-xs font-medium uppercase tracking-[0.3px] text-[#364153] dark:text-[#d4d4d4]"
+                                >
+                                    Confirm Password
+                                </label>
+                                <input
+                                    id="reset-confirm-password"
+                                    type={showPassword ? "text" : "password"}
+                                    required
+                                    value={confirmPassword}
+                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                    className="w-full h-11 bg-white dark:bg-[#141414] border border-[#d4d4d4] dark:border-[#3a3a3a] rounded-lg px-4 text-sm text-[#101828] dark:text-white focus:outline-none focus:border-[#101828] dark:focus:border-white"
+                                    placeholder="Repeat new password"
+                                />
                             </div>
-                        </div>
 
-                        {!isSuccess && (
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className={cn(
-                                    "w-full bg-primary text-primary-foreground font-semibold py-3 rounded-xl transition-all duration-300 flex items-center justify-center space-x-2 relative overflow-hidden group hover:shadow-[0_0_20px_rgba(var(--primary),0.5)]",
-                                    loading ? "opacity-80 cursor-not-allowed" : "hover:-translate-y-0.5"
+                                className="w-full h-12 mt-2 bg-[#e42b0c] hover:bg-[#c92409] disabled:opacity-60 text-white rounded-lg text-sm font-medium uppercase tracking-[0.025em] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                            >
+                                {loading ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                    <>
+                                        <span>Save New Password</span>
+                                        <ArrowRight className="h-4 w-4" />
+                                    </>
                                 )}
-                            >
-                                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-in-out" />
-                                {loading ? <Loader2 className="h-5 w-5 border-2 animate-spin" /> : <span>Reset Password</span>}
                             </button>
-                        )}
-
-                        {isSuccess && (
-                            <Link
-                                to="/login"
-                                className="w-full bg-primary text-primary-foreground font-semibold py-3 flex items-center justify-center rounded-xl transition-all duration-300 hover:shadow-[0_0_20px_rgba(var(--primary),0.5)] hover:-translate-y-0.5"
-                            >
-                                Continue to Login
-                            </Link>
-                        )}
-                    </form>
-
-                    {!isSuccess && (
-                        <div className="mt-6 text-center text-sm text-muted-foreground">
-                            Remember your password?{" "}
-                            <Link to="/login" className="text-primary font-semibold hover:underline">
-                                Back to Login
-                            </Link>
-                        </div>
-                    )}
+                        </form>
+                    </div>
                 </div>
-            </div>
+            </main>
         </div>
     );
 };

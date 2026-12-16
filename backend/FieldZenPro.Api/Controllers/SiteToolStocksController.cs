@@ -87,7 +87,7 @@ namespace FieldZenPro.Api.Controllers
         /// Creates the SiteToolStock record if it doesn't exist yet.
         /// </summary>
         [HttpPost("receive")]
-        [Authorize(Roles = "Admin,Procurement Executive")]
+        [Authorize(Roles = "CEO,Admin,Procurement Executive")]
         public async Task<IActionResult> ReceiveStock([FromBody] ReceiveStockDto dto)
         {
             foreach (var item in dto.Items)
@@ -117,7 +117,7 @@ namespace FieldZenPro.Api.Controllers
 
         /// <summary>Manually set (override) the stock quantity for a site+tool.</summary>
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin,Procurement Executive")]
+        [Authorize(Roles = "CEO,Admin,Procurement Executive")]
         public async Task<IActionResult> SetQuantity(int id, [FromBody] SetQuantityDto dto)
         {
             var stock = await _context.SiteToolStocks.FindAsync(id);
@@ -129,7 +129,7 @@ namespace FieldZenPro.Api.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin,Procurement Executive")]
+        [Authorize(Roles = "CEO,Admin,Procurement Executive")]
         public async Task<IActionResult> Delete(int id)
         {
             var stock = await _context.SiteToolStocks.FindAsync(id);

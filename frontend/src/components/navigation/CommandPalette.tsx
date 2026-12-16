@@ -45,7 +45,7 @@ export const CommandPalette: React.FC = () => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
                 e.preventDefault();
                 setOpen((prev) => !prev);
-            } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+            } else if ((e.metaKey || e.ctrlKey) && (e.key.toLowerCase() === "j" || e.key === ".")) {
                 if (isModuleEnabled("ai_copilot") && !e.defaultPrevented) {
                     e.preventDefault();
                     setOpen(false);

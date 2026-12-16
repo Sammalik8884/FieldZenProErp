@@ -44,12 +44,9 @@ interface DashboardMetrics {
 }
 
 const fmt = (n: number) =>
-    new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-        minimumFractionDigits: 0,
+    `PKR ${(Number.isFinite(n) ? n : 0).toLocaleString("en-PK", {
         maximumFractionDigits: 0,
-    }).format(n);
+    })}`;
 
 export const DashboardPage: React.FC = () => {
     const navigate = useNavigate();
@@ -336,7 +333,7 @@ export const DashboardPage: React.FC = () => {
                             defaultType="area"
                             color="#e42b0c"
                             allowedTypes={["area", "bar", "line"]}
-                            valuePrefix="$"
+                            valuePrefix="PKR "
                             height={310}
                         />
                     </div>
@@ -350,7 +347,7 @@ export const DashboardPage: React.FC = () => {
                             defaultType="bar"
                             color="#101828"
                             allowedTypes={["bar", "line", "pie"]}
-                            valuePrefix="$"
+                            valuePrefix="PKR "
                             height={290}
                         />
                         <PremiumChart

@@ -34,6 +34,9 @@ build/
 .env.local
 npm-debug.log*
 .vercel
+playwright-report/
+test-results/
+blob-report/
 
 # Local storage emulators
 .azurite/

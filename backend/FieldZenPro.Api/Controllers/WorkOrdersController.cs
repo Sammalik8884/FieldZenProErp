@@ -99,7 +99,7 @@ namespace FieldZenPro.Api.Controllers
             return Ok(new { Message = "Job updated successfully." });
         }
 
-        [Authorize(Roles = "Admin")] 
+        [Authorize(Roles = "CEO,Admin")] 
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
@@ -260,7 +260,7 @@ namespace FieldZenPro.Api.Controllers
         }
 
         [HttpPut("{id}/assign")]
-        [Authorize(Roles = "Admin,Manager,Engineer")]
+        [Authorize(Roles = "CEO,Project Director,Admin,Manager,Engineer")]
         public async Task<IActionResult> AssignTechnician(int id, [FromBody] AssignTechnicianDto dto)
         {
             try

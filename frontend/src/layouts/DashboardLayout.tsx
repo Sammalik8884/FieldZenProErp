@@ -29,7 +29,7 @@ export const DashboardLayout = () => {
         recordRecentPage(location.pathname);
     }, [location.pathname]);
 
-    // Handle resize (Chromebooks, split-screen, mobile rotation)
+    // Handle resize (Chromebooks, split-screen, mobile rotation) & buffer early Zen* open events while lazy chunk downloads
     useEffect(() => {
         const handleResize = () => {
             if (window.innerWidth >= 1024) {
@@ -39,13 +39,22 @@ export const DashboardLayout = () => {
             }
         };
 
+        const handleEarlyZenOpen = (event: Event) => {
+            if (!(window as any).__fzpZenReady) {
+                const custom = event as CustomEvent;
+                (window as any).__fzpPendingZenOpen = custom.detail || { open: true };
+            }
+        };
+
         window.addEventListener("resize", handleResize);
         const handleCloseSidebar = () => setIsSidebarOpen(false);
         window.addEventListener("closeSidebar", handleCloseSidebar);
+        window.addEventListener("fzp:open-zen-ai", handleEarlyZenOpen);
 
         return () => {
             window.removeEventListener("resize", handleResize);
             window.removeEventListener("closeSidebar", handleCloseSidebar);
+            window.removeEventListener("fzp:open-zen-ai", handleEarlyZenOpen);
         };
     }, []);
 

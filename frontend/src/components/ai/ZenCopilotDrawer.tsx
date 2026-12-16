@@ -140,6 +140,7 @@ const ZenCopilotDrawer: React.FC = () => {
     const [boqResult, setBoqResult] = useState<BoqQuoteResultDto | null>(null);
 
     const historyDropdownRef = useRef<HTMLDivElement>(null);
+    const loadingCustomersRef = useRef(false);
     const chatEndRef = useRef<HTMLDivElement>(null);
     const composerRef = useRef<HTMLTextAreaElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -147,8 +148,18 @@ const ZenCopilotDrawer: React.FC = () => {
 
     const readOnly = isImpersonationReadOnly();
 
-    // Global custom event & Ctrl+J / Escape listeners
+    // Global custom event & Escape listeners (Ctrl+J is dispatched as fzp:open-zen-ai by CommandPalette)
     useEffect(() => {
+        (window as any).__fzpZenReady = true;
+        const pending = (window as any).__fzpPendingZenOpen as OpenZenAiEventDetail | undefined;
+        if (pending) {
+            delete (window as any).__fzpPendingZenOpen;
+            if (pending.tab === "boq" || pending.tab === "chat") {
+                setActiveTab(pending.tab);
+            }
+            setIsOpen(true);
+        }
+
         const handleOpenEvent = (event: Event) => {
             const custom = event as CustomEvent<OpenZenAiEventDetail | undefined>;
             const detail = custom.detail;
@@ -163,12 +174,7 @@ const ZenCopilotDrawer: React.FC = () => {
         };
 
         const handleKeyDown = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
-                if (!e.defaultPrevented) {
-                    e.preventDefault();
-                    setIsOpen((prev) => !prev);
-                }
-            } else if (e.key === "Escape" && isOpen) {
+            if (e.key === "Escape" && isOpen) {
                 e.preventDefault();
                 if (showHistoryDropdown) {
                     setShowHistoryDropdown(false);
@@ -181,6 +187,7 @@ const ZenCopilotDrawer: React.FC = () => {
         window.addEventListener("fzp:open-zen-ai", handleOpenEvent);
         window.addEventListener("keydown", handleKeyDown);
         return () => {
+            (window as any).__fzpZenReady = false;
             window.removeEventListener("fzp:open-zen-ai", handleOpenEvent);
             window.removeEventListener("keydown", handleKeyDown);
         };
@@ -229,8 +236,9 @@ const ZenCopilotDrawer: React.FC = () => {
 
     // Lazy-load customers (and sites) when BOQ tab is first opened
     useEffect(() => {
-        if (!isOpen || activeTab !== "boq" || customersLoaded || isLoadingCustomers) return;
+        if (!isOpen || activeTab !== "boq" || customersLoaded || loadingCustomersRef.current) return;
         let cancelled = false;
+        loadingCustomersRef.current = true;
         setIsLoadingCustomers(true);
 
         Promise.all([
@@ -239,19 +247,22 @@ const ZenCopilotDrawer: React.FC = () => {
         ])
             .then(([custList, siteList]) => {
                 if (cancelled) return;
-                const sorted = [...custList].sort((a, b) => a.name.localeCompare(b.name));
+                const safeCusts = Array.isArray(custList) ? custList : [];
+                const sorted = [...safeCusts].sort((a, b) => (a.name || "").localeCompare(b.name || ""));
                 setCustomers(sorted);
                 setSites(Array.isArray(siteList) ? siteList : []);
                 setCustomersLoaded(true);
             })
             .finally(() => {
+                loadingCustomersRef.current = false;
                 if (!cancelled) setIsLoadingCustomers(false);
             });
 
         return () => {
             cancelled = true;
+            loadingCustomersRef.current = false;
         };
-    }, [isOpen, activeTab, customersLoaded, isLoadingCustomers]);
+    }, [isOpen, activeTab, customersLoaded]);
 
     // Auto-scroll chat stream
     useEffect(() => {
@@ -391,6 +402,9 @@ const ZenCopilotDrawer: React.FC = () => {
                 ...confirmed,
                 status: confirmed.status || "Confirmed",
             }));
+            if (proposal.actionType === "CREATE_CUSTOMER") {
+                setCustomersLoaded(false);
+            }
             toast.success("Action confirmed & executed");
         } catch (err: any) {
             toast.error(extractErrorMessage(err, "Failed to execute action"));

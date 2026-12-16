@@ -61,7 +61,7 @@ namespace FieldZenPro.Api.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin,Procurement Executive")]
+        [Authorize(Roles = "CEO,Admin,Procurement Executive")]
         public async Task<IActionResult> Create([FromBody] CreateStoreToolDto dto)
         {
             // Prevent duplicate descriptions
@@ -103,7 +103,7 @@ namespace FieldZenPro.Api.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin,Procurement Executive")]
+        [Authorize(Roles = "CEO,Admin,Procurement Executive")]
         public async Task<IActionResult> Update(int id, [FromBody] CreateStoreToolDto dto)
         {
             var tool = await _repository.GetByIdAsync(id);
@@ -124,7 +124,7 @@ namespace FieldZenPro.Api.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin,Procurement Executive")]
+        [Authorize(Roles = "CEO,Admin,Procurement Executive")]
         public async Task<IActionResult> Delete(int id)
         {
             var tool = await _repository.GetByIdAsync(id);

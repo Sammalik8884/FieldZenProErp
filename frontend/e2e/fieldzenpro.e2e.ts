@@ -1,0 +1,474 @@
+import { test, expect } from "@playwright/test";
+import crypto from "node:crypto";
+
+const API_URL = process.env.E2E_API_URL || "http://127.0.0.1:5269/api";
+const OWNER_EMAIL = "owner@fieldzenpro.test";
+const TEST_PASS = "Passw0rd!x";
+
+/** RFC 4648 Base32 decode + RFC 6238 HMAC-SHA1 6-digit TOTP generator */
+function generateTotp(secretBase32: string, nowMs = Date.now()): string {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    const clean = secretBase32.replace(/[\s=-]+/g, "").toUpperCase();
+    let bits = 0;
+    let value = 0;
+    const bytes: number[] = [];
+    for (const ch of clean) {
+        const idx = alphabet.indexOf(ch);
+        if (idx < 0) continue;
+        value = (value << 5) | idx;
+        bits += 5;
+        if (bits >= 8) {
+            bytes.push((value >>> (bits - 8)) & 0xff);
+            bits -= 8;
+        }
+    }
+    const key = Buffer.from(bytes);
+    const step = BigInt(Math.floor(nowMs / 1000 / 30));
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(step);
+    const hmac = crypto.createHmac("sha1", key).update(counter).digest();
+    const offset = hmac[hmac.length - 1] & 0x0f;
+    const binary =
+        ((hmac[offset] & 0x7f) << 24) |
+        ((hmac[offset + 1] & 0xff) << 16) |
+        ((hmac[offset + 2] & 0xff) << 8) |
+        (hmac[offset + 3] & 0xff);
+    return String(binary % 1_000_000).padStart(6, "0");
+}
+
+let atlasToken = "";
+let atlasCustomerId = 0;
+let atlasProductId = 0;
+let atlasQuoteNumber = "";
+
+test.describe.serial("FieldZenPro v2.0 Full Real-Browser E2E QA", () => {
+    test("1. Public Orderful marketing pages render cleanly with zero legacy MyTech branding", async ({ page }) => {
+        const pageErrors: string[] = [];
+        page.on("pageerror", (err) => pageErrors.push(err.message));
+
+        for (const path of ["/landing.html", "/about.html", "/blog.html"]) {
+            const resp = await page.goto(path, { waitUntil: "domcontentloaded" });
+            expect(resp?.status(), `HTTP status for ${path}`).toBe(200);
+            const bodyText = await page.locator("body").innerText();
+            expect(bodyText).toContain("FieldZenPro");
+            expect(bodyText.toLowerCase()).not.toContain("mytech");
+        }
+
+        await page.goto("/landing.html", { waitUntil: "domcontentloaded" });
+        const htmlContent = await page.content();
+        expect(htmlContent).toContain("#e42b0c");
+        expect(pageErrors).toEqual([]);
+    });
+
+    test("2. Company Signup UI -> Orderful Login UI -> Dashboard -> Ctrl+K Command Palette -> Company Settings", async ({ page }) => {
+        const pageErrors: string[] = [];
+        const server500s: string[] = [];
+        page.on("pageerror", (err) => pageErrors.push(err.message));
+        page.on("response", (res) => {
+            if (res.url().includes("/api/") && res.status() >= 500 && res.status() !== 503) {
+                server500s.push(`${res.status()} ${res.url()}`);
+            }
+        });
+
+        // Register Atlas Engineering via real /signup UI
+        await page.goto("/signup");
+        await expect(page.getByRole("heading", { name: /Start with FieldZenPro/i })).toBeVisible();
+        await page.locator("#signup-fullname").fill("Bilal Ahmed");
+        await page.locator("#signup-company").fill("Atlas Engineering Pakistan");
+        await page.locator("#signup-email").fill("ceo.atlas@fieldzenpro.test");
+        await page.locator("#signup-password").fill(TEST_PASS);
+        await page.getByRole("button", { name: /Create Workspace/i }).click();
+
+        // Wait for redirect to /login
+        await page.waitForURL("**/login", { timeout: 15_000 });
+        await expect(page.getByRole("heading", { name: /Sign in to FieldZenPro/i })).toBeVisible();
+
+        // Sign in via real /login UI
+        await page.locator("#login-email").fill("ceo.atlas@fieldzenpro.test");
+        await page.locator("#login-password").fill(TEST_PASS);
+        await page.getByRole("button", { name: /Sign In/i }).click();
+
+        // Should land on /dashboard
+        await page.waitForURL("**/dashboard", { timeout: 20_000 });
+        await expect(page.locator("body")).toContainText("Atlas Engineering Pakistan");
+
+        // Grab JWT from sessionStorage for API seeding assertions
+        atlasToken = (await page.evaluate(() => sessionStorage.getItem("token"))) || "";
+        expect(atlasToken.length).toBeGreaterThan(20);
+
+        // Press Ctrl+K to open Global Command Palette and jump to Company Settings
+        await page.keyboard.press("Control+k");
+        const cmdInput = page.locator("[cmdk-input]");
+        await expect(cmdInput).toBeVisible();
+        await cmdInput.fill("Company Settings");
+        await page.keyboard.press("Enter");
+
+        await page.waitForURL("**/settings/company", { timeout: 15_000 });
+        await expect(page.locator("body")).toContainText("Atlas Engineering Pakistan");
+
+        expect(pageErrors).toEqual([]);
+        expect(server500s).toEqual([]);
+    });
+
+    test("3. Core ERP Operations (Client, Product, Quotation, 409 Optimistic Concurrency & Tabbed Project Documents)", async ({ page, request }) => {
+        const pageErrors: string[] = [];
+        page.on("pageerror", (err) => pageErrors.push(err.message));
+
+        const headers = { Authorization: `Bearer ${atlasToken}` };
+
+        // 1. Create Client "Engro Polymer Karachi"
+        const custRes = await request.post(`${API_URL}/Customers`, {
+            headers,
+            data: {
+                name: "Engro Polymer Karachi",
+                companyName: "Engro Polymer Karachi",
+                email: "procurement@engro.test",
+                phone: "+92 21 3529 7000",
+                address: "Port Qasim, Karachi",
+                isProspect: false,
+            },
+        });
+        expect(custRes.ok()).toBeTruthy();
+        const custJson = await custRes.json();
+        atlasCustomerId = custJson.id;
+        expect(atlasCustomerId).toBeGreaterThan(0);
+
+        // Verify 409 Optimistic Concurrency on stale RowVersion update
+        const custGet = await request.get(`${API_URL}/Customers/${atlasCustomerId}`, { headers });
+        const custLatest = await custGet.json();
+        const staleRowVersion = custLatest.rowVersion;
+        expect(Boolean(staleRowVersion)).toBeTruthy();
+
+        const update1 = await request.put(`${API_URL}/Customers/${atlasCustomerId}`, {
+            headers,
+            data: {
+                ...custLatest,
+                name: "Engro Polymer Karachi",
+                phone: "+92 21 3529 7001",
+                rowVersion: staleRowVersion,
+            },
+        });
+        expect(update1.ok()).toBeTruthy();
+
+        // Second update with stale RowVersion MUST be rejected with 409 Conflict!
+        const updateStale = await request.put(`${API_URL}/Customers/${atlasCustomerId}`, {
+            headers,
+            data: {
+                ...custLatest,
+                name: "Engro Polymer Karachi",
+                phone: "+92 21 3529 9999",
+                rowVersion: staleRowVersion,
+            },
+        });
+        expect(updateStale.status()).toBe(409);
+
+        // 2. Create Category + Catalog Product "Fike Photoelectric Smoke Detector"
+        const catRes = await request.post(`${API_URL}/Categories`, {
+            headers,
+            data: { name: "Fire Detection Systems", description: "Addressable Fire Alarm" },
+        });
+        expect(catRes.ok()).toBeTruthy();
+        const catJson = await catRes.json();
+
+        const prodRes = await request.post(`${API_URL}/Product/create-manual`, {
+            headers,
+            multipart: {
+                name: "Fike Photoelectric Smoke Detector 63-1052",
+                categoryId: String(catJson.id),
+                price: "15000",
+                brand: "Fike",
+                itemCode: "FK-63-1052",
+                description: "Addressable Photoelectric Smoke Detector with Base",
+            },
+        });
+        expect(prodRes.ok()).toBeTruthy();
+        const prodCreated = await prodRes.json();
+        atlasProductId = prodCreated.id;
+        expect(atlasProductId).toBeGreaterThan(0);
+
+        // 3. Create Historical Approved Quotation for Engro Polymer @ PKR 18,500
+        const quoteRes = await request.post(`${API_URL}/Quotation`, {
+            headers,
+            data: {
+                customerId: atlasCustomerId,
+                currency: "PKR",
+                exchangeRate: 1,
+                gstPercentage: 18,
+                quoteMode: "Local",
+                supplyColumnMode: "Both",
+                projectCode: "FPS",
+                quoteHeadline: "Port Qasim Fire Alarm Phase 1",
+                items: [
+                    {
+                        productId: atlasProductId,
+                        quantity: 10,
+                        itemType: "Local",
+                        finalPriceOverride: 18500,
+                        unit: "Nos",
+                        referenceNumber: "1.1",
+                    },
+                ],
+            },
+        });
+        expect(quoteRes.ok()).toBeTruthy();
+        const quoteJson = await quoteRes.json();
+        atlasQuoteNumber = quoteJson.quoteNumber;
+        expect(atlasQuoteNumber).toContain("QT-");
+
+        // 4. Sign into browser UI and verify Quotations DataTable, Zero-Scroll Quotation Editor & Tabbed Project Documents
+        await page.goto("/login");
+        await page.locator("#login-email").fill("ceo.atlas@fieldzenpro.test");
+        await page.locator("#login-password").fill(TEST_PASS);
+        await page.getByRole("button", { name: /Sign In/i }).click();
+        await page.waitForURL("**/dashboard");
+
+        await page.goto("/quotations");
+        await expect(page.locator("body")).toContainText(atlasQuoteNumber);
+        await expect(page.locator("body")).toContainText("Engro Polymer Karachi");
+
+        await page.goto(`/quotations/edit/${quoteJson.id}`);
+        await expect(page.locator("body")).toContainText("1. Client & Setup");
+        await expect(page.locator("body")).toContainText("2. Line Items");
+
+        // Verify Tabbed Project Documents page loads cleanly on ?tab=incidents without vertical scroll wall
+        await page.goto("/project-documents?tab=incidents");
+        await expect(page.locator("body")).toContainText("Incident");
+
+        expect(pageErrors).toEqual([]);
+    });
+
+    test("4. Zen* AI Copilot (Ctrl+J) Chat, Action Proposal Confirmation & BOQ -> Historical-Price-Matched Draft Quotation", async ({ page }) => {
+        const pageErrors: string[] = [];
+        page.on("pageerror", (err) => pageErrors.push(err.message));
+
+        await page.goto("/login");
+        await page.locator("#login-email").fill("ceo.atlas@fieldzenpro.test");
+        await page.locator("#login-password").fill(TEST_PASS);
+        await page.getByRole("button", { name: /Sign In/i }).click();
+        await page.waitForURL("**/dashboard");
+
+        // Open Zen* Copilot via Header "Ask Zen*" button (or Ctrl+.)
+        await page.getByRole("button", { name: /Ask Zen/i }).first().click();
+        await expect(page.locator("body")).toContainText("COMPANY COPILOT");
+
+        // 1. Ask Zen about company quotations
+        const chatComposer = page.locator("textarea").first();
+        await chatComposer.fill("Show our latest quotations");
+        await chatComposer.press("Enter");
+        await expect(page.locator("body")).toContainText(atlasQuoteNumber, { timeout: 20_000 });
+
+        // 2. Ask Zen to propose creating a new customer -> Confirm & Execute
+        await chatComposer.fill('create customer "Karachi Metro Controls"');
+        await chatComposer.press("Enter");
+        const confirmBtn = page.getByRole("button", { name: /Confirm & Execute/i });
+        await expect(confirmBtn).toBeVisible({ timeout: 20_000 });
+        await confirmBtn.click();
+        await expect(page.locator("body")).toContainText(/Confirmed/i, { timeout: 15_000 });
+
+        // 3. Switch to BOQ -> Quote tab and generate a Draft Quotation from pasted BOQ lines
+        await page.getByRole("button", { name: /BOQ → Quote/i }).click();
+        await expect(page.locator("body")).toContainText("1. Client & Historical Pricing Context");
+
+        // Select "Engro Polymer Karachi" so customer-specific historical quote rate (PKR 18,500) is matched!
+        const clientSelect = page.locator("select").first();
+        await expect(clientSelect).toContainText("Engro Polymer Karachi", { timeout: 15_000 });
+        await clientSelect.selectOption(String(atlasCustomerId));
+
+        await page.getByRole("button", { name: /Paste BOQ Lines/i }).click();
+        const boqTextarea = page.locator("textarea").first();
+        await boqTextarea.fill(
+            "1.1 | Addressable Photoelectric Smoke Detector 63-1052 | Nos | 6\n1.2 | Bespoke Explosion Proof Beacon | Nos | 2"
+        );
+
+        await page.getByRole("button", { name: /Generate Draft Quotation/i }).click();
+
+        // Verify Draft Quotation ready + Historical Quote match (@ PKR 18,500) + Unmatched Review Needed
+        await expect(page.locator("body")).toContainText("Draft Quotation Ready", { timeout: 20_000 });
+        await expect(page.locator("body")).toContainText("Customer History");
+        await expect(page.locator("body")).toContainText("18,500");
+
+        // Click "Open Draft in Quotation Editor" -> navigates straight to /quotations/edit/:id
+        await page.getByRole("button", { name: /Open Draft in Quotation Editor/i }).click();
+        await page.waitForURL("**/quotations/edit/**", { timeout: 15_000 });
+        await expect(page.locator("body")).toContainText("2. Line Items");
+
+        expect(pageErrors).toEqual([]);
+    });
+
+    test("5. Super Admin Control Center (/platform): TOTP Enrollment, Company Provisioning, Read-Only Impersonation & Isolated Purge", async ({ page, request }) => {
+        const pageErrors: string[] = [];
+        page.on("pageerror", (err) => pageErrors.push(err.message));
+
+        // Ensure Platform Owner app account exists
+        const regOwner = await request.post(`${API_URL}/Auth/register`, {
+            data: {
+                fullName: "FieldZenPro Owner",
+                companyName: "FieldZenPro HQ",
+                email: OWNER_EMAIL,
+                password: TEST_PASS,
+            },
+        });
+        expect(regOwner.ok()).toBeTruthy();
+
+        // 1. Navigate to /platform/login and complete real RFC 6238 TOTP Enrollment in browser
+        await page.goto("/platform/login");
+        await expect(page.getByRole("heading", { name: /Platform Control Center/i })).toBeVisible();
+        await page.getByPlaceholder("owner@fieldzenpro.com").fill(OWNER_EMAIL);
+        await page.locator('input[type="password"]').fill(TEST_PASS);
+        await page.getByRole("button", { name: /Continue to 2FA Verification/i }).click();
+
+        await expect(page.getByRole("heading", { name: /Enroll Two-Factor Authentication/i })).toBeVisible();
+        const rawSecretText = await page.locator("code").first().innerText();
+        const cleanSecret = rawSecretText.replace(/\s+/g, "");
+        expect(cleanSecret.length).toBeGreaterThanOrEqual(16);
+
+        const totpCode = generateTotp(cleanSecret);
+        await page.getByPlaceholder("000000").fill(totpCode);
+        await page.getByRole("button", { name: /Confirm & Generate Recovery Codes/i }).click();
+
+        // 10 Single-Use Recovery Codes vault screen
+        await expect(page.getByRole("heading", { name: /10 Single-Use Recovery Codes/i })).toBeVisible();
+        await page.locator('input[type="checkbox"]').check();
+        await page.getByRole("button", { name: /Enter Platform Control Center/i }).click();
+
+        // Land on /platform Overview
+        await page.waitForURL("**/platform", { timeout: 15_000 });
+        await expect(page.locator("body")).toContainText("Atlas Engineering Pakistan");
+
+        const platformToken = (await page.evaluate(() => sessionStorage.getItem("fzp_platform_token"))) || "";
+        expect(platformToken.length).toBeGreaterThan(20);
+        const platHeaders = { Authorization: `Bearer ${platformToken}` };
+
+        // 2. Provision "Doomed Test Corp" via Platform API & verify it appears in /platform/companies UI
+        const createDoomed = await request.post(`${API_URL}/platform/tenants`, {
+            headers: platHeaders,
+            data: {
+                companyName: "Doomed Test Corp",
+                city: "Lahore",
+                planTier: "Growth",
+                monthlyFeePkr: 30000,
+                billingCycle: "Monthly",
+                subscriptionDays: 30,
+                maxUsers: 15,
+                maxSessionsPerUser: 3,
+                aiMonthlyQuota: 200,
+                enabledModules: ["crm", "quotations", "work_orders", "finance_arf", "ai_copilot"],
+                adminFullName: "Doomed CEO",
+                adminEmail: "ceo.doomed@fieldzenpro.test",
+                adminPassword: TEST_PASS,
+            },
+        });
+        expect(createDoomed.ok()).toBeTruthy();
+        const doomedJson = await createDoomed.json();
+        const doomedId: number = doomedJson.id;
+        const doomedAdminId: string = doomedJson.adminUserId;
+
+        await page.goto("/platform/companies");
+        await expect(page.locator("body")).toContainText("Doomed Test Corp");
+
+        // 3. Audited Read-Only Impersonation -> verify READ-ONLY banner & 403 mutation block
+        const impRes = await request.post(`${API_URL}/platform/tenants/${doomedId}/impersonate`, {
+            headers: platHeaders,
+            data: {
+                userId: doomedAdminId,
+                reason: "E2E QA Read-Only Inspection",
+                readOnly: true,
+            },
+        });
+        expect(impRes.ok()).toBeTruthy();
+        const impPayload = await impRes.json();
+
+        // Verify write mutation with read-only impersonation JWT is blocked with 403 impersonation_readonly!
+        const blockedWrite = await request.post(`${API_URL}/Customers`, {
+            headers: { Authorization: `Bearer ${impPayload.token}` },
+            data: { name: "Blocked Write Co", email: "blocked@test.local" },
+        });
+        expect(blockedWrite.status()).toBe(403);
+        const blockedBody = await blockedWrite.json();
+        expect(blockedBody.code).toBe("impersonation_readonly");
+
+        // Inject impersonation session into browser tab and verify top READ-ONLY banner + End Support Session return
+        await page.evaluate((payload) => {
+            sessionStorage.setItem("token", payload.token);
+            sessionStorage.setItem("fzp_impersonating", "1");
+            sessionStorage.setItem("fzp_impersonation_readonly", "1");
+            sessionStorage.setItem("fzp_impersonated_by", payload.impersonatedBy);
+            sessionStorage.setItem("user", JSON.stringify(payload.user));
+        }, impPayload);
+
+        await page.goto("/dashboard");
+        await expect(page.locator("body")).toContainText("READ-ONLY");
+        await expect(page.locator("body")).toContainText("Audited Support Session");
+        await page.getByRole("button", { name: /End Support Session/i }).click();
+        await page.waitForURL("**/platform/companies", { timeout: 15_000 });
+
+        // If doomedId happened to land on protected flagship ID 3 in this fresh DB, verify flagship deletion lock first and create Tenant #4 for purge!
+        let purgeTargetId = doomedId;
+        let purgeTargetName = "Doomed Test Corp";
+        if (doomedId === 3) {
+            const lockedDel = await request.post(`${API_URL}/platform/tenants/3/soft-delete`, {
+                headers: platHeaders,
+                data: { reason: "Verify flagship Tenant 3 lock" },
+            });
+            expect(lockedDel.status()).toBe(400);
+            const lockedJson = await lockedDel.json();
+            expect(lockedJson.error).toContain("Protected flagship tenant");
+
+            const createPurgeable = await request.post(`${API_URL}/platform/tenants`, {
+                headers: platHeaders,
+                data: {
+                    companyName: "Ephemeral Purge Corp",
+                    city: "Islamabad",
+                    planTier: "Starter",
+                    monthlyFeePkr: 15000,
+                    billingCycle: "Monthly",
+                    subscriptionDays: 30,
+                    maxUsers: 10,
+                    maxSessionsPerUser: 2,
+                    aiMonthlyQuota: 100,
+                    enabledModules: ["crm", "quotations"],
+                    adminFullName: "Ephemeral CEO",
+                    adminEmail: "ceo.ephemeral@fieldzenpro.test",
+                    adminPassword: TEST_PASS,
+                },
+            });
+            expect(createPurgeable.ok()).toBeTruthy();
+            const purgeableJson = await createPurgeable.json();
+            purgeTargetId = purgeableJson.id;
+            purgeTargetName = "Ephemeral Purge Corp";
+        }
+
+        // 4. Suspend -> Soft-Delete -> TOTP Permanent Purge
+        const suspRes = await request.post(`${API_URL}/platform/tenants/${purgeTargetId}/suspend`, {
+            headers: platHeaders,
+            data: { reason: "QA Decommission" },
+        });
+        expect(suspRes.ok()).toBeTruthy();
+
+        const softDelRes = await request.post(`${API_URL}/platform/tenants/${purgeTargetId}/soft-delete`, {
+            headers: platHeaders,
+            data: { reason: "QA Purge Preparation" },
+        });
+        expect(softDelRes.ok()).toBeTruthy();
+
+        const liveTotp = generateTotp(cleanSecret);
+        const purgeRes = await request.post(`${API_URL}/platform/tenants/${purgeTargetId}/purge`, {
+            headers: platHeaders,
+            data: {
+                confirmCompanyName: purgeTargetName,
+                totpCode: liveTotp,
+            },
+        });
+        expect(purgeRes.ok()).toBeTruthy();
+
+        // 5. Verify sibling company "Atlas Engineering Pakistan" is 100% unaffected after purge!
+        const atlasQuotesCheck = await request.get(`${API_URL}/Quotation`, {
+            headers: { Authorization: `Bearer ${atlasToken}` },
+        });
+        expect(atlasQuotesCheck.ok()).toBeTruthy();
+        const atlasQuotesList = await atlasQuotesCheck.json();
+        expect(atlasQuotesList.length).toBeGreaterThanOrEqual(2); // Initial quote + BOQ-generated draft quote!
+
+        expect(pageErrors).toEqual([]);
+    });
+});

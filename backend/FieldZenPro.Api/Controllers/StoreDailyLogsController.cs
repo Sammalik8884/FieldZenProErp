@@ -104,7 +104,7 @@ namespace FieldZenPro.Api.Controllers
         }
 
         [HttpPost("checkout")]
-        [Authorize(Roles = "Admin,Procurement Executive")]
+        [Authorize(Roles = "CEO,Admin,Procurement Executive")]
         public async Task<IActionResult> Checkout([FromBody] CreateStoreDailyLogDto dto)
         {
             var log = new StoreDailyLog
@@ -153,7 +153,7 @@ namespace FieldZenPro.Api.Controllers
         }
 
         [HttpPost("{id}/checkin")]
-        [Authorize(Roles = "Admin,Procurement Executive")]
+        [Authorize(Roles = "CEO,Admin,Procurement Executive")]
         public async Task<IActionResult> Checkin(int id, [FromBody] CheckInStoreDailyLogDto dto)
         {
             var log = await _context.StoreDailyLogs
