@@ -17,11 +17,13 @@ namespace FieldZenPro.Infrastructure.Services
         
             private readonly ApplicationDbContext _context;
             private readonly ITenantScope _tenantScope;
+            private readonly IDocumentNumberService _docNumbers;
 
-            public WorkOrderGenerator(ApplicationDbContext context, ITenantScope tenantScope)
+            public WorkOrderGenerator(ApplicationDbContext context, ITenantScope tenantScope, IDocumentNumberService docNumbers)
             {
                 _context = context;
                 _tenantScope = tenantScope;
+                _docNumbers = docNumbers;
             }
 
             public async Task GenerateMonthlyJobs()
@@ -77,19 +79,17 @@ namespace FieldZenPro.Infrastructure.Services
                 var today = DateTime.UtcNow;
                 var prefix = $"JOB-{today:yyMM}";
                 
-                var lastJob = await _context.WorkOrders
-                    .Where(w => w.TenantId == contract.TenantId && w.JobNumber.StartsWith(prefix))
-                    .OrderByDescending(w => w.JobNumber)
-                    .FirstOrDefaultAsync();
-
-                int sequence = 1;
-                if (lastJob != null && lastJob.JobNumber.Length >= 13)
+                // Atomic per-company, per-month counter; the first time it continues after the newest existing job number.
+                var sequence = await _docNumbers.NextAsync(contract.TenantId, "WORK_ORDER", $"{today:yyMM}", async () =>
                 {
-                    if (int.TryParse(lastJob.JobNumber.Substring(9), out int lastSeq))
-                    {
-                        sequence = lastSeq + 1;
-                    }
-                }
+                    var lastJob = await _context.WorkOrders
+                        .Where(w => w.TenantId == contract.TenantId && w.JobNumber.StartsWith(prefix))
+                        .OrderByDescending(w => w.JobNumber)
+                        .FirstOrDefaultAsync();
+                    if (lastJob != null && lastJob.JobNumber.Length >= 13 && int.TryParse(lastJob.JobNumber.Substring(9), out int lastSeq))
+                        return lastSeq;
+                    return 0;
+                });
 
                 var jobNumber = $"{prefix}-{sequence:D4}";
 

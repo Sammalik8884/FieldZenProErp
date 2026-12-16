@@ -73,6 +73,7 @@ namespace FieldZenPro.Infrastructure.Services
                 .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted && x.TenantId == CurrentTenant);
 
             if (invoice == null) throw new Exception("Invoice not found.");
+            _context.ApplyExpectedRowVersion(invoice, dto.RowVersion);
 
             invoice.InvoiceNumber = dto.InvoiceNumber;
             invoice.InvoiceDate = dto.InvoiceDate;
@@ -152,6 +153,7 @@ namespace FieldZenPro.Infrastructure.Services
         {
             return new SalesInvoiceDto
             {
+                RowVersionBytes = invoice.RowVersion,
                 Id = invoice.Id,
                 InvoiceNumber = invoice.InvoiceNumber,
                 InvoiceDate = invoice.InvoiceDate,

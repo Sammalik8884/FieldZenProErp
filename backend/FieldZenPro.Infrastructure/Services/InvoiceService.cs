@@ -16,30 +16,29 @@ namespace FieldZenPro.Infrastructure.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly ITimeTrackingService _timeService; 
+        private readonly FieldZenPro.Application.Interfaces.IDocumentNumberService _docNumbers;
 
-        public InvoiceService(ApplicationDbContext context , ITimeTrackingService timeTrackingService)
+        public InvoiceService(ApplicationDbContext context , ITimeTrackingService timeTrackingService, FieldZenPro.Application.Interfaces.IDocumentNumberService docNumbers)
         {
+            _docNumbers = docNumbers;
             _timeService = timeTrackingService;
             _context = context;
         }
 
         private async Task<string> GenerateNextInvoiceNumberAsync(int tenantId)
         {
-            var maxInvoice = await _context.Invoices
-                .Where(i => i.TenantId == tenantId && i.InvoiceNumber.StartsWith("MTI-A"))
-                .OrderByDescending(i => i.InvoiceNumber)
-                .FirstOrDefaultAsync();
-
-            int nextNumber = 1;
-            if (maxInvoice != null)
+            // Atomic counter (no two invoices can ever get the same number); first use continues after the newest existing one.
+            var next = await _docNumbers.NextAsync(tenantId, "INVOICE", "", async () =>
             {
-                var numStr = maxInvoice.InvoiceNumber.Replace("MTI-A", "");
-                if (int.TryParse(numStr, out int lastNum))
-                {
-                    nextNumber = lastNum + 1;
-                }
-            }
-            return $"MTI-A{nextNumber:D4}";
+                var maxInvoice = await _context.Invoices
+                    .Where(i => i.TenantId == tenantId && i.InvoiceNumber.StartsWith("MTI-A"))
+                    .OrderByDescending(i => i.InvoiceNumber)
+                    .FirstOrDefaultAsync();
+                if (maxInvoice != null && int.TryParse(maxInvoice.InvoiceNumber.Replace("MTI-A", ""), out int lastNum))
+                    return lastNum;
+                return 0;
+            });
+            return $"MTI-A{next:D4}";
         }
 
         public async Task<Invoice> CreateFromQuotationAsync(int quotationId)

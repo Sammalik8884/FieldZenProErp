@@ -22,14 +22,17 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly IBlobService _blobService;
         private readonly UserManager<AppUser> _userManager;
 
+        private readonly IDocumentNumberService _docNumbers;
         public AmountRequestFormService(
             ApplicationDbContext context, 
             ICurrentUserService currentUserService, 
             IEmailService emailService,
             INotificationService notificationService,
             IBlobService blobService,
-            UserManager<AppUser> userManager)
+            UserManager<AppUser> userManager,
+            IDocumentNumberService docNumbers)
         {
+            _docNumbers = docNumbers;
             _context = context;
             _currentUserService = currentUserService;
             _emailService = emailService;
@@ -367,8 +370,10 @@ namespace FieldZenPro.Infrastructure.Services
                 _context.ArfExceptionRequests.Update(exceptionRequest);
             }
 
-            int maxId = await _context.AmountRequestForms.MaxAsync(a => (int?)a.Id) ?? 0;
-            string arfNumber = $"ARF{(maxId + 1):D5}";
+            var arfTenantId = _currentUserService.TenantId ?? throw new UnauthorizedAccessException("Tenant context required.");
+            // Atomic counter: the first time it continues after the highest existing ARF id (same numbers as before).
+            var arfSeq = await _docNumbers.NextAsync(arfTenantId, "ARF", "", async () => (long)(await _context.AmountRequestForms.MaxAsync(a => (int?)a.Id) ?? 0));
+            string arfNumber = $"ARF{arfSeq:D5}";
 
             var userId = _currentUserService.UserId;
             var currentUser = await _context.Users.FindAsync(userId);

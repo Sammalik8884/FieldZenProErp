@@ -20,6 +20,11 @@ namespace FieldZenPro.Domain.Entities
         public DateTime? TrialStartedAt { get; set; }
         public bool IsActive { get; set; }=true;
 
+        /// <summary>Maximum number of ACTIVE users (seats) this company may have.</summary>
+        public int MaxUsers { get; set; } = 25;
+        /// <summary>How many devices/browsers one user may be signed in on at once; the oldest sign-in is ended when exceeded.</summary>
+        public int MaxSessionsPerUser { get; set; } = 3;
+
         
     }
 }

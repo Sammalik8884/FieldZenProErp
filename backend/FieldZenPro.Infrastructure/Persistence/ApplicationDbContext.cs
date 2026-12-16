@@ -169,10 +169,18 @@ namespace FieldZenPro.Infrastructure.Persistence
 
         // ─── Auth sessions (refresh tokens) ────────────────────────────
         public DbSet<UserSession> UserSessions { get; set; }
+        public DbSet<FieldZenPro.Domain.Entities.System.DocumentSequence> DocumentSequences { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
             base.OnModelCreating(builder);
+
+            builder.Entity<FieldZenPro.Domain.Entities.System.DocumentSequence>(e =>
+            {
+                e.HasKey(s => new { s.TenantId, s.DocType, s.Period });
+                e.Property(s => s.DocType).HasMaxLength(32);
+                e.Property(s => s.Period).HasMaxLength(16);
+            });
 
             builder.Entity<UserSession>(e =>
             {
@@ -429,6 +437,20 @@ namespace FieldZenPro.Infrastructure.Persistence
         /// <summary>The company of the signed-in user (or of the background-job scope). Evaluated per query.</summary>
         private int? CurrentTenantId => _currentUserService?.TenantId;
 
+        /// <summary>
+        /// Makes the next SaveChanges fail with a concurrency error (HTTP 409) if the row was changed since the caller read it.
+        /// <paramref name="base64RowVersion"/> is the value the client received earlier; null/empty = no check (legacy callers).
+        /// </summary>
+        public void ApplyExpectedRowVersion<T>(T entity, string? base64RowVersion) where T : class
+        {
+            if (string.IsNullOrWhiteSpace(base64RowVersion)) return;
+            byte[] bytes;
+            try { bytes = Convert.FromBase64String(base64RowVersion); }
+            catch (FormatException) { return; }
+            if (bytes.Length == 0) return;
+            Entry(entity).Property("RowVersion").OriginalValue = bytes;
+        }
+
         private void ApplyTenantFilter<TEntity>(ModelBuilder builder) where TEntity : class, ITenantEntity
             => builder.Entity<TEntity>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
 
@@ -457,6 +479,14 @@ namespace FieldZenPro.Infrastructure.Persistence
                     if (entry.State == EntityState.Modified) tenantProp.IsModified = false; // a row never changes company
                 }
             }
+            // Detached updates that carry no concurrency token keep the old "last write wins" behaviour (no false conflicts).
+            foreach (var entry in ChangeTracker.Entries<FieldZenPro.Domain.Common.BaseEntity>().Where(e => e.State == EntityState.Modified).ToList())
+            {
+                var rv = entry.Property(nameof(FieldZenPro.Domain.Common.BaseEntity.RowVersion));
+                if (rv.OriginalValue is byte[] orig && orig.Length > 0) continue;
+                var dbValues = await entry.GetDatabaseValuesAsync(cancellationToken);
+                if (dbValues != null) rv.OriginalValue = dbValues[nameof(FieldZenPro.Domain.Common.BaseEntity.RowVersion)];
+            }
             foreach (var entry in ChangeTracker.Entries<ISyncableEntity>())
             {
                 switch (entry.State)
@@ -483,7 +513,7 @@ namespace FieldZenPro.Infrastructure.Persistence
             foreach (var entry in ChangeTracker.Entries())
             {
                 // UserSession holds token hashes - never write it to the audit log.
-                if (entry.Entity is AuditLog || entry.Entity is UserSession || entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
+                if (entry.Entity is AuditLog || entry.Entity is UserSession || entry.Entity is FieldZenPro.Domain.Entities.System.DocumentSequence || entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
                     continue;
 
                 // Only audit syncable entities or entities we care about, but to be exhaustive we audit all non-audit entities.

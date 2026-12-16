@@ -18,6 +18,10 @@ namespace FieldZenPro.Application.DTOs.CRM
         public bool HasVisitingCard { get; set; }
         public string? ContractorCompanyName { get; set; }
         public string? FurtherDetails { get; set; }
+        /// <summary>Concurrency token: send it back on update so a stale edit is rejected (HTTP 409).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public byte[]? RowVersionBytes { get; set; }
+        public string? RowVersion { get => RowVersionBytes == null ? null : Convert.ToBase64String(RowVersionBytes); set { } }
 
     }
 }

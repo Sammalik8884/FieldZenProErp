@@ -17,6 +17,8 @@ namespace FieldZenPro.Application.DTOs.CRM
         public string Address {  get; set; }= string.Empty;
         public string TaxNumber { get; set; } = string.Empty;
         public bool IsProspect { get; set; } = false;
+        /// <summary>Optional: the RowVersion received when the record was loaded. If it is stale the update is rejected with HTTP 409.</summary>
+        public string? RowVersion { get; set; }
 
 
     }

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using FieldZenPro.Application.DTOs.Inventory;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Domain.Interfaces;
@@ -17,12 +18,14 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly IInventoryRepository _repo;
         private readonly ApplicationDbContext _context;
         public readonly ICurrentUserService _CurrentUserService;
+        private readonly IDocumentNumberService _docNumbers;
 
-        public InventoryService(IInventoryRepository repo, ApplicationDbContext context , ICurrentUserService currentUserService)
+        public InventoryService(IInventoryRepository repo, ApplicationDbContext context , ICurrentUserService currentUserService, IDocumentNumberService docNumbers)
         {
             _repo = repo;
             _context = context;
             _CurrentUserService = currentUserService;
+            _docNumbers = docNumbers;
         }
 
         public async Task<bool> AddStockAsync(StockMovementDto dto)
@@ -50,15 +53,7 @@ namespace FieldZenPro.Infrastructure.Services
 
         public async Task<bool> ConsumeStockAsync(StockMovementDto dto)
         {
-            var stock = await _repo.GetStockEntryAsync(dto.ProductId, dto.WarehouseId);
-
-            if (stock == null || stock.QuantityOnHand < dto.Quantity)
-            {
-                throw new InvalidOperationException($"Insufficient Stock. Available: {stock?.QuantityOnHand ?? 0}");
-            }
-
-            stock.QuantityOnHand -= dto.Quantity;
-            await _repo.UpdateStockAsync(stock);
+            await DeductAtomicAsync(dto.ProductId, dto.WarehouseId, dto.Quantity, "Insufficient Stock.");
             return true;
         }
 
@@ -116,15 +111,7 @@ namespace FieldZenPro.Infrastructure.Services
             {
                 foreach (var item in items)
                 {
-                    var sourceStock = await _repo.GetStockEntryAsync(item.ProductId, fromWarehouseId);
-
-                    if (sourceStock == null || sourceStock.QuantityOnHand < item.Quantity)
-                    {
-                        throw new InvalidOperationException($"Not enough stock for Product ID {item.ProductId} at Source Warehouse.");
-                    }
-
-                    sourceStock.QuantityOnHand -= item.Quantity;
-                    await _repo.UpdateStockAsync(sourceStock);
+                    await DeductAtomicAsync(item.ProductId, fromWarehouseId, item.Quantity, $"Not enough stock for Product ID {item.ProductId} at Source Warehouse.");
 
                     var destStock = await _repo.GetStockEntryAsync(item.ProductId, toWarehouseId);
 
@@ -146,7 +133,7 @@ namespace FieldZenPro.Infrastructure.Services
 
                 var transferRecord = new StockTransfer
                 {
-                    TransferNumber = $"TRF-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(100, 999)}",
+                    TransferNumber = $"TRF-{DateTime.UtcNow:yyyyMMdd}-{await _docNumbers.NextAsync(_CurrentUserService.TenantId ?? throw new UnauthorizedAccessException("Tenant context required."), "TRANSFER", DateTime.UtcNow.ToString("yyyyMMdd")):D4}",
                     FromWarehouseId = fromWarehouseId,
                     ToWarehouseId = toWarehouseId,
                     Status = TransferStatus.Completed,
@@ -176,15 +163,7 @@ namespace FieldZenPro.Infrastructure.Services
 
                 foreach (var item in dto.Items)
                 {
-                    var sourceStock = await _repo.GetStockEntryAsync(item.ProductId, dto.FromWarehouseId);
-
-                    if (sourceStock == null || sourceStock.QuantityOnHand < item.Quantity)
-                    {
-                        throw new InvalidOperationException($"Insufficient stock for Product ID {item.ProductId}");
-                    }
-
-                    sourceStock.QuantityOnHand -= item.Quantity;
-                    await _repo.UpdateStockAsync(sourceStock);
+                    await DeductAtomicAsync(item.ProductId, dto.FromWarehouseId, item.Quantity, $"Insufficient stock for Product ID {item.ProductId}");
 
                     var destStock = await _repo.GetStockEntryAsync(item.ProductId, dto.ToWarehouseId);
 
@@ -212,7 +191,7 @@ namespace FieldZenPro.Infrastructure.Services
 
                 var transferRecord = new StockTransfer
                 {
-                    TransferNumber = $"TRF-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(1000, 9999)}",
+                    TransferNumber = $"TRF-{DateTime.UtcNow:yyyyMMdd}-{await _docNumbers.NextAsync(_CurrentUserService.TenantId ?? throw new UnauthorizedAccessException("Tenant context required."), "TRANSFER", DateTime.UtcNow.ToString("yyyyMMdd")):D4}",
                     FromWarehouseId = dto.FromWarehouseId,
                     ToWarehouseId = dto.ToWarehouseId,
                     Status = TransferStatus.Completed,
@@ -252,17 +231,20 @@ namespace FieldZenPro.Infrastructure.Services
                 await _repo.AddStockAsync(stock);
             }
 
-            if (stock.QuantityOnHand + dto.Quantity < 0)
+            if (dto.Quantity < 0)
             {
-                throw new InvalidOperationException($"Insufficient stock. Current: {stock.QuantityOnHand}, Trying to remove: {Math.Abs(dto.Quantity)}");
+                // Race-proof removal: only succeeds if enough is still on hand at this instant.
+                await DeductAtomicAsync(dto.ProductId, dto.WarehouseId, Math.Abs(dto.Quantity), $"Insufficient stock. Trying to remove: {Math.Abs(dto.Quantity)}");
             }
-
-            stock.QuantityOnHand += dto.Quantity;
-            await _repo.UpdateStockAsync(stock);
+            else
+            {
+                stock.QuantityOnHand += dto.Quantity;
+                await _repo.UpdateStockAsync(stock);
+            }
 
             var adj = new StockAdjustment
             {
-                AdjustmentNumber = $"ADJ-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(100, 999)}",
+                AdjustmentNumber = $"ADJ-{DateTime.UtcNow:yyyyMMdd}-{await _docNumbers.NextAsync(_CurrentUserService.TenantId ?? throw new UnauthorizedAccessException("Tenant context required."), "ADJUSTMENT", DateTime.UtcNow.ToString("yyyyMMdd")):D4}",
                 WarehouseId = dto.WarehouseId,
                 ProductId = dto.ProductId,
                 QuantityAdjusted = dto.Quantity,
@@ -272,6 +254,24 @@ namespace FieldZenPro.Infrastructure.Services
             };
 
             await _repo.AddStockAdjustmentAsync(adj);
+        }
+
+        /// <summary>
+        /// Takes stock out in ONE conditional statement ("... WHERE QuantityOnHand >= qty"), so concurrent requests can never
+        /// drive stock below zero. Throws when there is not enough on hand.
+        /// </summary>
+        private async Task DeductAtomicAsync(int productId, int warehouseId, int quantity, string errorMessage)
+        {
+            var affected = await _context.InventoryStocks
+                .Where(s => s.ProductId == productId && s.WarehouseId == warehouseId && s.QuantityOnHand >= quantity)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.QuantityOnHand, x => x.QuantityOnHand - quantity));
+            if (affected == 0)
+            {
+                var available = await _context.InventoryStocks.AsNoTracking()
+                    .Where(s => s.ProductId == productId && s.WarehouseId == warehouseId)
+                    .Select(s => (int?)s.QuantityOnHand).FirstOrDefaultAsync() ?? 0;
+                throw new InvalidOperationException($"{errorMessage} Available: {available}");
+            }
         }
     }
 }

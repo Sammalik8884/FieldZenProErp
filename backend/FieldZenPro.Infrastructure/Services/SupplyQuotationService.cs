@@ -16,12 +16,18 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly ApplicationDbContext _context;
         private readonly SupplyQuotationPdfService _pdfService;
         private readonly SupplyQuotationExcelService _excelService;
+        private readonly FieldZenPro.Application.Interfaces.IDocumentNumberService _docNumbers;
+        private readonly FieldZenPro.Application.Interfaces.ICurrentUserService _currentUser;
 
         public SupplyQuotationService(
             ApplicationDbContext context,
             SupplyQuotationPdfService pdfService,
-            SupplyQuotationExcelService excelService)
+            SupplyQuotationExcelService excelService,
+            FieldZenPro.Application.Interfaces.IDocumentNumberService docNumbers,
+            FieldZenPro.Application.Interfaces.ICurrentUserService currentUser)
         {
+            _docNumbers = docNumbers;
+            _currentUser = currentUser;
             _context = context;
             _pdfService = pdfService;
             _excelService = excelService;
@@ -50,7 +56,9 @@ namespace FieldZenPro.Infrastructure.Services
 
         public async Task<SupplyQuotationDto> CreateSupplyQuotationAsync(CreateSupplyQuotationDto dto, string userId)
         {
-            var nextId = (await _context.SupplyQuotations.MaxAsync(q => (int?)q.Id) ?? 0) + 1;
+            var sqTenantId = _currentUser.TenantId ?? throw new UnauthorizedAccessException("Tenant context required.");
+            // Atomic counter; the first time it continues after the highest existing quotation.
+            var nextId = await _docNumbers.NextAsync(sqTenantId, "SUPPLY_QUOTE", "", async () => (long)(await _context.SupplyQuotations.MaxAsync(q => (int?)q.Id) ?? 0));
             var companyPrefix = string.IsNullOrWhiteSpace(dto.HeaderCompany) 
                 ? "CORP" 
                 : dto.HeaderCompany.ToUpper().Trim().Replace(" ", "-");

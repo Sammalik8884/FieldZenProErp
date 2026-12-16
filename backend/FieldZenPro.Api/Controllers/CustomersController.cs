@@ -35,7 +35,8 @@ namespace FieldZenPro.Api.Controllers
                 ContactPersonName = x.ContactPersonName,
                 HasVisitingCard = x.HasVisitingCard,
                 ContractorCompanyName = x.ContractorCompanyName,
-                FurtherDetails = x.FurtherDetails
+                FurtherDetails = x.FurtherDetails,
+                RowVersionBytes = x.RowVersion
             }).ToListAsync();
             return Ok(customers);
         }
@@ -81,7 +82,8 @@ namespace FieldZenPro.Api.Controllers
                 ContactPersonName = customer.ContactPersonName,
                 HasVisitingCard = customer.HasVisitingCard,
                 ContractorCompanyName = customer.ContractorCompanyName,
-                FurtherDetails = customer.FurtherDetails
+                FurtherDetails = customer.FurtherDetails,
+                RowVersionBytes = customer.RowVersion
             };
             return Ok(dto);
 
@@ -92,6 +94,7 @@ namespace FieldZenPro.Api.Controllers
         {
             var customer = await _context.Customers.FindAsync(id);
             if (customer == null) { return NotFound(); };
+            _context.ApplyExpectedRowVersion(customer, request.RowVersion);
 
             var userRole = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value;
             if (userRole == Roles.Salesman && !customer.IsProspect)

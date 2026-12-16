@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using FieldZenPro.Application.DTOs.Finance;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Domain.Entities.Finance;
@@ -15,22 +15,28 @@ namespace FieldZenPro.Infrastructure.Services
     {
         private readonly ApplicationDbContext _context;
         private readonly IPaymentGatewayService _gateway;
+        private readonly IDocumentNumberService _docNumbers;
+        private readonly ICurrentUserService _currentUser;
 
-        public PaymentTransactionService(ApplicationDbContext context, IPaymentGatewayService gateway)
+        public PaymentTransactionService(ApplicationDbContext context, IPaymentGatewayService gateway, IDocumentNumberService docNumbers, ICurrentUserService currentUser)
         {
             _context = context;
             _gateway = gateway;
+            _docNumbers = docNumbers;
+            _currentUser = currentUser;
         }
 
         public async Task<string> InitiatePaymentAsync(int invoiceId, decimal amount, string email)
         {
+            var payDay = DateTime.UtcNow.ToString("yyyyMMdd");
+            var paySeq = await _docNumbers.NextAsync(_currentUser.TenantId ?? throw new UnauthorizedAccessException("Tenant context required."), "PAYMENT", payDay);
             var transaction = new PaymentTransaction
             {
                 InvoiceId = invoiceId,
                 Amount = amount,
                 Provider = PaymentProvider.Stripe,
                 Status = PaymentStatus.Pending,
-                ReferenceNumber = $"PAY-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(1000, 9999)}"
+                ReferenceNumber = $"PAY-{payDay}-{paySeq:D4}"
             };
 
             _context.PaymentTransactions.Add(transaction);

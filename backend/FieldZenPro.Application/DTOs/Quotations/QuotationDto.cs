@@ -6,6 +6,11 @@ namespace FieldZenPro.Application.DTOs.Quotations
 {
     public class QuotationDto
     {
+        [System.Text.Json.Serialization.JsonIgnore]
+        public byte[]? RowVersionBytes { get; set; }
+        /// <summary>Concurrency token: send it back on update so a stale edit is rejected (HTTP 409).</summary>
+        public string? RowVersion { get => RowVersionBytes == null ? null : Convert.ToBase64String(RowVersionBytes); set { } }
+
         
         public int Id { get; set; }
         public string QuoteNumber { get; set; }

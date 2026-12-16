@@ -95,32 +95,27 @@ namespace FieldZenPro.Infrastructure.Services
             }
         }
 
+        /// <summary>
+        /// A company may have at most Tenant.MaxUsers ACTIVE users (the plan limit is also honoured). Deactivated users do not use a seat.
+        /// </summary>
+        private async Task EnsureSeatAvailableAsync(int tenantId)
+        {
+            var activeCount = await _userManager.Users.CountAsync(u => u.TenantId == tenantId && u.IsActive);
 
+            var tenantMax = await _context.Tenants.AsNoTracking().Where(t => t.Id == tenantId).Select(t => t.MaxUsers).FirstOrDefaultAsync();
+            var planMax = await _context.TenantSubscriptions.AsNoTracking()
+                .Where(s => s.TenantId == tenantId && s.SubscriptionStatus == FieldZenPro.Domain.Enums.SubscriptionStatus.Active)
+                .Select(s => (int?)s.Plan.MaxUsers).FirstOrDefaultAsync();
+
+            var maxUsers = tenantMax > 0 ? tenantMax : (planMax ?? 25);
+            if (activeCount >= maxUsers)
+                throw new InvalidOperationException($"User seat limit ({maxUsers}) reached for this company. Please contact support to add more seats.");
+        }
         public async Task<string> CreateUserAsync(CreateUserRequest request, string currentAdminTenantId)
         {
             int tenantId = int.Parse(currentAdminTenantId);
 
-            var currentUserCount = await _userManager.Users
-                .CountAsync(u => u.TenantId == tenantId);
-
-            int maxUsers = 5;
-            var tenantSubscription = await _context.TenantSubscriptions
-                .AsNoTracking()
-                .Include(s => s.Plan)
-                .FirstOrDefaultAsync(s => s.TenantId == tenantId
-                    && s.SubscriptionStatus == FieldZenPro.Domain.Enums.SubscriptionStatus.Active);
-
-            if (tenantSubscription?.Plan != null)
-            {
-                maxUsers = tenantSubscription.Plan.MaxUsers;
-            }
-
-            if (currentUserCount >= maxUsers)
-            {
-                throw new Exception(
-                    $"User limit reached for your current plan ({maxUsers} users allowed). " +
-                    "Please upgrade your subscription to add more users.");
-            }
+            await EnsureSeatAvailableAsync(tenantId);
 
 
             if (request.Roles != null && request.Roles.Contains("Customer"))
@@ -500,9 +495,10 @@ namespace FieldZenPro.Infrastructure.Services
                 throw new Exception("You do not have permission to update this user.");
 
             var wasActive = user.IsActive;
+            if (!wasActive && request.IsActive) await EnsureSeatAvailableAsync(user.TenantId);
 
-            user.FullName = request.FullName;
-            user.Designation = request.Designation;
+            user.FullName = string.IsNullOrWhiteSpace(request.FullName) ? user.FullName : request.FullName;
+            user.Designation = request.Designation ?? string.Empty;
             user.SiteId = request.SiteId;
             user.Region = request.Region;
             user.IsActive = request.IsActive;

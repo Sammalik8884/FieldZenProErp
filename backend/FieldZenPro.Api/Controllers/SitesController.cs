@@ -47,7 +47,8 @@ namespace FieldZenPro.Api.Controllers
                        Address = s.Address,
                        City = s.City,
                        CustomerId = s.CustomerId,
-                       CustomerName = s.Customer.Name
+                       CustomerName = s.Customer.Name,
+                       RowVersionBytes = s.RowVersion
                    }).ToListAsync();
             return Ok(sites);
         }
@@ -124,7 +125,8 @@ namespace FieldZenPro.Api.Controllers
                 Address = site.Address,
                 City = site.City,
                 CustomerId = site.CustomerId,
-                CustomerName = site.Customer.Name
+                CustomerName = site.Customer.Name,
+                RowVersionBytes = site.RowVersion
             };
 
             return Ok(dto);
@@ -135,6 +137,7 @@ namespace FieldZenPro.Api.Controllers
         {
             var site = await _context.Sites.FindAsync(id);
             if (site == null) return NotFound();
+            _context.ApplyExpectedRowVersion(site, request.RowVersion);
 
             int finalCustomerId = request.CustomerId ?? 0;
             if (finalCustomerId == 0)

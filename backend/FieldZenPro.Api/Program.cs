@@ -85,6 +85,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IArfReturnService, ArfReturnService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ITenantScope, TenantScope>();
+builder.Services.AddScoped<IDocumentNumberService, DocumentNumberService>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

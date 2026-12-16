@@ -13,10 +13,14 @@ namespace FieldZenPro.Infrastructure.Services.HR
     public class EmployeeInfoService : IEmployeeInfoService
     {
         private readonly ApplicationDbContext _context;
+        private readonly FieldZenPro.Application.Interfaces.IDocumentNumberService _docNumbers;
+        private readonly FieldZenPro.Application.Interfaces.ICurrentUserService _currentUser;
 
-        public EmployeeInfoService(ApplicationDbContext context)
+        public EmployeeInfoService(ApplicationDbContext context, FieldZenPro.Application.Interfaces.IDocumentNumberService docNumbers, FieldZenPro.Application.Interfaces.ICurrentUserService currentUser)
         {
             _context = context;
+            _docNumbers = docNumbers;
+            _currentUser = currentUser;
         }
 
         public async Task<List<EmployeeInfoDto>> GetAllAsync(string? search = null)
@@ -49,20 +53,21 @@ namespace FieldZenPro.Infrastructure.Services.HR
 
             if (dto.EmploymentType == "Permanent Employee" && string.IsNullOrWhiteSpace(employeeNumber))
             {
-                var lastPermanent = await _context.EmployeeInfos
-                    .Where(e => e.EmploymentType == "Permanent Employee" && e.EmployeeNumber != null && e.EmployeeNumber.StartsWith("MTEC EN "))
-                    .OrderByDescending(e => e.Id)
-                    .FirstOrDefaultAsync();
-
-                int nextNumber = 1;
-                if (lastPermanent != null && !string.IsNullOrWhiteSpace(lastPermanent.EmployeeNumber))
+                var empTenantId = _currentUser.TenantId ?? throw new UnauthorizedAccessException("Tenant context required.");
+                // Atomic counter; first use continues after the highest existing permanent number.
+                var nextNumber = await _docNumbers.NextAsync(empTenantId, "EMPLOYEE_PERMANENT", "", async () =>
                 {
-                    var parts = lastPermanent.EmployeeNumber.Split(' ');
-                    if (parts.Length > 2 && int.TryParse(parts[2], out int lastNum))
+                    var lastPermanent = await _context.EmployeeInfos
+                        .Where(e => e.EmploymentType == "Permanent Employee" && e.EmployeeNumber != null && e.EmployeeNumber.StartsWith("MTEC EN "))
+                        .OrderByDescending(e => e.Id)
+                        .FirstOrDefaultAsync();
+                    if (lastPermanent != null && !string.IsNullOrWhiteSpace(lastPermanent.EmployeeNumber))
                     {
-                        nextNumber = lastNum + 1;
+                        var parts = lastPermanent.EmployeeNumber.Split(' ');
+                        if (parts.Length > 2 && int.TryParse(parts[2], out int lastNum)) return lastNum;
                     }
-                }
+                    return 0;
+                });
                 employeeNumber = $"MTEC EN {nextNumber:D3}";
             }
 

@@ -115,21 +115,27 @@ namespace FieldZenPro.Api.Controllers
                 TimeIn = null
             };
 
+            // All-or-nothing, and race-proof: each decrement only succeeds if enough stock is still there at that instant,
+            // so two people checking out the last item at the same time can never drive stock below zero.
+            await using var tx = await _context.Database.BeginTransactionAsync();
+
             foreach (var itemDto in dto.Items)
             {
-                // Use per-site stock instead of global StoreTool.CurrentQuantity
-                var siteStock = await _context.SiteToolStocks
-                    .Include(s => s.StoreTool)
-                    .FirstOrDefaultAsync(s => s.SiteId == dto.SiteId && s.StoreToolId == itemDto.StoreToolId);
+                var affected = await _context.SiteToolStocks
+                    .Where(s => s.SiteId == dto.SiteId && s.StoreToolId == itemDto.StoreToolId && s.AvailableQuantity >= itemDto.QuantityOut)
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.AvailableQuantity, x => x.AvailableQuantity - itemDto.QuantityOut));
 
-                if (siteStock == null || siteStock.AvailableQuantity < itemDto.QuantityOut)
+                if (affected == 0)
                 {
+                    await tx.RollbackAsync();
+                    var siteStock = await _context.SiteToolStocks
+                        .AsNoTracking()
+                        .Include(s => s.StoreTool)
+                        .FirstOrDefaultAsync(s => s.SiteId == dto.SiteId && s.StoreToolId == itemDto.StoreToolId);
                     var toolName = siteStock?.StoreTool?.Description ?? $"Tool #{itemDto.StoreToolId}";
                     var available = siteStock?.AvailableQuantity ?? 0;
                     return BadRequest($"Not enough stock for '{toolName}' at this site. Available: {available}, Requested: {itemDto.QuantityOut}");
                 }
-
-                siteStock.AvailableQuantity -= itemDto.QuantityOut;
 
                 log.Items.Add(new StoreDailyLogItem
                 {
@@ -141,6 +147,7 @@ namespace FieldZenPro.Api.Controllers
 
             _context.StoreDailyLogs.Add(log);
             await _context.SaveChangesAsync();
+            await tx.CommitAsync();
 
             return Ok(new { log.Id });
         }

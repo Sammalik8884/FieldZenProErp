@@ -143,6 +143,11 @@ apiClient.interceptors.response.use(
             }
         }
 
+        // Someone else saved this record after it was opened here: tell the user instead of failing silently.
+        if (status === 409 && data?.code === "concurrency_conflict") {
+            toast.error(data?.error || "This record was modified by another user. Please refresh to load the latest version.", { id: "concurrency-conflict", duration: 7000 });
+        }
+
         if (!originalRequest) return Promise.reject(error);
 
         // Login / refresh / logout calls report their own errors to the caller.

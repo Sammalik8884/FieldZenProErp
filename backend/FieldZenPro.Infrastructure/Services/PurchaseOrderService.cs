@@ -18,14 +18,17 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly IEmailService _emailService;
         private readonly IPdfService _pdfService;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IDocumentNumberService _docNumbers;
 
         public PurchaseOrderService(
             IPurchaseOrderRepository poRepo, 
             ICurrentUserService currentUserService,
             IInventoryService inventoryService,
             IEmailService emailService,
-            IPdfService pdfService)
+            IPdfService pdfService,
+            IDocumentNumberService docNumbers)
         {
+            _docNumbers = docNumbers;
             _poRepo = poRepo;
             _currentUserService = currentUserService;
             _inventoryService = inventoryService;
@@ -124,11 +127,14 @@ namespace FieldZenPro.Infrastructure.Services
 
         public async Task<PurchaseOrder> CreatePOAsync(CreatePODto dto)
         {
+            var poTenantId = _currentUserService.TenantId ?? throw new UnauthorizedAccessException("Tenant context required.");
+            var poDay = DateTime.UtcNow.ToString("yyyyMMdd");
+            var poSeq = await _docNumbers.NextAsync(poTenantId, "PO", poDay);
             var po = new PurchaseOrder
             {
                 VendorId = dto.VendorId,
                 TargetWarehouseId = dto.TargetWarehouseId,
-                PONumber = $"PO-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(1000, 9999)}",
+                PONumber = $"PO-{poDay}-{poSeq:D4}",
                 OrderDate = DateTime.UtcNow,
                 ExpectedDeliveryDate = dto.ExpectedDeliveryDate,
                 Status = POStatus.Draft

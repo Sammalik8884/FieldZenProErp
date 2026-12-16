@@ -31,11 +31,12 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly IEmailService _emailService;
         private readonly INotificationService _notificationService;
         private readonly UserManager<AppUser> _userManager;
+        private readonly IDocumentNumberService _docNumbers;
 
         public QuotationService( IBackgroundTaskQueue queue,
             IQuotationRepository quotationRepository,
             ICurrentUserService currentUserService,
-            ApplicationDbContext context,IAuditService auditService, IDigitalSignatureService digitalSignatureService, IEmailService  emailService, INotificationService notificationService, UserManager<AppUser> userManager )
+            ApplicationDbContext context,IAuditService auditService, IDigitalSignatureService digitalSignatureService, IEmailService  emailService, INotificationService notificationService, UserManager<AppUser> userManager, IDocumentNumberService docNumbers )
 
         {
             _quotationRepository = quotationRepository;
@@ -47,6 +48,7 @@ namespace FieldZenPro.Infrastructure.Services
             _queue = queue;
             _notificationService = notificationService;
             _userManager = userManager;
+            _docNumbers = docNumbers;
         }
 
 
@@ -87,47 +89,49 @@ namespace FieldZenPro.Infrastructure.Services
             }
             else
             {
-                int nextSeq = 1;
-                var lastQuote = await _context.Quotations
-                    .Where(q => q.QuoteNumber.StartsWith("MTQ-"))
-                    .OrderByDescending(q => q.Id)
-                    .FirstOrDefaultAsync();
-                if (lastQuote != null)
+                var sequenceTenantId = _currentUserService.TenantId ?? throw new UnauthorizedAccessException("Tenant context required.");
+
+                // Only used the first time this company numbers a quotation: continue after its newest existing number.
+                async Task<long> SeedFromExistingQuotesAsync()
                 {
+                    var lastQuote = await _context.Quotations
+                        .Where(q => q.QuoteNumber.StartsWith("MTQ-"))
+                        .OrderByDescending(q => q.Id)
+                        .FirstOrDefaultAsync();
+                    if (lastQuote == null) return 0;
                     var parts = lastQuote.QuoteNumber.Split('-');
-                    if (parts.Length >= 2)
+                    if (parts.Length < 2) return 0;
+                    string seqPart = parts[1];
+                    if (seqPart.Length >= 3 && char.IsLetter(seqPart[0]) && char.IsLetter(seqPart[1]))
                     {
-                        string seqPart = parts[1];
-                        if (seqPart.Length >= 3 && char.IsLetter(seqPart[0]) && char.IsLetter(seqPart[1]))
-                        {
-                            int letterVal = (seqPart[0] - 'A') * 26 + (seqPart[1] - 'A');
-                            if (int.TryParse(seqPart.Substring(2), out int numPart))
-                                nextSeq = letterVal * 100000 + numPart + 1;
-                        }
-                        else if (int.TryParse(seqPart, out int parsed))
-                        {
-                            nextSeq = parsed + 1;
-                        }
+                        int letterVal = (seqPart[0] - 'A') * 26 + (seqPart[1] - 'A');
+                        if (int.TryParse(seqPart.Substring(2), out int numPart))
+                            return (long)letterVal * 100000 + numPart; // last used sequence
                     }
+                    else if (int.TryParse(seqPart, out int parsed))
+                    {
+                        return parsed;
+                    }
+                    return 0;
                 }
+
                 bool isUnique = false;
                 while (!isUnique)
                 {
-                    int letterGroup = (nextSeq - 1) / 100000;
-                    int digitPart = ((nextSeq - 1) % 100000) + 1;
+                    // Atomic in SQL: two people saving at the same moment can never receive the same number.
+                    long nextSeq = await _docNumbers.NextAsync(sequenceTenantId, "QUOTATION", "", SeedFromExistingQuotesAsync);
+                    long letterGroup = (nextSeq - 1) / 100000;
+                    long digitPart = ((nextSeq - 1) % 100000) + 1;
                     char c1 = (char)('A' + (letterGroup / 26));
                     char c2 = (char)('A' + (letterGroup % 26));
                     string alphaSeq = $"{c1}{c2}{digitPart:D5}";
 
                     quoteNumber = $"MTQ-{alphaSeq}-{projectCode}-R0";
-                    
-                    if (!await _context.Quotations.IgnoreQueryFilters().AnyAsync(q => q.QuoteNumber == quoteNumber))
+
+                    // Safety net for legacy rows: skip any number that already exists.
+                    if (!await _context.Quotations.AnyAsync(q => q.QuoteNumber.StartsWith($"MTQ-{alphaSeq}-")))
                     {
                         isUnique = true;
-                    }
-                    else
-                    {
-                        nextSeq++;
                     }
                 }
             }
@@ -220,6 +224,7 @@ namespace FieldZenPro.Infrastructure.Services
         {
             var existingQuote = await _quotationRepository.GetQuoteWithItemsAsync(id);
             if (existingQuote == null) throw new Exception($"Quotation {id} not found");
+            _context.ApplyExpectedRowVersion(existingQuote, dto.RowVersion);
 
 
 
@@ -375,6 +380,7 @@ namespace FieldZenPro.Infrastructure.Services
                 .OrderByDescending(q => q.Id)
                 .Select(q => new QuotationDto
                 {
+                    RowVersionBytes = q.RowVersion,
                     Id = q.Id,
                     QuoteNumber = q.QuoteNumber,
                     ParentQuoteId = q.ParentQuoteId,
@@ -611,6 +617,7 @@ namespace FieldZenPro.Infrastructure.Services
         {
             return new QuotationDto
             {
+                RowVersionBytes = q.RowVersion,
                 Id = q.Id,
                 QuoteNumber = q.QuoteNumber,
                 ParentQuoteId = q.ParentQuoteId,
@@ -857,6 +864,7 @@ namespace FieldZenPro.Infrastructure.Services
             var q = await _context.Quotations
                                   .Include(x => x.Items) 
                                   .FirstOrDefaultAsync(x => x.Id == id);
+            if (q != null) _context.ApplyExpectedRowVersion(q, request.RowVersion);
 
             if (q.Status != QuotationStatus.Draft && q.Status != QuotationStatus.Rejected)
                 throw new InvalidOperationException("Cannot edit a locked Quotation.");
@@ -918,7 +926,7 @@ namespace FieldZenPro.Infrastructure.Services
             var quote = new Quotation
             {
                 CustomerId = workOrder.CustomerId,
-                QuoteNumber = $"Q-REP-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(100, 999)}",
+                QuoteNumber = $"Q-REP-{DateTime.UtcNow:yyyyMMdd}-{await _docNumbers.NextAsync(workOrder.TenantId, "QUOTATION_REPAIR", DateTime.UtcNow.ToString("yyyyMMdd")):D4}",
 
                 IssueDate = DateTime.UtcNow,
                 ExpiryDate = DateTime.UtcNow.AddDays(7), 

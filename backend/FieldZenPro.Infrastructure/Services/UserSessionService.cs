@@ -15,9 +15,11 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly ApplicationDbContext _db;
         private readonly ITokenService _tokens;
         private readonly IMemoryCache _cache;
+        private readonly ISyncNotifier _notifier;
 
-        public UserSessionService(ApplicationDbContext db, ITokenService tokens, IMemoryCache cache)
+        public UserSessionService(ApplicationDbContext db, ITokenService tokens, IMemoryCache cache, ISyncNotifier notifier)
         {
+            _notifier = notifier;
             _db = db;
             _tokens = tokens;
             _cache = cache;
@@ -29,6 +31,9 @@ namespace FieldZenPro.Infrastructure.Services
         {
             var refresh = _tokens.GenerateRefreshToken();
             var now = DateTime.UtcNow;
+
+            if (!isImpersonation && tenantId > 0)
+                await EnforceSessionLimitAsync(userId, tenantId, now);
             var session = new UserSession
             {
                 Id = Guid.NewGuid(),
@@ -47,6 +52,28 @@ namespace FieldZenPro.Infrastructure.Services
             return new SessionTokens { SessionId = session.Id, RefreshToken = refresh };
         }
 
+        /// <summary>Keeps at most MaxSessionsPerUser sign-ins per user: the oldest ones are ended (and told) when a new one starts.</summary>
+        private async Task EnforceSessionLimitAsync(string userId, int tenantId, DateTime now)
+        {
+            var maxSessions = await _db.Tenants.AsNoTracking().Where(t => t.Id == tenantId).Select(t => t.MaxSessionsPerUser).FirstOrDefaultAsync();
+            if (maxSessions <= 0) maxSessions = 3;
+
+            var active = await _db.UserSessions.AsNoTracking()
+                .Where(s => s.UserId == userId && s.TenantId == tenantId && !s.IsImpersonation && s.RevokedAt == null && s.ExpiresAt > now)
+                .OrderBy(s => s.CreatedAt)
+                .Select(s => s.Id)
+                .ToListAsync();
+
+            var toEvict = active.Count - maxSessions + 1; // room for the session being created
+            if (toEvict <= 0) return;
+
+            foreach (var oldId in active.Take(toEvict))
+            {
+                await RevokeAsync(oldId, "max_sessions_exceeded");
+                try { await _notifier.NotifyUserAsync(userId, "SessionRevoked", new { sessionId = oldId, reason = "max_sessions_exceeded" }); }
+                catch { /* the push is a courtesy; the session is already ended server-side */ }
+            }
+        }
         public async Task<RefreshResult> RotateAsync(string refreshToken, string? ip, string? userAgent)
         {
             if (string.IsNullOrWhiteSpace(refreshToken))

@@ -5,6 +5,9 @@ namespace FieldZenPro.Application.DTOs.Quotations
 {
     public class UpdateQuotationRequest
     {
+        /// <summary>Optional: the RowVersion received when the record was loaded. If it is stale the update is rejected with HTTP 409.</summary>
+        public string? RowVersion { get; set; }
+
         public int CustomerId { get; set; } 
         public int? SiteId { get; set; }    
         public DateTime ValidUntil { get; set; }

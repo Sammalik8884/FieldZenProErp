@@ -17,6 +17,11 @@ namespace FieldZenPro.Application.DTOs.SalesInvoices
 
     public class SalesInvoiceDto
     {
+        [System.Text.Json.Serialization.JsonIgnore]
+        public byte[]? RowVersionBytes { get; set; }
+        /// <summary>Concurrency token: send it back on update so a stale edit is rejected (HTTP 409).</summary>
+        public string? RowVersion { get => RowVersionBytes == null ? null : Convert.ToBase64String(RowVersionBytes); set { } }
+
         public int Id { get; set; }
         public string InvoiceNumber { get; set; } = string.Empty;
         public DateTime InvoiceDate { get; set; }
@@ -54,6 +59,9 @@ namespace FieldZenPro.Application.DTOs.SalesInvoices
 
     public class CreateSalesInvoiceDto
     {
+        /// <summary>Optional: the RowVersion received when the record was loaded. If it is stale the update is rejected with HTTP 409.</summary>
+        public string? RowVersion { get; set; }
+
         public string InvoiceNumber { get; set; } = string.Empty;
         public DateTime InvoiceDate { get; set; }
         public string InvoiceType { get; set; } = "Sales Tax Invoice";
