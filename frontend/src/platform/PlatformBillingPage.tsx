@@ -13,9 +13,14 @@ import { extractPlatformError, platformApi } from "./platformApi";
 import {
     PlatformInvoiceDto,
     PlatformTenantSummary,
-    formatPkr,
     formatPlatformDate,
+    getInvoiceAmount,
+    getInvoiceCurrency,
+    getPresetFee,
+    getTenantCurrency,
+    getTenantFee,
 } from "./platformTypes";
+import { CURRENCY_OPTIONS, formatCompanyMoney } from "../utils/countryProfile";
 import { RecordPaymentModal } from "./PlatformCompanyDetailPage";
 
 const BILLING_STATUS_TABS = [
@@ -42,7 +47,7 @@ export const PlatformBillingPage: React.FC = () => {
             });
             setInvoices(list);
         } catch (err) {
-            toast.error(extractPlatformError(err, "Failed to load PKR billing ledger."));
+            toast.error(extractPlatformError(err, "Failed to load billing ledger."));
         } finally {
             setLoading(false);
         }
@@ -69,19 +74,25 @@ export const PlatformBillingPage: React.FC = () => {
         });
     }, [invoices, searchQuery]);
 
+    // Totals are kept per currency (never mixed across currencies).
     const totals = useMemo(() => {
-        let totalBilled = 0;
-        let totalPaid = 0;
-        let totalOutstanding = 0;
+        const byCurrency: Record<string, { billed: number; paid: number; outstanding: number }> = {};
         for (const inv of filteredInvoices) {
-            const amt = Number(inv.amountPkr) || 0;
-            totalBilled += amt;
+            const cur = getInvoiceCurrency(inv);
+            const amt = getInvoiceAmount(inv);
+            const bucket = (byCurrency[cur] ??= { billed: 0, paid: 0, outstanding: 0 });
+            bucket.billed += amt;
             const isPaid =
                 (inv.status || "").toLowerCase() === "paid" || Boolean(inv.paidAt);
-            if (isPaid) totalPaid += amt;
-            else totalOutstanding += amt;
+            if (isPaid) bucket.paid += amt;
+            else bucket.outstanding += amt;
         }
-        return { totalBilled, totalPaid, totalOutstanding };
+        if (Object.keys(byCurrency).length === 0) {
+            byCurrency.PKR = { billed: 0, paid: 0, outstanding: 0 };
+        }
+        return Object.entries(byCurrency)
+            .sort(([a], [b]) => (a === "PKR" ? -1 : b === "PKR" ? 1 : a.localeCompare(b)))
+            .map(([currency, v]) => ({ currency, ...v }));
     }, [filteredInvoices]);
 
     return (
@@ -90,10 +101,10 @@ export const PlatformBillingPage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight text-[#101828]">
-                        PKR Billing & Collections Ledger
+                        Subscriptions & Multi-Currency Billing
                     </h1>
                     <p className="text-sm text-[#4a5565] mt-0.5">
-                        Track manual Pakistan PKR subscription invoices across Raast, Bank Transfer (IBFT), JazzCash, Easypaisa, and Cheque.
+                        Track subscription invoices and collections per currency across Stripe / Card, ACH / Wire, Bank Transfer, Raast, JazzCash, Easypaisa, and Cheque.
                     </p>
                 </div>
 
@@ -112,7 +123,7 @@ export const PlatformBillingPage: React.FC = () => {
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white text-xs font-semibold cursor-pointer"
                     >
                         <Plus className="w-3.5 h-3.5" />
-                        <span>+ Issue PKR Invoice</span>
+                        <span>+ Issue Invoice</span>
                     </button>
                 </div>
             </div>
@@ -124,7 +135,11 @@ export const PlatformBillingPage: React.FC = () => {
                         Total Billed (Filtered)
                     </div>
                     <div className="text-2xl font-extrabold text-[#101828] mt-1">
-                        {formatPkr(totals.totalBilled)}
+                        {totals.map((t) => (
+                            <div key={t.currency} data-testid={`billing-total-billed-${t.currency}`}>
+                                {formatCompanyMoney(t.billed, t.currency)}
+                            </div>
+                        ))}
                     </div>
                 </div>
                 <div className="bg-white border border-[#e5e7eb] rounded-lg p-4 shadow-2xs">
@@ -132,7 +147,11 @@ export const PlatformBillingPage: React.FC = () => {
                         Settled / Collected
                     </div>
                     <div className="text-2xl font-extrabold text-emerald-700 mt-1">
-                        {formatPkr(totals.totalPaid)}
+                        {totals.map((t) => (
+                            <div key={t.currency} data-testid={`billing-total-paid-${t.currency}`}>
+                                {formatCompanyMoney(t.paid, t.currency)}
+                            </div>
+                        ))}
                     </div>
                 </div>
                 <div className="bg-white border border-[#e5e7eb] rounded-lg p-4 shadow-2xs">
@@ -140,7 +159,11 @@ export const PlatformBillingPage: React.FC = () => {
                         Outstanding Receivable
                     </div>
                     <div className="text-2xl font-extrabold text-[#101828] mt-1">
-                        {formatPkr(totals.totalOutstanding)}
+                        {totals.map((t) => (
+                            <div key={t.currency} data-testid={`billing-total-outstanding-${t.currency}`}>
+                                {formatCompanyMoney(t.outstanding, t.currency)}
+                            </div>
+                        ))}
                     </div>
                 </div>
             </div>
@@ -206,13 +229,13 @@ export const PlatformBillingPage: React.FC = () => {
                                 <tr>
                                     <td colSpan={8} className="py-14 text-center text-[#676767]">
                                         <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-[#e42b0c]" />
-                                        Loading PKR invoices...
+                                        Loading invoices...
                                     </td>
                                 </tr>
                             ) : filteredInvoices.length === 0 ? (
                                 <tr>
                                     <td colSpan={8} className="py-14 text-center text-[#676767]">
-                                        No PKR invoices match the selected filter.
+                                        No invoices match the selected filter.
                                     </td>
                                 </tr>
                             ) : (
@@ -246,7 +269,7 @@ export const PlatformBillingPage: React.FC = () => {
                                                 {inv.periodLabel}
                                             </td>
                                             <td className="px-4 py-3 font-bold text-[#101828]">
-                                                {formatPkr(inv.amountPkr)}
+                                                {formatCompanyMoney(getInvoiceAmount(inv), getInvoiceCurrency(inv))}
                                             </td>
                                             <td className="px-4 py-3 text-[#364153]">
                                                 {formatPlatformDate(inv.dueDate)}
@@ -307,7 +330,7 @@ export const PlatformBillingPage: React.FC = () => {
                 </div>
             </div>
 
-            {/* Issue Global PKR Invoice Modal */}
+            {/* Issue Global Invoice Modal */}
             {showIssueModal && (
                 <GlobalIssueInvoiceModal
                     onClose={() => setShowIssueModal(false)}
@@ -345,7 +368,8 @@ const GlobalIssueInvoiceModal: React.FC<{
     const [periodLabel, setPeriodLabel] = useState(
         now.toLocaleDateString("en-US", { month: "long", year: "numeric" })
     );
-    const [amountPkr, setAmountPkr] = useState(30000);
+    const [currency, setCurrency] = useState("PKR");
+    const [amount, setAmount] = useState(getPresetFee("Growth", "PK"));
     const [dueDate, setDueDate] = useState(
         new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
     );
@@ -360,7 +384,8 @@ const GlobalIssueInvoiceModal: React.FC<{
                 setTenants(activeList);
                 if (activeList.length > 0) {
                     setTenantId(activeList[0].id);
-                    setAmountPkr(activeList[0].monthlyFeePkr || 30000);
+                    setCurrency(getTenantCurrency(activeList[0]));
+                    setAmount(getTenantFee(activeList[0]) || getPresetFee("Growth", activeList[0].countryCode));
                 }
             })
             .catch(() => {})
@@ -370,8 +395,10 @@ const GlobalIssueInvoiceModal: React.FC<{
     const handleTenantChange = (nextId: number) => {
         setTenantId(nextId);
         const found = tenants.find((t) => t.id === nextId);
-        if (found && found.monthlyFeePkr) {
-            setAmountPkr(found.monthlyFeePkr);
+        if (found) {
+            setCurrency(getTenantCurrency(found));
+            const fee = getTenantFee(found);
+            if (fee) setAmount(fee);
         }
     };
 
@@ -386,11 +413,13 @@ const GlobalIssueInvoiceModal: React.FC<{
             await platformApi.createInvoice({
                 tenantId,
                 periodLabel: periodLabel.trim(),
-                amountPkr: Number(amountPkr) || 0,
+                currency,
+                amount: Number(amount) || 0,
+                amountPkr: Number(amount) || 0,
                 dueDate: new Date(`${dueDate}T23:59:59Z`).toISOString(),
                 notes: notes.trim() || undefined,
             });
-            toast.success("PKR invoice issued.");
+            toast.success("Invoice issued.");
             onCreated();
         } catch (err) {
             toast.error(extractPlatformError(err, "Failed to issue invoice."));
@@ -406,7 +435,7 @@ const GlobalIssueInvoiceModal: React.FC<{
                 className="bg-white border border-[#e5e7eb] rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
             >
                 <div className="flex items-center justify-between">
-                    <h3 className="text-base font-bold text-[#101828]">Issue New PKR Invoice</h3>
+                    <h3 className="text-base font-bold text-[#101828]">Issue New Invoice</h3>
                     <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#101828]">
                         <X className="w-4 h-4" />
                     </button>
@@ -425,7 +454,7 @@ const GlobalIssueInvoiceModal: React.FC<{
                         >
                             {tenants.map((t) => (
                                 <option key={t.id} value={t.id}>
-                                    {t.companyName} (#{t.id} · {formatPkr(t.monthlyFeePkr)})
+                                    {t.companyName} (#{t.id} · {formatCompanyMoney(getTenantFee(t), getTenantCurrency(t))})
                                 </option>
                             ))}
                         </select>
@@ -445,13 +474,30 @@ const GlobalIssueInvoiceModal: React.FC<{
 
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label className="block font-semibold text-[#364153] mb-1">Amount (PKR) *</label>
+                        <label className="block font-semibold text-[#364153] mb-1">Currency *</label>
+                        <select
+                            data-testid="invoice-currency-select"
+                            value={currency}
+                            onChange={(e) => setCurrency(e.target.value)}
+                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                        >
+                            {CURRENCY_OPTIONS.map((o) => (
+                                <option key={o.value} value={o.value}>
+                                    {o.label}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div>
+                        <label className="block font-semibold text-[#364153] mb-1">Amount ({currency}) *</label>
                         <input
+                            data-testid="invoice-amount-input"
                             type="number"
                             required
                             min={1}
-                            value={amountPkr}
-                            onChange={(e) => setAmountPkr(Number(e.target.value))}
+                            step="0.01"
+                            value={amount}
+                            onChange={(e) => setAmount(Number(e.target.value))}
                             className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#e42b0c]"
                         />
                     </div>

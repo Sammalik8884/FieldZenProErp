@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { toast } from "react-hot-toast";
+import { useAuth } from "../auth/AuthContext";
 
 import { quotationService, CreateQuotationDto, CreateQuotationItemDto } from "../services/quotationService";
 import { customerService } from "../services/customerService";
@@ -93,6 +94,7 @@ export const QuotationFormPage = () => {
     const hasId = Boolean(id);
     const isEditMode = hasId && !isReviseMode;
     const navigate = useNavigate();
+    const { companyCurrency, countryCode, countryProfile } = useAuth();
     const [searchParams] = useSearchParams();
     const leadIdParam = searchParams.get("leadId");
 
@@ -124,10 +126,10 @@ export const QuotationFormPage = () => {
         customerId: 0,
         siteId: undefined,
         assetId: undefined,
-        currency: "PKR",
-        exchangeRate: 300,
+        currency: companyCurrency || "PKR",
+        exchangeRate: countryCode === "PK" ? 300 : 1,
         globalCommissionPct: 0,
-        gstPercentage: 18,
+        gstPercentage: countryProfile.defaultPrimaryTaxPercent ?? 18,
         incomeTaxPercentage: 0,
         provincialTaxType: "",
         provincialTaxPercentage: 0,
@@ -251,6 +253,20 @@ export const QuotationFormPage = () => {
             setLocalItems([makeEmptyRow("Local")]);
         }
     }, [showLocal, localItems.length]);
+
+    // Sync fresh new quotation currency & default tax rate when tenant profile finishes loading
+    useEffect(() => {
+        if (hasId) return;
+        setFormData((prev) => ({
+            ...prev,
+            currency: companyCurrency || prev.currency || "PKR",
+            exchangeRate: (companyCurrency || "PKR") === "USD" && prev.exchangeRate === 300 ? 1 : prev.exchangeRate,
+            gstPercentage:
+                prev.gstPercentage === 18 && countryCode !== "PK"
+                    ? countryProfile.defaultPrimaryTaxPercent
+                    : prev.gstPercentage,
+        }));
+    }, [hasId, companyCurrency, countryCode, countryProfile.defaultPrimaryTaxPercent]);
 
     // Initial Fetch
     useEffect(() => {
@@ -995,6 +1011,7 @@ export const QuotationFormPage = () => {
 
     const availableSites = sites.filter((s) => s.customerId === formData.customerId);
     const selectedCustomer = customers.find((c) => c.id === formData.customerId);
+    const activeCurrency = formData.currency || companyCurrency || "PKR";
 
     /* ─── Orderful 8px Industrial Input Classes ─── */
     const inputCls =
@@ -1340,7 +1357,7 @@ export const QuotationFormPage = () => {
                     </div>
                 </div>
                 <div>
-                    <label className="text-xs text-muted-foreground">Base (USD)</label>
+                    <label className="text-xs text-muted-foreground">Foreign / List Cost</label>
                     <input
                         type="number"
                         step="any"
@@ -1541,7 +1558,7 @@ export const QuotationFormPage = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label className="text-xs text-muted-foreground">Base Price (PKR)</label>
+                        <label className="text-xs text-muted-foreground">Base Price ({activeCurrency})</label>
                         <input
                             type="number"
                             step="any"
@@ -1561,7 +1578,7 @@ export const QuotationFormPage = () => {
                     </div>
                     <div>
                         <div className="flex justify-between items-center mb-1">
-                            <label className="text-xs text-muted-foreground">Final Unit (PKR)</label>
+                            <label className="text-xs text-muted-foreground">Final Unit ({activeCurrency})</label>
                             {bd && (
                                 <button
                                     type="button"
@@ -1714,7 +1731,7 @@ export const QuotationFormPage = () => {
                                         maximumFractionDigits: 2,
                                     })}{" "}
                                     <span className="text-[11px] font-semibold text-muted-foreground">
-                                        PKR
+                                        {activeCurrency}
                                     </span>
                                 </span>
                             </div>
@@ -1779,7 +1796,7 @@ export const QuotationFormPage = () => {
                         </div>
 
                         <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground shrink-0">
-                            <span>FX: 1 USD = {formData.exchangeRate} PKR</span>
+                            <span>FX: 1 List = {formData.exchangeRate} {activeCurrency}</span>
                         </div>
                     </div>
                 </div>
@@ -1871,7 +1888,7 @@ export const QuotationFormPage = () => {
                                     </div>
                                     <div>
                                         <label className="text-xs font-semibold text-[#e42b0c] block mb-1.5">
-                                            Exchange Rate (USD → PKR)
+                                            Exchange Rate (Foreign / List → {activeCurrency})
                                         </label>
                                         <input
                                             type="number"
@@ -1906,7 +1923,7 @@ export const QuotationFormPage = () => {
                                             className={inputCls}
                                         />
                                         <p className="text-[11px] text-muted-foreground mt-1">
-                                            Format: MTQ-AA#####-{formData.projectCode || "FPS"}-R0
+                                            Format: QT-AA#####-{formData.projectCode || "FPS"}-R0
                                         </p>
                                     </div>
                                     <div>
@@ -2199,9 +2216,9 @@ export const QuotationFormPage = () => {
                                                         </th>
                                                         <th className="w-[105px] text-center">Unit</th>
                                                         <th className="w-16 text-center">Qty</th>
-                                                        <th className="w-24 text-right">Base (USD)</th>
+                                                        <th className="w-24 text-right">Foreign / List Cost</th>
                                                         <th className="w-36 text-right pr-2">
-                                                            Final (PKR)
+                                                            Final ({activeCurrency})
                                                         </th>
                                                         <th className="w-28 text-right pr-2">Total</th>
                                                         <th className="w-10"></th>
@@ -2629,7 +2646,7 @@ export const QuotationFormPage = () => {
                                                         undefined,
                                                         { maximumFractionDigits: 2 }
                                                     )}{" "}
-                                                    PKR
+                                                    {activeCurrency}
                                                 </span>
                                             </div>
                                         )}
@@ -2740,10 +2757,10 @@ export const QuotationFormPage = () => {
                                                         <th className="w-[105px] text-center">Unit</th>
                                                         <th className="w-16 text-center">Qty</th>
                                                         <th className="w-28 text-right">
-                                                            Base (PKR)
+                                                            Base ({activeCurrency})
                                                         </th>
                                                         <th className="w-36 text-right pr-2">
-                                                            Final (PKR)
+                                                            Final ({activeCurrency})
                                                         </th>
                                                         <th className="w-28 text-right pr-2">Total</th>
                                                         <th className="w-10"></th>
@@ -3162,7 +3179,7 @@ export const QuotationFormPage = () => {
                                                     {totals.localTotal.toLocaleString(undefined, {
                                                         maximumFractionDigits: 2,
                                                     })}{" "}
-                                                    PKR
+                                                    {activeCurrency}
                                                 </span>
                                             </div>
                                         )}
@@ -3225,7 +3242,7 @@ export const QuotationFormPage = () => {
                                                         </th>
                                                         <th className="w-16 text-center">Qty</th>
                                                         <th className="w-28 text-right pr-2">
-                                                            Price (PKR)
+                                                            Price ({activeCurrency})
                                                         </th>
                                                         <th className="w-28 text-right pr-2">Total</th>
                                                         <th className="w-10"></th>
@@ -3486,7 +3503,7 @@ export const QuotationFormPage = () => {
                                                         </div>
                                                         <div>
                                                             <label className="text-xs text-muted-foreground">
-                                                                Price (PKR)
+                                                                Price ({activeCurrency})
                                                             </label>
                                                             <input
                                                                 type="number"
@@ -3552,7 +3569,7 @@ export const QuotationFormPage = () => {
                                                         undefined,
                                                         { maximumFractionDigits: 2 }
                                                     )}{" "}
-                                                    PKR
+                                                    {activeCurrency}
                                                 </span>
                                             </div>
                                         )}
@@ -3614,7 +3631,7 @@ export const QuotationFormPage = () => {
                                                         </th>
                                                         <th className="w-16 text-center">Qty</th>
                                                         <th className="w-28 text-right pr-2">
-                                                            Price (PKR)
+                                                            Price ({activeCurrency})
                                                         </th>
                                                         <th className="w-28 text-right pr-2">Total</th>
                                                         <th className="w-10"></th>
@@ -3875,7 +3892,7 @@ export const QuotationFormPage = () => {
                                                         </div>
                                                         <div>
                                                             <label className="text-xs text-muted-foreground">
-                                                                Price (PKR)
+                                                                Price ({activeCurrency})
                                                             </label>
                                                             <input
                                                                 type="number"
@@ -3941,7 +3958,7 @@ export const QuotationFormPage = () => {
                                                         undefined,
                                                         { maximumFractionDigits: 2 }
                                                     )}{" "}
-                                                    PKR
+                                                    {activeCurrency}
                                                 </span>
                                             </div>
                                         )}
@@ -3981,7 +3998,7 @@ export const QuotationFormPage = () => {
                                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                                         <div>
                                             <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                                                GST (%)
+                                                {countryProfile.primaryTaxName} (%)
                                             </label>
                                             <input
                                                 type="number"
@@ -4015,17 +4032,25 @@ export const QuotationFormPage = () => {
                                         </div>
                                         <div>
                                             <label className="text-xs font-semibold text-muted-foreground block mb-1">
-                                                Provincial Tax
+                                                {countryProfile.secondaryTaxName}
                                             </label>
                                             <select
                                                 className={selectCls}
                                                 value={formData.provincialTaxType}
                                                 onChange={(e) => {
                                                     const val = e.target.value;
-                                                    const pct = getProvincialTaxRate(
-                                                        val,
-                                                        formData.provincialTaxPercentage || 0
+                                                    const matched = countryProfile.secondaryTaxJurisdictions.find(
+                                                        (j) => j.value === val
                                                     );
+                                                    const pct =
+                                                        val === ""
+                                                            ? 0
+                                                            : matched
+                                                            ? matched.rate
+                                                            : getProvincialTaxRate(
+                                                                  val,
+                                                                  formData.provincialTaxPercentage || 0
+                                                              );
                                                     setFormData({
                                                         ...formData,
                                                         provincialTaxType: val,
@@ -4034,14 +4059,24 @@ export const QuotationFormPage = () => {
                                                 }}
                                             >
                                                 <option value="">None</option>
-                                                <option value="Punjab">Punjab (PRA)</option>
-                                                <option value="KPK">KPK (KPRA)</option>
-                                                <option value="Sindh">Sindh (SRB)</option>
-                                                <option value="Balochistan">
-                                                    Balochistan (BRA)
-                                                </option>
-                                                <option value="ICT">ICT</option>
-                                                <option value="Custom">Custom</option>
+                                                {countryCode === "PK" ? (
+                                                    <>
+                                                        <option value="Punjab">Punjab (PRA)</option>
+                                                        <option value="KPK">KPK (KPRA)</option>
+                                                        <option value="Sindh">Sindh (SRB)</option>
+                                                        <option value="Balochistan">
+                                                            Balochistan (BRA)
+                                                        </option>
+                                                        <option value="ICT">ICT</option>
+                                                        <option value="Custom">Custom</option>
+                                                    </>
+                                                ) : (
+                                                    countryProfile.secondaryTaxJurisdictions.map((j) => (
+                                                        <option key={j.value} value={j.value}>
+                                                            {j.label}
+                                                        </option>
+                                                    ))
+                                                )}
                                             </select>
                                             {formData.provincialTaxType !== "" && (
                                                 <div className="mt-2 flex items-center gap-2">
@@ -4137,7 +4172,7 @@ export const QuotationFormPage = () => {
                                         </div>
                                         {formData.gstPercentage > 0 && (
                                             <div className="flex justify-between text-muted-foreground">
-                                                <span>GST ({formData.gstPercentage}%)</span>
+                                                <span>{countryProfile.primaryTaxName} ({formData.gstPercentage}%)</span>
                                                 <span className="text-foreground tabular-nums">
                                                     +{" "}
                                                     {totals.gst.toLocaleString(undefined, {
@@ -4196,7 +4231,7 @@ export const QuotationFormPage = () => {
                                                     maximumFractionDigits: 2,
                                                 })}{" "}
                                                 <span className="text-xs font-semibold text-muted-foreground">
-                                                    PKR
+                                                    {activeCurrency}
                                                 </span>
                                             </span>
                                         </div>
@@ -4217,7 +4252,7 @@ export const QuotationFormPage = () => {
                                                         {totals.wht.toLocaleString(undefined, {
                                                             maximumFractionDigits: 2,
                                                         })}{" "}
-                                                        PKR
+                                                        {activeCurrency}
                                                     </span>
                                                 </div>
 
@@ -4231,7 +4266,7 @@ export const QuotationFormPage = () => {
                                                             { maximumFractionDigits: 2 }
                                                         )}{" "}
                                                         <span className="text-xs font-semibold text-muted-foreground">
-                                                            PKR
+                                                            {activeCurrency}
                                                         </span>
                                                     </span>
                                                 </div>
@@ -4316,8 +4351,8 @@ export const QuotationFormPage = () => {
                                 <div className="flex justify-between border-b border-border pb-2">
                                     <span className="text-muted-foreground">
                                         {modalBreakdown.exchangeRate !== undefined
-                                            ? "List Price (USD)"
-                                            : "Base Price (PKR)"}
+                                            ? "Foreign / List Cost"
+                                            : `Base Price (${activeCurrency})`}
                                     </span>
                                     <span className="text-foreground tabular-nums">
                                         {modalBreakdown.originalPrice?.toLocaleString(undefined, {
@@ -4338,7 +4373,7 @@ export const QuotationFormPage = () => {
                                         </div>
                                         <div className="flex justify-between pt-1">
                                             <span className="text-muted-foreground">
-                                                Cost Price (PKR)
+                                                Converted Cost ({activeCurrency})
                                             </span>
                                             <span className="text-foreground tabular-nums">
                                                 {modalBreakdown.costPricePKR?.toLocaleString(
@@ -4399,7 +4434,7 @@ export const QuotationFormPage = () => {
                                         {modalBreakdown.finalPrice?.toLocaleString(undefined, {
                                             maximumFractionDigits: 2,
                                         })}{" "}
-                                        PKR
+                                        {activeCurrency}
                                     </span>
                                 </div>
                             </div>

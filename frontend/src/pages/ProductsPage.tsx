@@ -32,7 +32,7 @@ const getImageUrl = (url: string | null | undefined) => {
 };
 
 export const ProductsPage = () => {
-    const { hasRole } = useAuth();
+    const { hasRole, formatMoney, companyCurrency } = useAuth();
     const canManageProducts = hasRole(["CEO", "Project Director", "Engineer"]);
 
     const [products, setProducts] = useState<ProductDto[]>([]);
@@ -314,12 +314,12 @@ export const ProductsPage = () => {
                 meta: {
                     align: "right",
                     label: "Unit Price",
-                    csvHeader: "Unit Price ($)",
+                    csvHeader: `Unit Price (${companyCurrency})`,
                     csvValue: (r) => r.price.toFixed(2),
                 },
                 cell: ({ row }) => (
                     <span className="font-semibold text-foreground tabular-nums">
-                        ${row.original.price.toFixed(2)}
+                        {formatMoney(row.original.price, { decimals: 2 })}
                     </span>
                 ),
             },
@@ -359,7 +359,7 @@ export const ProductsPage = () => {
 
         return cols;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [canManageProducts, categories]);
+    }, [canManageProducts, categories, companyCurrency]);
 
     return (
         <div className="space-y-6 pb-12">
@@ -558,7 +558,7 @@ export const ProductsPage = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label className="text-xs font-semibold text-muted-foreground mb-1 block">
-                                        Price ($) *
+                                        Price ({companyCurrency}) *
                                     </label>
                                     <input
                                         type="number"

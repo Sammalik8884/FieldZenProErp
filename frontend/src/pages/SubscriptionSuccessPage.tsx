@@ -1,6 +1,5 @@
 import React, { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { motion } from "framer-motion";
 import { CheckCircle2, ArrowRight } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -16,39 +15,29 @@ export const SubscriptionSuccessPage: React.FC = () => {
     }, [sessionId]);
 
     return (
-        <div className="flex h-screen items-center justify-center p-4">
-            <motion.div 
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="max-w-md w-full rounded-3xl border bg-card p-8 shadow-xl text-center"
+        <div className="flex min-h-[100dvh] items-center justify-center bg-[#f5f5f5] p-4 dark:bg-[#141414]">
+            <div
+                className="w-full max-w-md rounded-lg border border-border bg-card p-8 text-center"
+                style={{ boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px" }}
             >
-                <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: "spring", stiffness: 200, damping: 10, delay: 0.1 }}
-                    className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-500"
-                >
-                    <CheckCircle2 className="h-12 w-12" />
-                </motion.div>
-                
-                <h1 className="mb-4 text-3xl font-extrabold tracking-tight text-foreground">
-                    Subscription Active!
-                </h1>
-                
-                <p className="mb-8 text-lg text-muted-foreground">
+                <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40">
+                    <CheckCircle2 className="h-8 w-8" />
+                </div>
+
+                <h1 className="mb-3 text-2xl font-semibold tracking-tight text-foreground">Subscription Active</h1>
+
+                <p className="mb-8 text-sm text-muted-foreground">
                     Thank you. Your account has been successfully upgraded and your new limits are instantly active.
                 </p>
 
                 <button
                     onClick={() => navigate("/dashboard")}
-                    className="group relative flex w-full h-12 items-center justify-center overflow-hidden rounded-xl bg-primary text-primary-foreground font-bold tracking-wide transition-all hover:bg-primary/90"
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#e42b0c] text-sm font-semibold uppercase tracking-[0.025em] text-white transition-colors hover:bg-[#c92409]"
                 >
-                    <span className="flex items-center justify-center gap-2">
-                        Go to Dashboard
-                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                    </span>
+                    Go to Dashboard
+                    <ArrowRight className="h-4 w-4" />
                 </button>
-            </motion.div>
+            </div>
         </div>
     );
 };

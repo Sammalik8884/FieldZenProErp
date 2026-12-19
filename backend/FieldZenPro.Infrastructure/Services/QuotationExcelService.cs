@@ -4,14 +4,16 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using ClosedXML.Excel;
+using FieldZenPro.Application.Common;
 using FieldZenPro.Application.DTOs.Quotations;
 
 namespace FieldZenPro.Infrastructure.Services
 {
     public class QuotationExcelService
     {
-        public byte[] GenerateExcel(QuotationDto quote, string? companyLegalName = null, string? companyTagline = null)
+        public byte[] GenerateExcel(QuotationDto quote, string? companyLegalName = null, string? companyTagline = null, string? countryCode = null)
         {
+            var profile = CountryProfileHelper.Get(countryCode);
             var headerTitle = string.IsNullOrWhiteSpace(companyLegalName) ? "QUOTATION" : companyLegalName.Trim();
             var headerSub = string.IsNullOrWhiteSpace(companyTagline) ? "Commercial & Engineering Quotation" : companyTagline.Trim();
 
@@ -255,11 +257,11 @@ namespace FieldZenPro.Infrastructure.Services
             if (hasTaxes) DrawSummaryRow("Sub Total (Before Taxes)", quote.SubTotal);
             else if (quote.Adjustment != 0) DrawSummaryRow("Sub Total", quote.SubTotal);
 
-            if (quote.GSTPercentage > 0) DrawSummaryRow($"GST @ {quote.GSTPercentage:N0}%", quote.GSTAmount);
+            if (quote.GSTPercentage > 0) DrawSummaryRow($"{profile.PrimaryTaxName} @ {quote.GSTPercentage:N0}%", quote.GSTAmount);
             if (quote.IncomeTaxPercentage > 0) DrawSummaryRow($"Income Tax @ {quote.IncomeTaxPercentage:N0}%", quote.IncomeTaxAmount);
             if (quote.ProvincialTaxPercentage > 0)
             {
-                string taxTypeDisplay = string.IsNullOrWhiteSpace(quote.ProvincialTaxType) ? "Provincial Tax" : quote.ProvincialTaxType;
+                string taxTypeDisplay = string.IsNullOrWhiteSpace(quote.ProvincialTaxType) ? profile.SecondaryTaxName : quote.ProvincialTaxType;
                 DrawSummaryRow($"{taxTypeDisplay} @ {quote.ProvincialTaxPercentage:N0}%", quote.ProvincialTaxAmount);
             }
             if (quote.Adjustment != 0) DrawSummaryRow("Adjustment", quote.Adjustment);
@@ -327,12 +329,12 @@ namespace FieldZenPro.Infrastructure.Services
             }
             else
             {
-                DrawTermBlock("Payment & Tax", "Prices are on actual basis.\nGST shown separately on supply rates.\nService tax shown separately on installation.\nCurrency: " + quote.Currency + ".\n30% Advance | 60% on Order Confirmation | 10% on Completion.\n100% Advance after Order & advance Payment confirmation.");
-                DrawTermBlock("Delivery", "Stock Available EX-Pakistan.\nDelivery: 8-12 working weeks after order confirmation.");
+                DrawTermBlock("Payment & Tax", "Prices are on actual basis.\n" + profile.PrimaryTaxName + " shown separately on supply rates where applicable.\nService tax shown separately on installation.\nCurrency: " + quote.Currency + ".\n30% Advance | 60% on Order Confirmation | 10% on Completion.\n100% Advance after Order & advance Payment confirmation.");
+                DrawTermBlock("Delivery", profile.DeliveryTermsLine + "\nDelivery: 8-12 working weeks after order confirmation.");
                 DrawTermBlock("Warranty", "12-month warranty from date of purchase against defective parts.\nDoes not cover consumables, wear & tear.\nDoes not cover misuse, incorrect installation, or natural disasters.\nDoes not cover chemical cleaning damage.");
                 DrawTermBlock("Validity & Transportation", "Quotation validity: 20 days.\nPrices may be adjusted if exchange rate varies > +1%.\nEquipment prices are ex-works; further transport is client scope.\nSite power, travel & accommodation are client scope.");
                 DrawTermBlock("Purchase Order", "Cancellation after PO: 30% of item value charged.\nPartial purchases are not accepted.\nPO must reference our Quotation Number.");
-                DrawTermBlock("General", "LOI must be shared before PO if quotation is awarded.\nAgreement governed by laws of Islamic Republic of Pakistan.");
+                DrawTermBlock("General", "LOI must be shared before PO if quotation is awarded.\n" + profile.GoverningLawLine);
             }
 
             using var ms = new MemoryStream();

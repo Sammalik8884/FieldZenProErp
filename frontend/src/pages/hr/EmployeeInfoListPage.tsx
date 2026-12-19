@@ -4,8 +4,10 @@ import { useNavigate } from "react-router-dom";
 import { employeeInfoService } from "../../services/hr/employeeInfoService";
 import { EmployeeInfo } from "../../types/hr/employeeInfo";
 import { toast } from "react-hot-toast";
+import { useAuth } from "../../auth/AuthContext";
 
 export default function EmployeeInfoListPage() {
+    const { countryProfile } = useAuth();
     const [employees, setEmployees] = useState<EmployeeInfo[]>([]);
     const [search, setSearch] = useState("");
     const [isLoading, setIsLoading] = useState(true);
@@ -87,7 +89,7 @@ export default function EmployeeInfoListPage() {
                                 <h4 className="font-bold text-blue-600 border-b pb-1 mb-3">Personal Details</h4>
                                 <div className="grid grid-cols-2 gap-2">
                                     <InfoRow label="Employee No" value={selectedEmployee.employeeNumber} />
-                                    <InfoRow label="CNIC" value={selectedEmployee.employeeCnicNumber} />
+                                    <InfoRow label={countryProfile.nationalIdLabel} value={selectedEmployee.employeeCnicNumber} />
                                     <InfoRow label="Father/Husband" value={selectedEmployee.fatherHusbandName} />
                                     <InfoRow label="Gender" value={selectedEmployee.gender} />
                                     <InfoRow label="Date of Birth" value={selectedEmployee.dateOfBirth} />
@@ -120,7 +122,7 @@ export default function EmployeeInfoListPage() {
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                     <InfoRow label="Name" value={selectedEmployee.kinFullName} />
                                     <InfoRow label="Relationship" value={selectedEmployee.kinRelationship} />
-                                    <InfoRow label="CNIC" value={selectedEmployee.kinCnicNumber} />
+                                    <InfoRow label={countryProfile.nationalIdLabel} value={selectedEmployee.kinCnicNumber} />
                                     <InfoRow label="Mobile" value={selectedEmployee.kinMobileNumber} />
                                 </div>
                             </div>
@@ -150,7 +152,7 @@ export default function EmployeeInfoListPage() {
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <input
                             type="text"
-                            placeholder="Search by name, CNIC..."
+                            placeholder={`Search by name, ${countryProfile.nationalIdLabel}...`}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && fetchEmployees()}
@@ -202,7 +204,7 @@ export default function EmployeeInfoListPage() {
                                 <th className="px-4 py-3 font-medium">Type</th>
                                 <th className="px-4 py-3 font-medium">Status</th>
                                 <th className="px-4 py-3 font-medium">Designation</th>
-                                <th className="px-4 py-3 font-medium">CNIC</th>
+                                <th className="px-4 py-3 font-medium">{countryProfile.nationalIdLabel}</th>
                                 <th className="px-4 py-3 font-medium text-right">Actions</th>
                             </tr>
                         </thead>

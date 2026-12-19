@@ -10,10 +10,12 @@ import { GenerateInvoiceFromQuoteModal } from "../components/common/GenerateInvo
 import { ManageBankAccountsModal } from "../components/common/ManageBankAccountsModal";
 import { QuotationDto } from "../services/quotationService";
 import { toast } from "react-hot-toast";
+import { useAuth } from "../auth/AuthContext";
 
 import { EditInvoiceModal } from "../components/EditInvoiceModal";
 
 export const InvoicesPage = () => {
+    const { formatMoney } = useAuth();
     const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
@@ -40,12 +42,7 @@ export const InvoicesPage = () => {
     const outstandingBalance = invoices.filter(i => i.status === 1 || i.status === 3).reduce((sum, i) => sum + (i.totalAmount - i.amountPaid), 0);
     const pendingInvoicesCount = invoices.filter(i => i.status === 1 || i.status === 3).length;
 
-    const fmt = (n: number) =>
-        n >= 1_000_000
-            ? `PKR ${(n / 1_000_000).toFixed(1)}M`
-            : n >= 1_000
-            ? `PKR ${(n / 1_000).toFixed(1)}K`
-            : `PKR ${n.toFixed(0)}`;
+    const fmt = (n: number) => formatMoney(n, { compact: true, decimals: 0 });
 
     const fetchInvoices = async () => {
         try {
@@ -256,9 +253,9 @@ export const InvoicesPage = () => {
                                             {inv.customerName || `Customer ID: ${inv.customerId}`}
                                         </td>
                                         <td className="px-6 py-4">
-                                            <div className="font-bold text-foreground">PKR {inv.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                                            <div className="font-bold text-foreground">{formatMoney(inv.totalAmount, { decimals: 2 })}</div>
                                             {inv.status === 2 && (
-                                                <div className="text-xs text-green-500 mt-0.5">Paid: PKR {inv.amountPaid.toLocaleString()}</div>
+                                                <div className="text-xs text-green-500 mt-0.5">Paid: {formatMoney(inv.amountPaid, { decimals: 2 })}</div>
                                             )}
                                         </td>
                                         <td className="px-6 py-4">

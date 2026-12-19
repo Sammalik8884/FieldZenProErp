@@ -1,3 +1,4 @@
+using FieldZenPro.Application.Common;
 using FieldZenPro.Application.DTOs.Company;
 using FieldZenPro.Application.DTOs.Quotations;
 using FieldZenPro.Application.Interfaces;
@@ -247,7 +248,7 @@ namespace FieldZenPro.Infrastructure.Services
                 col.Item().PaddingTop(4).Row(row =>
                 {
                     row.RelativeItem();
-                    row.ConstantItem(280).Element(c => ComposeSummary(c, quote));
+                    row.ConstantItem(280).Element(c => ComposeSummary(c, quote, settings));
                 });
 
                 // Terms & Conditions
@@ -399,7 +400,7 @@ namespace FieldZenPro.Infrastructure.Services
         // ─────────────────────────────────────────────────────────
         //  SUMMARY TABLE
         // ─────────────────────────────────────────────────────────
-        void ComposeSummary(IContainer container, QuotationDto quote)
+        void ComposeSummary(IContainer container, QuotationDto quote, TenantSettingsDto settings)
         {
             container.Column(col =>
             {
@@ -447,15 +448,16 @@ namespace FieldZenPro.Infrastructure.Services
                         SRow("Sub Total", quote.SubTotal.ToString("N2"), bg: BrandLight);
                     }
 
+                    var amtProfile = CountryProfileHelper.Get(settings.CountryCode);
                     if (quote.GSTPercentage > 0)
-                        SRow($"GST @ {quote.GSTPercentage:N0}%", quote.GSTAmount.ToString("N2"));
+                        SRow($"{amtProfile.PrimaryTaxName} @ {quote.GSTPercentage:N0}%", quote.GSTAmount.ToString("N2"));
 
                     if (quote.IncomeTaxPercentage > 0)
                         SRow($"Income Tax @ {quote.IncomeTaxPercentage:N0}%", quote.IncomeTaxAmount.ToString("N2"));
                         
                     if (quote.ProvincialTaxPercentage > 0)
                     {
-                        string taxTypeDisplay = string.IsNullOrWhiteSpace(quote.ProvincialTaxType) ? "Provincial Tax" : quote.ProvincialTaxType;
+                        string taxTypeDisplay = string.IsNullOrWhiteSpace(quote.ProvincialTaxType) ? amtProfile.SecondaryTaxName : quote.ProvincialTaxType;
                         SRow($"{taxTypeDisplay} @ {quote.ProvincialTaxPercentage:N0}%", quote.ProvincialTaxAmount.ToString("N2"));
                     }
 
@@ -552,11 +554,12 @@ namespace FieldZenPro.Infrastructure.Services
                     }
                     else
                     {
-                        // Fallback to legacy hardcoded T&C
+                        // Fallback to legacy hardcoded T&C (localized by tenant country)
+                        var tcProfile = CountryProfileHelper.Get(settings.CountryCode);
                         TermBlock("Payment & Tax", new[]
                         {
                             "Prices are on actual basis.",
-                            "GST shown separately on supply rates.",
+                            $"{tcProfile.PrimaryTaxName} shown separately on supply rates where applicable.",
                             "Service tax shown separately on installation.",
                             $"Currency: {quote.Currency}.",
                             "30% Advance | 60% on Order Confirmation | 10% on Completion.",
@@ -565,7 +568,7 @@ namespace FieldZenPro.Infrastructure.Services
 
                         TermBlock("Delivery", new[]
                         {
-                            "Stock Available EX-Pakistan.",
+                            tcProfile.DeliveryTermsLine,
                             "Delivery: 8-12 working weeks after order confirmation."
                         });
 
@@ -595,7 +598,7 @@ namespace FieldZenPro.Infrastructure.Services
                         TermBlock("General", new[]
                         {
                             "LOI must be shared before PO if quotation is awarded.",
-                            "Agreement governed by laws of Islamic Republic of Pakistan."
+                            tcProfile.GoverningLawLine
                         });
                     }
                 });
@@ -706,8 +709,9 @@ namespace FieldZenPro.Infrastructure.Services
                                     .FontSize(6f).FontColor(TextMuted);
                             }
                             var taxParts = new List<string>();
-                            if (!string.IsNullOrWhiteSpace(settings.NtnNumber)) taxParts.Add($"NTN: {settings.NtnNumber}");
-                            if (!string.IsNullOrWhiteSpace(settings.StrnNumber)) taxParts.Add($"STRN: {settings.StrnNumber}");
+                            var footProfile = CountryProfileHelper.Get(settings.CountryCode);
+                            if (!string.IsNullOrWhiteSpace(settings.NtnNumber)) taxParts.Add($"{footProfile.PrimaryTaxIdShort}: {settings.NtnNumber}");
+                            if (!string.IsNullOrWhiteSpace(settings.StrnNumber)) taxParts.Add($"{footProfile.SecondaryTaxIdShort}: {settings.StrnNumber}");
                             if (taxParts.Count > 0)
                             {
                                 c.Item().Text(string.Join("  |  ", taxParts))

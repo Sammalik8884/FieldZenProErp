@@ -608,6 +608,16 @@ export const NAV_GROUPS: NavGroupConfig[] = [
             keywords: ["salary", "wages", "payslips", "attendance"],
         },
         {
+            id: "enterprise-hrm",
+            label: "Enterprise HRM & Finance",
+            href: "/hr/enterprise-hrm",
+            paths: ["/hr/enterprise-hrm"],
+            icon: DollarSign,
+            allowedRoles: ["CEO", "Project Director", "Accounts Head", "Accounts Assistant", "Admin", "Manager"],
+            requiredModule: "hr_payroll",
+            keywords: ["hrm", "payroll", "statutory", "eobi", "journal", "voucher", "enterprise", "integration", "loans", "advances", "settlement"],
+        },
+        {
             id: "application-forms",
             label: "Application Forms",
             href: "/application-forms",
@@ -739,6 +749,16 @@ export const QUICK_ACTIONS: QuickActionConfig[] = [
         allowedRoles: ["CEO", "Project Director", "Site Supervisor", "Accounts Head"],
         requiredModule: "hr_payroll",
         keywords: ["add staff", "employee form", "hire"],
+    },
+    {
+        id: "qa-enterprise-hrm",
+        label: "Enterprise HRM & Finance",
+        description: "Payroll, loans and advances posted straight into finance",
+        icon: DollarSign,
+        href: "/hr/enterprise-hrm",
+        allowedRoles: ["CEO", "Project Director", "Accounts Head", "Accounts Assistant", "Admin", "Manager"],
+        requiredModule: "hr_payroll",
+        keywords: ["hrm", "payroll", "journal voucher", "enterprise"],
     },
     {
         id: "qa-company-settings",

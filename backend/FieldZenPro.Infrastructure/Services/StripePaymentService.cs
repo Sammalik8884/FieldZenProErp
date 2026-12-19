@@ -16,6 +16,19 @@ namespace FieldZenPro.Infrastructure.Services
             StripeConfiguration.ApiKey = _config["Stripe:SecretKey"];
         }
 
+        public const string ManualActivationMessage =
+            "Automated card checkout is not enabled on this workspace yet. Please use Assisted Plan Activation to upgrade immediately.";
+
+        /// <summary>True when a usable (non-placeholder) Stripe secret key is configured.</summary>
+        public static bool IsStripeConfigured(IConfiguration config)
+        {
+            var key = config["Stripe:SecretKey"];
+            if (string.IsNullOrWhiteSpace(key)) return false;
+            return !(key.Contains("YOUR_", StringComparison.OrdinalIgnoreCase)
+                  || key.Contains("placeholder", StringComparison.OrdinalIgnoreCase)
+                  || key.Contains("dummy", StringComparison.OrdinalIgnoreCase));
+        }
+
         private string GetValidUrl(string configKey, string fallbackPath)
         {
             var url = _config[configKey];
@@ -37,6 +50,9 @@ namespace FieldZenPro.Infrastructure.Services
 
         public async Task<PaymentResponseDto> CreateCheckoutSessionAsync(PaymentRequestDto request)
         {
+            if (!IsStripeConfigured(_config))
+                return new PaymentResponseDto { IsSuccess = false, ErrorMessage = ManualActivationMessage };
+
             try
             {
                 var options = new SessionCreateOptions
@@ -93,6 +109,9 @@ namespace FieldZenPro.Infrastructure.Services
             string customerEmail,
             string stripePriceId)
         {
+            if (!IsStripeConfigured(_config))
+                return new PaymentResponseDto { IsSuccess = false, ErrorMessage = ManualActivationMessage };
+
             try
             {
                 var options = new SessionCreateOptions

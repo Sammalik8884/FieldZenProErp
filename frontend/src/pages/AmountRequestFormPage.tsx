@@ -17,7 +17,7 @@ import { useSearchParams } from "react-router-dom";
 import { FormPrompt } from "../components/common/FormPrompt";
 
 const AmountRequestFormPage = () => {
-    const { user, hasRole, hasCapability } = useAuth();
+    const { user, hasRole, hasCapability, formatMoney } = useAuth();
     const [forms, setForms] = useState<AmountRequestFormDto[]>([]);
     const [sites, setSites] = useState<SiteDto[]>([]);
     const [offices, setOffices] = useState<OfficeDto[]>([]);
@@ -127,9 +127,9 @@ const AmountRequestFormPage = () => {
             
             if (expenseId) {
                 setHiddenExpenseId(expenseId);
-                setPurposeOfAdvance(`This expense has been done at ${siteName} with amount Rs ${amount} [ExpenseId:${expenseId}]${managedFromArf ? ` [From ARF:${managedFromArf}]` : ""}`);
+                setPurposeOfAdvance(`This expense has been done at ${siteName} with amount ${formatMoney(amount)} [ExpenseId:${expenseId}]${managedFromArf ? ` [From ARF:${managedFromArf}]` : ""}`);
             } else if (managedFromArf) {
-                setPurposeOfAdvance(`Excess amount of Rs ${amount} from ${managedFromArf} for ${siteName}`);
+                setPurposeOfAdvance(`Excess amount of ${formatMoney(amount)} from ${managedFromArf} for ${siteName}`);
             }
         } else if (action === 'generateFromProcurement') {
             setIsFormOpen(true);
@@ -615,7 +615,7 @@ const AmountRequestFormPage = () => {
                                                 <div className="font-medium text-foreground">{form.employeeName} {form.arfNumber ? <span className="ml-2 text-xs font-mono bg-muted px-2 py-0.5 rounded">{form.arfNumber}</span> : null}</div>
                                                 <div className="text-xs text-muted-foreground">{form.purposeOfAdvance.replace(/\s*\[ExpenseId:\d+\]$/, '').substring(0, 30)}...</div>
                                             </td>
-                                            <td className="p-4 font-semibold text-primary">{form.advanceRequested.toLocaleString()}</td>
+                                            <td className="p-4 font-semibold text-primary">{formatMoney(form.advanceRequested)}</td>
                                             <td className="p-4 text-sm">{form.dateOfFundRequired ? new Date(form.dateOfFundRequired).toLocaleDateString() : '-'}</td>
                                             <td className="p-4">
                                                 <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
@@ -840,7 +840,7 @@ const AmountRequestFormPage = () => {
                                 <h3 className="font-semibold text-lg flex items-center gap-2"><User className="h-5 w-5 text-primary"/> Employee</h3>
                                 <div className="grid grid-cols-2 gap-4 text-sm">
                                     <div><span className="text-muted-foreground block">Name</span><span className="font-medium">{selectedForm.employeeName}</span></div>
-                                    <div><span className="text-muted-foreground block">Advance Requested</span><span className="font-semibold text-primary text-base">{selectedForm.advanceRequested.toLocaleString()}</span></div>
+                                    <div><span className="text-muted-foreground block">Advance Requested</span><span className="font-semibold text-primary text-base">{formatMoney(selectedForm.advanceRequested)}</span></div>
                                     <div className="col-span-2">
                                         <span className="text-muted-foreground block">Account Detail</span>
                                         {(hasRole(["Accounts Head"]) || isAccounts || user?.email === selectedForm.employeeEmail) ? (
@@ -940,7 +940,7 @@ const AmountRequestFormPage = () => {
                                              <div className="p-4 space-y-3 text-sm">
                                                  <div><span className="text-muted-foreground">Date of Entry:</span> <span className="font-medium">{selectedForm.accountsDateOfEntry ? new Date(selectedForm.accountsDateOfEntry).toLocaleDateString() : '-'}</span></div>
                                                  <div><span className="text-muted-foreground">Date Fund Released:</span> <span className="font-medium">{selectedForm.accountsDateOfFundReleased ? new Date(selectedForm.accountsDateOfFundReleased).toLocaleDateString() : '-'}</span></div>
-                                                 <div><span className="text-muted-foreground">Released Amount:</span> <span className="font-bold text-primary">{selectedForm.accountsReleasedAmount.toLocaleString()}</span></div>
+                                                 <div><span className="text-muted-foreground">Released Amount:</span> <span className="font-bold text-primary">{formatMoney(selectedForm.accountsReleasedAmount)}</span></div>
                                                  <div><span className="text-muted-foreground">Remarks:</span> <span>{selectedForm.accountsRemarks}</span></div>
                                              </div>
                                         ) : isAccounts ? (
@@ -993,7 +993,7 @@ const AmountRequestFormPage = () => {
                                                                 <tr key={p.id} className="border-b border-border/50 last:border-0">
                                                                     <td className="px-3 py-2">{i + 1}</td>
                                                                     <td className="px-3 py-2">{p.releasedDate ? new Date(p.releasedDate).toLocaleDateString() : '-'}</td>
-                                                                    <td className="px-3 py-2 font-medium">{p.releasedAmount.toLocaleString()}</td>
+                                                                    <td className="px-3 py-2 font-medium">{formatMoney(p.releasedAmount)}</td>
                                                                     <td className="px-3 py-2">{p.receivedBy}</td>
                                                                     <td className="px-3 py-2 flex items-center justify-between">
                                                                         <span>{p.modeOfPayment}</span>

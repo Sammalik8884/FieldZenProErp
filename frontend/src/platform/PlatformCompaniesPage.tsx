@@ -16,14 +16,21 @@ import {
 import toast from "react-hot-toast";
 import { extractPlatformError, platformApi } from "./platformApi";
 import {
+    COUNTRY_OPTIONS,
+    CountryCode,
+    formatCompanyMoney,
+    getCountryProfile,
+} from "../utils/countryProfile";
+import {
     ALL_MODULE_KEYS,
     CreatePlatformTenantPayload,
-    PAKISTAN_CITIES,
     PLAN_TIER_PRESETS,
     PLATFORM_MODULES,
     PlatformTenantSummary,
-    formatPkr,
     formatPlatformDate,
+    getPresetFee,
+    getTenantCurrency,
+    getTenantFee,
     getTenantStatusMeta,
 } from "./platformTypes";
 
@@ -113,7 +120,7 @@ export const PlatformCompaniesPage: React.FC = () => {
                         Companies Directory
                     </h1>
                     <p className="text-sm text-[#4a5565] mt-0.5">
-                        Provision new companies, manage PKR plans, adjust module entitlements, and launch audited support sessions.
+                        Provision global companies, manage multi-currency plans, adjust module entitlements, and launch audited support sessions.
                     </p>
                 </div>
 
@@ -168,7 +175,7 @@ export const PlatformCompaniesPage: React.FC = () => {
                             type="text"
                             value={searchInput}
                             onChange={(e) => setSearchInput(e.target.value)}
-                            placeholder="Search by Company Name, City, NTN, or Admin Email..."
+                            placeholder="Search by Company Name, Country, City, Tax ID, or Admin Email..."
                             className="w-full rounded-lg border border-[#e5e7eb] bg-white pl-10 pr-9 py-2 text-sm text-[#101828] focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/30 focus:border-[#e42b0c]"
                         />
                         {searchInput && (
@@ -191,9 +198,9 @@ export const PlatformCompaniesPage: React.FC = () => {
                         className="rounded-lg border border-[#e5e7eb] bg-white px-3.5 py-2 text-sm font-medium text-[#101828] focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/30 focus:border-[#e42b0c] sm:w-48"
                     >
                         <option value="">All Plan Tiers</option>
-                        <option value="Starter">Starter (PKR 15k)</option>
-                        <option value="Growth">Growth (PKR 30k)</option>
-                        <option value="Enterprise">Enterprise (PKR 65k)</option>
+                        <option value="Starter">Starter</option>
+                        <option value="Growth">Growth</option>
+                        <option value="Enterprise">Enterprise</option>
                         <option value="Custom">Custom Tier</option>
                     </select>
                 </div>
@@ -207,7 +214,7 @@ export const PlatformCompaniesPage: React.FC = () => {
                             <tr>
                                 <th className="px-4 py-3.5">Company</th>
                                 <th className="px-4 py-3.5">Status</th>
-                                <th className="px-4 py-3.5">Plan & PKR Fee</th>
+                                <th className="px-4 py-3.5">Plan &amp; Fee</th>
                                 <th className="px-4 py-3.5">Seats</th>
                                 <th className="px-4 py-3.5">Modules</th>
                                 <th className="px-4 py-3.5">Expires</th>
@@ -264,8 +271,13 @@ export const PlatformCompaniesPage: React.FC = () => {
                                                     )}
                                                 </div>
                                                 <div className="text-[11px] text-[#676767] mt-0.5 flex flex-wrap items-center gap-x-2">
-                                                    {t.city && <span>{t.city}</span>}
-                                                    {t.ntnNumber && <span>· NTN: {t.ntnNumber}</span>}
+                                                    <span className="font-semibold text-[#364153]">{(t.countryCode || "PK").toUpperCase()}</span>
+                                                    {t.city && <span>· {t.city}</span>}
+                                                    {t.ntnNumber && (
+                                                        <span>
+                                                            · {getCountryProfile(t.countryCode).primaryTaxIdShort}: {t.ntnNumber}
+                                                        </span>
+                                                    )}
                                                     {t.contactEmail && <span>· {t.contactEmail}</span>}
                                                 </div>
                                             </td>
@@ -291,7 +303,7 @@ export const PlatformCompaniesPage: React.FC = () => {
                                                     {t.planTier}
                                                 </div>
                                                 <div className="text-[11px] text-[#4a5565]">
-                                                    {formatPkr(t.monthlyFeePkr)}{" "}
+                                                    {formatCompanyMoney(getTenantFee(t), getTenantCurrency(t))}{" "}
                                                     <span className="text-[#8a8a8a]">
                                                         / {t.billingCycle || "Monthly"}
                                                     </span>
@@ -394,8 +406,10 @@ const CreateCompanyWizardModal: React.FC<CreateCompanyWizardModalProps> = ({
     onClose,
     onCreated,
 }) => {
-    const defaultGrowth = PLAN_TIER_PRESETS[1]; // Growth PKR 30,000
+    const defaultGrowth = PLAN_TIER_PRESETS[1];
 
+    const [countryCode, setCountryCode] = useState<CountryCode>("PK");
+    const [billingCurrency, setBillingCurrency] = useState<string>("PKR");
     const [companyName, setCompanyName] = useState("");
     const [legalName, setLegalName] = useState("");
     const [ntnNumber, setNtnNumber] = useState("");
@@ -422,11 +436,21 @@ const CreateCompanyWizardModal: React.FC<CreateCompanyWizardModalProps> = ({
 
     const [submitting, setSubmitting] = useState(false);
 
+    const selectedProfile = getCountryProfile(countryCode);
+
+    const handleCountryChange = (nextCode: CountryCode) => {
+        const nextProfile = getCountryProfile(nextCode);
+        setCountryCode(nextCode);
+        setBillingCurrency(nextProfile.defaultCurrency);
+        setCity(nextProfile.sampleCities[0] || "");
+        setMonthlyFeePkr(getPresetFee(planTier, nextCode));
+    };
+
     const applyTierPreset = (tierName: string) => {
         setPlanTier(tierName);
         const preset = PLAN_TIER_PRESETS.find((p) => p.tier === tierName);
         if (preset) {
-            setMonthlyFeePkr(preset.monthlyFeePkr);
+            setMonthlyFeePkr(getPresetFee(tierName, countryCode));
             setMaxUsers(preset.maxUsers);
             setMaxSessionsPerUser(preset.maxSessionsPerUser);
             setAiMonthlyQuota(preset.aiMonthlyQuota);
@@ -449,6 +473,7 @@ const CreateCompanyWizardModal: React.FC<CreateCompanyWizardModalProps> = ({
 
         setSubmitting(true);
         try {
+            const feeAmount = Number(monthlyFeePkr) || 0;
             const payload: CreatePlatformTenantPayload = {
                 companyName: companyName.trim(),
                 legalName: legalName.trim() || undefined,
@@ -456,8 +481,11 @@ const CreateCompanyWizardModal: React.FC<CreateCompanyWizardModalProps> = ({
                 strnNumber: strnNumber.trim() || undefined,
                 city: city.trim() || undefined,
                 contactPhone: contactPhone.trim() || undefined,
+                countryCode,
+                billingCurrency,
                 planTier,
-                monthlyFeePkr: Number(monthlyFeePkr) || 0,
+                monthlyFeePkr: feeAmount,
+                monthlyFee: feeAmount,
                 billingCycle,
                 subscriptionDays: Number(subscriptionDays) || 30,
                 maxUsers: Number(maxUsers) || 10,
@@ -509,9 +537,43 @@ const CreateCompanyWizardModal: React.FC<CreateCompanyWizardModalProps> = ({
                     {/* Section 1: Company Profile */}
                     <div>
                         <h3 className="text-xs font-bold uppercase tracking-wider text-[#101828] border-b border-[#e5e7eb] pb-2 mb-3">
-                            1. Company Identity (Pakistan)
+                            1. Company Identity &amp; Region
                         </h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label className="block font-semibold text-[#364153] mb-1">
+                                    Country / Region
+                                </label>
+                                <select
+                                    data-testid="platform-create-country"
+                                    value={countryCode}
+                                    onChange={(e) => handleCountryChange(e.target.value as CountryCode)}
+                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                                >
+                                    {COUNTRY_OPTIONS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block font-semibold text-[#364153] mb-1">
+                                    Billing Currency
+                                </label>
+                                <select
+                                    data-testid="platform-create-currency"
+                                    value={billingCurrency}
+                                    onChange={(e) => setBillingCurrency(e.target.value)}
+                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                                >
+                                    {["PKR", "USD", "AED", "SAR", "GBP", "EUR"].map((cur) => (
+                                        <option key={cur} value={cur}>
+                                            {cur}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
                             <div>
                                 <label className="block font-semibold text-[#364153] mb-1">
                                     Company Display Name <span className="text-[#e42b0c]">*</span>
@@ -521,7 +583,11 @@ const CreateCompanyWizardModal: React.FC<CreateCompanyWizardModalProps> = ({
                                     required
                                     value={companyName}
                                     onChange={(e) => setCompanyName(e.target.value)}
-                                    placeholder="e.g. Indus Engineering & MEP"
+                                    placeholder={
+                                        countryCode === "US"
+                                            ? "e.g. Lone Star Fire & Mechanical"
+                                            : "e.g. Indus Engineering & MEP"
+                                    }
                                     className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
                                 />
                             </div>
@@ -533,31 +599,35 @@ const CreateCompanyWizardModal: React.FC<CreateCompanyWizardModalProps> = ({
                                     type="text"
                                     value={legalName}
                                     onChange={(e) => setLegalName(e.target.value)}
-                                    placeholder="e.g. Indus Engineering (Pvt.) Ltd."
+                                    placeholder={
+                                        countryCode === "US"
+                                            ? "e.g. Lone Star Fire & Mechanical LLC"
+                                            : "e.g. Indus Engineering (Pvt.) Ltd."
+                                    }
                                     className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
                                 />
                             </div>
                             <div>
                                 <label className="block font-semibold text-[#364153] mb-1">
-                                    FBR NTN Number
+                                    {selectedProfile.primaryTaxIdLabel}
                                 </label>
                                 <input
                                     type="text"
                                     value={ntnNumber}
                                     onChange={(e) => setNtnNumber(e.target.value)}
-                                    placeholder="e.g. 7482910-4"
+                                    placeholder={countryCode === "US" ? "e.g. 12-3456789" : "e.g. 7482910-4"}
                                     className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
                                 />
                             </div>
                             <div>
                                 <label className="block font-semibold text-[#364153] mb-1">
-                                    STRN Number
+                                    {selectedProfile.secondaryTaxIdLabel}
                                 </label>
                                 <input
                                     type="text"
                                     value={strnNumber}
                                     onChange={(e) => setStrnNumber(e.target.value)}
-                                    placeholder="Optional Sales Tax Reg #"
+                                    placeholder="Optional Secondary Reg #"
                                     className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
                                 />
                             </div>
@@ -567,41 +637,42 @@ const CreateCompanyWizardModal: React.FC<CreateCompanyWizardModalProps> = ({
                                 </label>
                                 <input
                                     type="text"
-                                    list="fzp-pk-cities"
+                                    list="fzp-region-cities"
                                     value={city}
                                     onChange={(e) => setCity(e.target.value)}
-                                    placeholder="Karachi / Lahore / Islamabad"
+                                    placeholder={selectedProfile.sampleCities.slice(0, 3).join(" / ")}
                                     className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
                                 />
-                                <datalist id="fzp-pk-cities">
-                                    {PAKISTAN_CITIES.map((c) => (
+                                <datalist id="fzp-region-cities">
+                                    {selectedProfile.sampleCities.map((c) => (
                                         <option key={c} value={c} />
                                     ))}
                                 </datalist>
                             </div>
                             <div>
                                 <label className="block font-semibold text-[#364153] mb-1">
-                                    Contact Phone / WhatsApp
+                                    Contact Phone
                                 </label>
                                 <input
                                     type="text"
                                     value={contactPhone}
                                     onChange={(e) => setContactPhone(e.target.value)}
-                                    placeholder="+92 300 1234567"
+                                    placeholder={selectedProfile.phonePlaceholder}
                                     className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
                                 />
                             </div>
                         </div>
                     </div>
 
-                    {/* Section 2: Plan Tier & PKR Pricing */}
+                    {/* Section 2: Plan Tier & Pricing */}
                     <div>
                         <h3 className="text-xs font-bold uppercase tracking-wider text-[#101828] border-b border-[#e5e7eb] pb-2 mb-3">
-                            2. Plan Tier, PKR Billing & Quotas
+                            2. Plan Tier, {billingCurrency} Billing &amp; Quotas
                         </h3>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
                             {PLAN_TIER_PRESETS.map((preset) => {
                                 const selected = planTier === preset.tier;
+                                const tierFee = getPresetFee(preset.tier, countryCode);
                                 return (
                                     <button
                                         key={preset.tier}
@@ -617,7 +688,7 @@ const CreateCompanyWizardModal: React.FC<CreateCompanyWizardModalProps> = ({
                                             {preset.label}
                                         </div>
                                         <div className="text-[11px] font-semibold text-[#e42b0c] mt-0.5">
-                                            {formatPkr(preset.monthlyFeePkr)}
+                                            {formatCompanyMoney(tierFee, billingCurrency)}
                                         </div>
                                         <div className="text-[10px] text-[#676767] mt-1">
                                             {preset.maxUsers} seats · {preset.defaultModules.length} modules
@@ -630,12 +701,12 @@ const CreateCompanyWizardModal: React.FC<CreateCompanyWizardModalProps> = ({
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
                             <div>
                                 <label className="block font-semibold text-[#364153] mb-1">
-                                    Monthly Fee (PKR)
+                                    Monthly Fee ({billingCurrency})
                                 </label>
                                 <input
                                     type="number"
                                     min={0}
-                                    step={500}
+                                    step={billingCurrency === "PKR" ? 500 : 1}
                                     value={monthlyFeePkr}
                                     onChange={(e) => setMonthlyFeePkr(Number(e.target.value))}
                                     className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm font-semibold focus:outline-none focus:border-[#e42b0c]"

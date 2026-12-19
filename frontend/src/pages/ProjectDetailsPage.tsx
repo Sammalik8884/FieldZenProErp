@@ -28,8 +28,10 @@ import { SalesLeadDto } from "../types/sales";
 import { FileText, MapPin, DollarSign, Receipt, Download, Eye, User, Target } from "lucide-react";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
+import { useAuth } from "../auth/AuthContext";
 
 export const ProjectDetailsPage = () => {
+    const { formatMoney } = useAuth();
     const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
     const [confirmAction, setConfirmAction] = useState<{title: string, message: string, onConfirm: () => void} | null>(null);
 
@@ -200,19 +202,19 @@ export const ProjectDetailsPage = () => {
                              <div className="space-y-3">
                                  <div className="flex justify-between text-sm">
                                      <span className="text-muted-foreground">Total Quotes Value</span>
-                                     <span className="font-medium">Rs {quotations.reduce((sum: number, q: any) => sum + (q.grandTotal || 0), 0).toLocaleString()}</span>
+                                     <span className="font-medium">{formatMoney(quotations.reduce((sum: number, q: any) => sum + (q.grandTotal || 0), 0))}</span>
                                  </div>
                                  <div className="flex justify-between text-sm">
                                      <span className="text-muted-foreground">Total Invoiced</span>
-                                     <span className="font-medium">Rs {invoices.reduce((sum, i) => sum + (i.totalAmount || 0), 0).toLocaleString()}</span>
+                                     <span className="font-medium">{formatMoney(invoices.reduce((sum, i) => sum + (i.totalAmount || 0), 0))}</span>
                                  </div>
                                  <div className="flex justify-between text-sm">
                                      <span className="text-muted-foreground">Total ARF Released</span>
-                                     <span className="font-medium">Rs {arfs.reduce((sum, a) => sum + (a.accountsReleasedAmount || 0), 0).toLocaleString()}</span>
+                                     <span className="font-medium">{formatMoney(arfs.reduce((sum, a) => sum + (a.accountsReleasedAmount || 0), 0))}</span>
                                  </div>
                                  <div className="flex justify-between text-sm">
                                      <span className="text-muted-foreground">Total Expenses</span>
-                                     <span className="font-medium">Rs {expenses.reduce((sum, e) => sum + (e.totalExpenseAmount || 0), 0).toLocaleString()}</span>
+                                     <span className="font-medium">{formatMoney(expenses.reduce((sum, e) => sum + (e.totalExpenseAmount || 0), 0))}</span>
                                  </div>
                              </div>
                          </div>
@@ -260,7 +262,7 @@ export const ProjectDetailsPage = () => {
                                     <tr key={quote.id} className="hover:bg-muted/50">
                                         <td className="px-4 py-3 font-medium">QT-{quote.id.toString().padStart(4, '0')}</td>
                                         <td className="px-4 py-3">{quote.quoteHeadline || "N/A"}</td>
-                                        <td className="px-4 py-3">Rs {quote.grandTotal?.toLocaleString()}</td>
+                                        <td className="px-4 py-3">{formatMoney(quote.grandTotal)}</td>
                                         <td className="px-4 py-3">{dayjs(quote.createdAt).format("DD MMM YYYY")}</td>
                                     </tr>
                                 ))}
@@ -643,8 +645,8 @@ export const ProjectDetailsPage = () => {
                                 {invoices.map(inv => (
                                     <tr key={inv.id} className="hover:bg-muted/50">
                                         <td className="px-4 py-3 font-medium">{inv.invoiceNumber}</td>
-                                        <td className="px-4 py-3">Rs {inv.totalAmount?.toLocaleString()}</td>
-                                        <td className="px-4 py-3">Rs {inv.amountPaid?.toLocaleString()}</td>
+                                        <td className="px-4 py-3">{formatMoney(inv.totalAmount)}</td>
+                                        <td className="px-4 py-3">{formatMoney(inv.amountPaid)}</td>
                                         <td className="px-4 py-3">{inv.statusString}</td>
                                     </tr>
                                 ))}
@@ -670,8 +672,8 @@ export const ProjectDetailsPage = () => {
                                     <tr key={arf.id} className="hover:bg-muted/50">
                                         <td className="px-4 py-3 font-medium">{arf.arfNumber || `ARF-${arf.id}`}</td>
                                         <td className="px-4 py-3">{arf.employeeName}</td>
-                                        <td className="px-4 py-3">Rs {arf.advanceRequested?.toLocaleString()}</td>
-                                        <td className="px-4 py-3">Rs {arf.accountsReleasedAmount?.toLocaleString()}</td>
+                                        <td className="px-4 py-3">{formatMoney(arf.advanceRequested)}</td>
+                                        <td className="px-4 py-3">{formatMoney(arf.accountsReleasedAmount)}</td>
                                         <td className="px-4 py-3">{arf.status}</td>
                                     </tr>
                                 ))}
@@ -710,7 +712,7 @@ export const ProjectDetailsPage = () => {
                                     <tr key={exp.id} className="hover:bg-muted/50">
                                         <td className="px-4 py-3">EXP-{exp.id.toString().padStart(4, '0')}</td>
                                         <td className="px-4 py-3">{arfElement}</td>
-                                        <td className="px-4 py-3 font-medium text-emerald-600">Rs {exp.totalExpenseAmount?.toLocaleString()}</td>
+                                        <td className="px-4 py-3 font-medium text-emerald-600">{formatMoney(exp.totalExpenseAmount)}</td>
                                         <td className="px-4 py-3">{dayjs(exp.createdAt).format("DD MMM YYYY")}</td>
                                     </tr>
                                     );

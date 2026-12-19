@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Security.Claims;
 using System.Text.Json;
@@ -57,6 +57,8 @@ namespace FieldZenPro.Api.Controllers
                     invoiceNumber = x.inv.InvoiceNumber,
                     periodLabel = x.inv.PeriodLabel,
                     amountPkr = x.inv.AmountPkr,
+                    amount = x.inv.AmountPkr,
+                    currency = x.inv.Currency,
                     status = x.inv.Status,
                     dueDate = x.inv.DueDate,
                     paidAt = x.inv.PaidAt,
@@ -77,7 +79,8 @@ namespace FieldZenPro.Api.Controllers
                 return BadRequest(new { error = "tenantId is required." });
             if (string.IsNullOrWhiteSpace(req.PeriodLabel))
                 return BadRequest(new { error = "periodLabel is required." });
-            if (req.AmountPkr < 0)
+            var invoiceAmount = req.AmountPkr != 0m ? req.AmountPkr : (req.Amount ?? 0m);
+            if (invoiceAmount < 0)
                 return BadRequest(new { error = "amountPkr cannot be negative." });
 
             var tenant = await _db.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == req.TenantId);
@@ -91,6 +94,11 @@ namespace FieldZenPro.Api.Controllers
             if (await _db.PlatformInvoices.AsNoTracking().AnyAsync(i => i.InvoiceNumber == invoiceNumber))
                 return BadRequest(new { error = $"Invoice number '{invoiceNumber}' already exists." });
 
+            var invoiceCurrency = !string.IsNullOrWhiteSpace(req.Currency)
+                ? req.Currency.Trim().ToUpperInvariant()
+                : (!string.IsNullOrWhiteSpace(tenant.BillingCurrency) ? tenant.BillingCurrency.Trim().ToUpperInvariant() : "PKR");
+            if (invoiceCurrency.Length > 8) invoiceCurrency = invoiceCurrency.Substring(0, 8);
+
             var now = DateTime.UtcNow;
             var dueDate = req.DueDate.HasValue && req.DueDate.Value != default
                 ? req.DueDate.Value
@@ -101,7 +109,8 @@ namespace FieldZenPro.Api.Controllers
                 TenantId = tenant.Id,
                 InvoiceNumber = invoiceNumber,
                 PeriodLabel = req.PeriodLabel.Trim(),
-                AmountPkr = req.AmountPkr,
+                AmountPkr = invoiceAmount,
+                Currency = invoiceCurrency,
                 Status = "Pending",
                 DueDate = dueDate,
                 Notes = req.Notes?.Trim(),
@@ -114,6 +123,7 @@ namespace FieldZenPro.Api.Controllers
                 invoiceNumber = inv.InvoiceNumber,
                 periodLabel = inv.PeriodLabel,
                 amountPkr = inv.AmountPkr,
+                currency = inv.Currency,
                 dueDate = inv.DueDate
             });
             await _db.SaveChangesAsync();
@@ -126,6 +136,8 @@ namespace FieldZenPro.Api.Controllers
                 invoiceNumber = inv.InvoiceNumber,
                 periodLabel = inv.PeriodLabel,
                 amountPkr = inv.AmountPkr,
+                amount = inv.AmountPkr,
+                currency = inv.Currency,
                 status = inv.Status,
                 dueDate = inv.DueDate,
                 paidAt = inv.PaidAt,
@@ -164,6 +176,7 @@ namespace FieldZenPro.Api.Controllers
                 invoiceId = inv.Id,
                 invoiceNumber = inv.InvoiceNumber,
                 amountPkr = inv.AmountPkr,
+                currency = inv.Currency,
                 paymentMethod = inv.PaymentMethod,
                 paymentReference = inv.PaymentReference
             });
@@ -177,6 +190,8 @@ namespace FieldZenPro.Api.Controllers
                 invoiceNumber = inv.InvoiceNumber,
                 periodLabel = inv.PeriodLabel,
                 amountPkr = inv.AmountPkr,
+                amount = inv.AmountPkr,
+                currency = inv.Currency,
                 status = inv.Status,
                 dueDate = inv.DueDate,
                 paidAt = inv.PaidAt,
@@ -348,6 +363,10 @@ namespace FieldZenPro.Api.Controllers
         public string? InvoiceNumber { get; set; }
         public string PeriodLabel { get; set; } = string.Empty;
         public decimal AmountPkr { get; set; }
+        /// <summary>Optional amount in Currency; used when AmountPkr is 0.</summary>
+        public decimal? Amount { get; set; }
+        /// <summary>Optional ISO currency code. Defaults to the tenant billing currency, then PKR.</summary>
+        public string? Currency { get; set; }
         public DateTime? DueDate { get; set; }
         public string? Notes { get; set; }
     }

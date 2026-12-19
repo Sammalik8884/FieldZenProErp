@@ -26,16 +26,10 @@ interface EstimatorMetrics {
     recentQuotations: RecentQuotation[];
 }
 
-const fmt = (n: number) => 
-    new Intl.NumberFormat('en-US', { 
-        style: 'currency', 
-        currency: 'USD',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0
-    }).format(n);
-
 export const EstimatorDashboard: React.FC = () => {
-    const { user } = useAuth();
+    const { user, formatMoney } = useAuth();
+    const fmt = (n: number) => formatMoney(n, { decimals: 0 });
+    const currencyPrefix = formatMoney(0, { decimals: 0 }).replace(/0$/, '');
     const [metrics, setMetrics] = useState<EstimatorMetrics | null>(null);
     const [loading, setLoading] = useState(true);
     const [lastRefresh, setLastRefresh] = useState(new Date());
@@ -206,7 +200,7 @@ export const EstimatorDashboard: React.FC = () => {
                             defaultType="area"
                             color="#1a73e8"
                             allowedTypes={['area', 'bar', 'line']}
-                            valuePrefix="$"
+                            valuePrefix={currencyPrefix}
                             height={320}
                         />
                     </div>

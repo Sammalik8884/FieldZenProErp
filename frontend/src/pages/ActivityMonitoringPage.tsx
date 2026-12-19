@@ -266,7 +266,7 @@ export const ActivityMonitoringPage = () => {
                                                     className="text-xs font-semibold text-primary hover:underline disabled:opacity-50"
                                                     disabled={!activity.oldValue && !activity.newValue}
                                                     onClick={() => {
-                                                        alert(`Old Value:\n${activity.oldValue}\n\nNew Value:\n${activity.newValue}`);
+                                                        toast(`Old: ${activity.oldValue || "—"} | New: ${activity.newValue || "—"}`, { duration: 5000 });
                                                     }}
                                                 >
                                                     View Details

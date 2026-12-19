@@ -229,6 +229,7 @@ namespace FieldZenPro.Infrastructure.PDF
 
         void DrawSection(IContainer container)
         {
+            var currency = string.IsNullOrWhiteSpace(Settings?.Currency) ? "PKR" : Settings!.Currency.Trim().ToUpperInvariant();
             container.Column(col =>
             {
                 col.Item()
@@ -238,7 +239,7 @@ namespace FieldZenPro.Infrastructure.PDF
                     {
                         row.RelativeItem().Text("Invoice Items").Bold().FontSize(9).FontColor(Colors.White);
                         row.ConstantItem(120).AlignRight()
-                            .Text("Amount in PKR").FontSize(7.5f).FontColor(Colors.White).Italic();
+                            .Text($"Amount in {currency}").FontSize(7.5f).FontColor(Colors.White).Italic();
                     });
 
                 col.Item().Table(table =>
@@ -345,7 +346,8 @@ namespace FieldZenPro.Infrastructure.PDF
                     if (Invoice.TaxAmount > 0)
                         SRow("Tax Amount", Invoice.TaxAmount.ToString("N2"));
 
-                    SRow("GRAND TOTAL PAYABLE (PKR)", Invoice.TotalAmount.ToString("N2"),
+                    var currency = string.IsNullOrWhiteSpace(Settings?.Currency) ? "PKR" : Settings!.Currency.Trim().ToUpperInvariant();
+                    SRow($"GRAND TOTAL PAYABLE ({currency})", Invoice.TotalAmount.ToString("N2"),
                          bold: true, bg: BrandAccent, textColor: Colors.White);
                          
                     if (Invoice.AmountPaid > 0)
@@ -494,9 +496,10 @@ namespace FieldZenPro.Infrastructure.PDF
                                 c.Item().Text(Settings.HeadOfficeAddress)
                                     .FontSize(6f).FontColor(TextMuted);
                             }
+                            var taxProfile = FieldZenPro.Application.Common.CountryProfileHelper.Get(Settings.CountryCode);
                             var taxParts = new List<string>();
-                            if (!string.IsNullOrWhiteSpace(Settings.NtnNumber)) taxParts.Add($"NTN: {Settings.NtnNumber}");
-                            if (!string.IsNullOrWhiteSpace(Settings.StrnNumber)) taxParts.Add($"STRN: {Settings.StrnNumber}");
+                            if (!string.IsNullOrWhiteSpace(Settings.NtnNumber)) taxParts.Add($"{taxProfile.PrimaryTaxIdShort}: {Settings.NtnNumber}");
+                            if (!string.IsNullOrWhiteSpace(Settings.StrnNumber)) taxParts.Add($"{taxProfile.SecondaryTaxIdShort}: {Settings.StrnNumber}");
                             if (taxParts.Count > 0)
                             {
                                 c.Item().Text(string.Join("  |  ", taxParts))

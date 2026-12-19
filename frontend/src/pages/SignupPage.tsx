@@ -2,6 +2,15 @@ import { useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { Navigate, useNavigate, Link } from "react-router-dom";
 import { ArrowRight, AlertCircle, CheckCircle2, Loader2, Eye, EyeOff } from "lucide-react";
+import { COUNTRY_OPTIONS, CountryCode, detectCountryFromTimeZone } from "../utils/countryProfile";
+
+const detectInitialCountry = (): CountryCode => {
+    try {
+        return detectCountryFromTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    } catch {
+        return "PK";
+    }
+};
 
 export const SignupPage = () => {
     const { register, isAuthenticated } = useAuth();
@@ -15,6 +24,7 @@ export const SignupPage = () => {
     const [loading, setLoading] = useState(false);
     const [successMsg, setSuccessMsg] = useState("");
     const [showPassword, setShowPassword] = useState(false);
+    const [countryCode, setCountryCode] = useState<CountryCode>(detectInitialCountry);
 
     if (isAuthenticated) {
         return <Navigate to="/" replace />;
@@ -27,7 +37,7 @@ export const SignupPage = () => {
         setLoading(true);
 
         try {
-            const data = await register({ email, password, fullName, companyName });
+            const data = await register({ email, password, fullName, companyName, countryCode });
             setSuccessMsg(data?.message || "Workspace created! Redirecting to sign in...");
             setTimeout(() => {
                 navigate("/login");
@@ -128,6 +138,31 @@ export const SignupPage = () => {
                                     className="w-full h-11 bg-white dark:bg-[#141414] border border-[#d4d4d4] dark:border-[#3a3a3a] rounded-lg px-4 text-sm text-[#101828] dark:text-white placeholder:text-[#99a1af] focus:outline-none focus:border-[#101828] dark:focus:border-white"
                                     placeholder="Atlas Engineering (Pvt) Ltd"
                                 />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <label
+                                    htmlFor="signup-country"
+                                    className="block text-xs font-medium uppercase tracking-[0.3px] text-[#364153] dark:text-[#d4d4d4]"
+                                >
+                                    Country / Region
+                                </label>
+                                <select
+                                    id="signup-country"
+                                    data-testid="signup-country-select"
+                                    value={countryCode}
+                                    onChange={(e) => setCountryCode(e.target.value as CountryCode)}
+                                    className="w-full h-11 bg-white dark:bg-[#141414] border border-[#d4d4d4] dark:border-[#3a3a3a] rounded-lg px-4 text-sm text-[#101828] dark:text-white focus:outline-none focus:border-[#101828] dark:focus:border-white"
+                                >
+                                    {COUNTRY_OPTIONS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                            {opt.label.replace(" - ", " \u2014 ")}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="text-[11px] text-[#676767]">
+                                    Sets your currency, tax terminology, and plan pricing. You can change it later in Company Settings.
+                                </p>
                             </div>
 
                             <div className="space-y-1.5">

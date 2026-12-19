@@ -25,6 +25,7 @@ public class AnonymousAccessMatrixTests
         new(@"^api/platform/auth/(login|confirm-totp|verify-totp)$", RegexOptions.IgnoreCase),
         new(@"^api/stripewebhook", RegexOptions.IgnoreCase),
         new(@"^api/health$", RegexOptions.IgnoreCase),
+        new(@"^api/hrm-integration/inbound-webhook$", RegexOptions.IgnoreCase),
     };
 
     private static bool IsAllowlisted(string route) => Allowlist.Any(r => r.IsMatch(route));

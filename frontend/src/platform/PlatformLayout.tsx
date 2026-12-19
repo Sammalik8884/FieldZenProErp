@@ -18,7 +18,7 @@ import { PlatformOwnerMeDto, formatPlatformDateTime } from "./platformTypes";
 const NAV_ITEMS = [
     { label: "Overview", to: "/platform", end: true, icon: LayoutDashboard },
     { label: "Companies", to: "/platform/companies", end: false, icon: Building2 },
-    { label: "PKR Billing", to: "/platform/billing", end: false, icon: Banknote },
+    { label: "Subscriptions & Billing", to: "/platform/billing", end: false, icon: Banknote },
     { label: "Announcements", to: "/platform/announcements", end: false, icon: Megaphone },
     { label: "Audit Trail", to: "/platform/audit", end: false, icon: ScrollText },
 ];
@@ -59,7 +59,7 @@ export const PlatformLayout: React.FC = () => {
 
     const currentSection = (() => {
         if (location.pathname.startsWith("/platform/companies")) return "Companies & Subscriptions";
-        if (location.pathname.startsWith("/platform/billing")) return "PKR Billing & Collections";
+        if (location.pathname.startsWith("/platform/billing")) return "Subscriptions & Multi-Currency Billing";
         if (location.pathname.startsWith("/platform/announcements")) return "Workspace Announcements";
         if (location.pathname.startsWith("/platform/audit")) return "Immutable Audit Trail";
         return "Platform Overview";

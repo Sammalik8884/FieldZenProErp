@@ -57,6 +57,7 @@ namespace FieldZenPro.Api.Middleware
             ("hr_payroll", new[]
             {
                 new PathString("/api/Payroll"),
+                new PathString("/api/hrm-integration"),
                 new PathString("/api/EmployeeInfo"),
                 new PathString("/api/ApplicationForm"),
                 new PathString("/api/VehicleTravelForm"),

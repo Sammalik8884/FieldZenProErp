@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useAuth } from "../auth/AuthContext";
 import { Loader2, Search, FileSignature, Plus, Calendar, Download, Edit, Trash2 } from "lucide-react";
 import { contractService } from "../services/contractService";
 import { complianceService } from "../services/complianceService";
@@ -9,6 +10,7 @@ import { ContractModal } from "../components/contracts/ContractModal";
 import { EditContractModal } from "../components/contracts/EditContractModal";
 
 export const ContractsPage = () => {
+const { formatMoney } = useAuth();
     const [contracts, setContracts] = useState<ContractDto[]>([]);
     const [loading, setLoading] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
@@ -238,7 +240,7 @@ export const ContractsPage = () => {
                                             {contract.description}
                                         </td>
                                         <td className="px-6 py-4 font-bold">
-                                            ${contract.value.toLocaleString()}
+                                            {formatMoney(contract.value)}
                                         </td>
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

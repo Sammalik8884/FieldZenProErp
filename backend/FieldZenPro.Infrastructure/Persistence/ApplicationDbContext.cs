@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure.Internal;
 using FieldZenPro.Application.Interfaces;
@@ -187,10 +187,63 @@ namespace FieldZenPro.Infrastructure.Persistence
         public DbSet<AiMessage> AiMessages { get; set; }
         public DbSet<AiActionProposal> AiActionProposals { get; set; }
         public DbSet<TenantAiUsage> TenantAiUsages { get; set; }
+
+        // ─── Enterprise HRM finance integration ───────────────────────
+        public DbSet<HrmTenantConnection> HrmTenantConnections { get; set; }
+        public DbSet<HrmFinancialVoucher> HrmFinancialVouchers { get; set; }
+        public DbSet<HrmFinancialVoucherLine> HrmFinancialVoucherLines { get; set; }
         protected override void OnModelCreating(ModelBuilder builder)
         {
 
             base.OnModelCreating(builder);
+
+            builder.Entity<HrmTenantConnection>(e =>
+            {
+                e.Property(x => x.ProductKey).HasMaxLength(50);
+                e.Property(x => x.HrmApiBaseUrl).HasMaxLength(300);
+                e.Property(x => x.HrmFrontendUrl).HasMaxLength(300);
+                e.Property(x => x.HrmCompanyName).HasMaxLength(200);
+                e.Property(x => x.SharedSecret).HasMaxLength(128);
+                e.Property(x => x.LastSyncSummary).HasMaxLength(500);
+                e.HasIndex(x => x.TenantId).IsUnique().HasFilter("[IsDeleted] = 0");
+            });
+
+            builder.Entity<HrmFinancialVoucher>(e =>
+            {
+                e.Property(x => x.VoucherNumber).HasMaxLength(40);
+                e.Property(x => x.IdempotencyKey).HasMaxLength(160);
+                e.Property(x => x.EventType).HasMaxLength(40);
+                e.Property(x => x.HrmReferenceCode).HasMaxLength(60);
+                e.Property(x => x.Currency).HasMaxLength(8);
+                e.Property(x => x.SummaryDescription).HasMaxLength(500);
+                e.Property(x => x.PaymentStatus).HasMaxLength(40);
+                e.Property(x => x.PaymentReference).HasMaxLength(300);
+                e.Property(x => x.LinkedArfNumber).HasMaxLength(40);
+                e.Property(x => x.GrossAmount).HasPrecision(18, 2);
+                e.Property(x => x.NetPayableAmount).HasPrecision(18, 2);
+                e.Property(x => x.StatutoryLiabilitiesAmount).HasPrecision(18, 2);
+                e.Property(x => x.RecoveriesAmount).HasPrecision(18, 2);
+                e.Property(x => x.TotalDebit).HasPrecision(18, 2);
+                e.Property(x => x.TotalCredit).HasPrecision(18, 2);
+                e.Property(x => x.DisbursedAmount).HasPrecision(18, 2);
+                e.HasIndex(x => new { x.TenantId, x.IdempotencyKey }).IsUnique();
+                e.HasIndex(x => x.LinkedAmountRequestFormId);
+                e.HasOne(x => x.LinkedAmountRequestForm).WithMany().HasForeignKey(x => x.LinkedAmountRequestFormId).OnDelete(DeleteBehavior.NoAction);
+                e.HasOne(x => x.LinkedExpense).WithMany().HasForeignKey(x => x.LinkedExpenseId).OnDelete(DeleteBehavior.NoAction);
+                e.HasMany(x => x.Lines).WithOne(l => l.Voucher).HasForeignKey(l => l.VoucherId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<HrmFinancialVoucherLine>(e =>
+            {
+                e.Property(x => x.AccountCode).HasMaxLength(20);
+                e.Property(x => x.AccountName).HasMaxLength(120);
+                e.Property(x => x.AccountCategory).HasMaxLength(20);
+                e.Property(x => x.CostCenterOrDepartment).HasMaxLength(120);
+                e.Property(x => x.EmployeeName).HasMaxLength(160);
+                e.Property(x => x.Narration).HasMaxLength(300);
+                e.Property(x => x.Debit).HasPrecision(18, 2);
+                e.Property(x => x.Credit).HasPrecision(18, 2);
+            });
 
             builder.Entity<FieldZenPro.Domain.Entities.System.DocumentSequence>(e =>
             {
@@ -205,6 +258,7 @@ namespace FieldZenPro.Infrastructure.Persistence
                 e.Property(s => s.DefaultGstPercent).HasPrecision(18, 2);
                 e.Property(s => s.DefaultProvincialTaxPercent).HasPrecision(18, 2);
                 e.Property(s => s.DefaultIncomeTaxPercent).HasPrecision(18, 2);
+                e.Property(s => s.CountryCode).HasMaxLength(8).HasDefaultValue("PK");
             });
 
             builder.Entity<FieldZenPro.Domain.Entities.System.TenantRolePermission>(e =>
@@ -271,6 +325,8 @@ namespace FieldZenPro.Infrastructure.Persistence
                 entity.Property(e => e.ContactPhone).HasMaxLength(64);
                 entity.Property(e => e.City).HasMaxLength(120);
                 entity.Property(e => e.NtnNumber).HasMaxLength(64);
+                entity.Property(e => e.CountryCode).HasMaxLength(8).HasDefaultValue("PK");
+                entity.Property(e => e.BillingCurrency).HasMaxLength(8).HasDefaultValue("PKR");
             });
 
             builder.Entity<PlatformAdminSecurity>(e =>
@@ -298,6 +354,7 @@ namespace FieldZenPro.Infrastructure.Persistence
                 e.HasIndex(x => x.InvoiceNumber).IsUnique();
                 e.Property(x => x.PeriodLabel).HasMaxLength(64).IsRequired();
                 e.Property(x => x.AmountPkr).HasColumnType("decimal(18,2)");
+                e.Property(x => x.Currency).HasMaxLength(8).HasDefaultValue("PKR");
                 e.Property(x => x.Status).HasMaxLength(24).IsRequired();
                 e.Property(x => x.PaymentMethod).HasMaxLength(40);
                 e.Property(x => x.PaymentReference).HasMaxLength(120);

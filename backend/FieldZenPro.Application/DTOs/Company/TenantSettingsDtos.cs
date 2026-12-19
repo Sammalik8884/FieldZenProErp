@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace FieldZenPro.Application.DTOs.Company
 {
@@ -56,6 +56,8 @@ namespace FieldZenPro.Application.DTOs.Company
 
         public string MonthlyReportEmails { get; set; } = string.Empty;
 
+        /// <summary>ISO-like country code (PK, US, AE, SA, GB, GLOBAL). Null on update keeps the existing value.</summary>
+        public string? CountryCode { get; set; }
         public string Currency { get; set; } = "PKR";
         public string TimeZone { get; set; } = "Asia/Karachi";
         public decimal DefaultGstPercent { get; set; } = 18m;

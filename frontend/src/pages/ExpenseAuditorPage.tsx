@@ -12,6 +12,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { toast } from "react-hot-toast";
 import * as XLSX from "xlsx";
+import { useAuth } from "../auth/AuthContext";
 
 interface AuditRecord {
     arf: AmountRequestFormDto;
@@ -23,6 +24,7 @@ interface AuditRecord {
 }
 
 export const ExpenseAuditorPage = () => {
+    const { formatMoney } = useAuth();
     const [allArfs, setAllArfs] = useState<AmountRequestFormDto[]>([]);
     const [allExpenses, setAllExpenses] = useState<ExpenseDto[]>([]);
     const [allArfReturns, setAllArfReturns] = useState<ArfReturnDto[]>([]);
@@ -397,9 +399,9 @@ export const ExpenseAuditorPage = () => {
             doc.text(`Date Range: ${dateRange.start || "Any"} to ${dateRange.end || "Any"}`, 14, 40);
         }
         
-        doc.text(`Total Released: ${overallTotalReleased.toLocaleString()}`, 14, 50);
-        doc.text(`Total Expenses: ${overallTotalExpense.toLocaleString()}`, 14, 56);
-        doc.text(`Net Variance: ${overallVariance.toLocaleString()}`, 14, 62);
+        doc.text(`Total Released: ${formatMoney(overallTotalReleased)}`, 14, 50);
+        doc.text(`Total Expenses: ${formatMoney(overallTotalExpense)}`, 14, 56);
+        doc.text(`Net Variance: ${formatMoney(overallVariance)}`, 14, 62);
         
         const tableColumn = ["ARF Number", "Entity", "Released Amt", "Expense Amt", "Variance", "Status"];
         const tableRows: any[] = [];
@@ -409,9 +411,9 @@ export const ExpenseAuditorPage = () => {
             const rowData = [
                 rec.arf.arfNumber || "N/A",
                 entityName,
-                (rec.arf.accountsReleasedAmount || rec.arf.advanceRequested || 0).toLocaleString(),
+                formatMoney((rec.arf.accountsReleasedAmount || rec.arf.advanceRequested || 0)),
                 rec.expenses.reduce((s, e) => s + e.totalExpenseAmount, 0).toLocaleString(),
-                rec.variance.toLocaleString(),
+                formatMoney(rec.variance),
                 rec.status
             ];
             tableRows.push(rowData);
@@ -547,7 +549,7 @@ export const ExpenseAuditorPage = () => {
                 <div className="bg-card p-6 rounded-2xl border border-border/50 shadow-sm flex items-center justify-between">
                     <div>
                         <p className="text-sm font-medium text-muted-foreground mb-1">Total ARF Released</p>
-                        <h3 className="text-3xl font-bold text-foreground">{overallTotalReleased.toLocaleString()}</h3>
+                        <h3 className="text-3xl font-bold text-foreground">{formatMoney(overallTotalReleased)}</h3>
                     </div>
                     <div className="w-12 h-12 bg-blue-500/10 rounded-full flex items-center justify-center">
                         <Wallet className="w-6 h-6 text-blue-500" />
@@ -556,7 +558,7 @@ export const ExpenseAuditorPage = () => {
                 <div className="bg-card p-6 rounded-2xl border border-border/50 shadow-sm flex items-center justify-between">
                     <div>
                         <p className="text-sm font-medium text-muted-foreground mb-1">Total Expensed</p>
-                        <h3 className="text-3xl font-bold text-foreground">{overallTotalExpense.toLocaleString()}</h3>
+                        <h3 className="text-3xl font-bold text-foreground">{formatMoney(overallTotalExpense)}</h3>
                     </div>
                     <div className="w-12 h-12 bg-purple-500/10 rounded-full flex items-center justify-center">
                         <Calculator className="w-6 h-6 text-purple-500" />
@@ -566,7 +568,7 @@ export const ExpenseAuditorPage = () => {
                     <div>
                         <p className="text-sm font-medium text-muted-foreground mb-1">Net Variance</p>
                         <h3 className={`text-3xl font-bold ${overallVariance > 0 ? "text-amber-500" : overallVariance < 0 ? "text-rose-500" : "text-emerald-500"}`}>
-                            {overallVariance > 0 ? "+" : ""}{overallVariance.toLocaleString()}
+                            {overallVariance > 0 ? "+" : ""}{formatMoney(overallVariance)}
                         </h3>
                     </div>
                     <div className={`w-12 h-12 rounded-full flex items-center justify-center ${overallVariance > 0 ? "bg-amber-500/10" : overallVariance < 0 ? "bg-rose-500/10" : "bg-emerald-500/10"}`}>
@@ -608,13 +610,13 @@ export const ExpenseAuditorPage = () => {
                                                     </div>
                                                 </td>
                                                 <td className="px-6 py-4 text-right font-medium text-blue-600">
-                                                    {(record.arf.accountsReleasedAmount || record.arf.advanceRequested || 0).toLocaleString()}
+                                                    {formatMoney((record.arf.accountsReleasedAmount || record.arf.advanceRequested || 0))}
                                                 </td>
                                                 <td className="px-6 py-4 text-right font-medium text-purple-600">
                                                     {record.expenses.reduce((s, e) => s + e.totalExpenseAmount, 0).toLocaleString()}
                                                 </td>
                                                 <td className={`px-6 py-4 text-right font-bold ${record.variance > 0 ? "text-amber-500" : record.variance < 0 ? "text-rose-500" : "text-emerald-500"}`}>
-                                                    {record.variance > 0 ? "+" : ""}{record.variance.toLocaleString()}
+                                                    {record.variance > 0 ? "+" : ""}{formatMoney(record.variance)}
                                                 </td>
                                                 <td className="px-6 py-4">
                                                     <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
@@ -694,7 +696,7 @@ export const ExpenseAuditorPage = () => {
                                     </div>
                                     <div className="bg-muted/10 p-4 rounded-xl border border-border/50">
                                         <p className="text-xs text-muted-foreground mb-1">Released Amount</p>
-                                        <p className="font-bold text-lg text-primary">{selectedRecord.arf.accountsReleasedAmount?.toLocaleString() || "0"}</p>
+                                        <p className="font-bold text-lg text-primary">{formatMoney(selectedRecord.arf.accountsReleasedAmount)}</p>
                                     </div>
                                     <div className="bg-muted/10 p-4 rounded-xl border border-border/50">
                                         <p className="text-xs text-muted-foreground mb-1">Released Date</p>
@@ -742,7 +744,7 @@ export const ExpenseAuditorPage = () => {
                                                     <div className="text-right">
                                                         <p className="text-xs text-muted-foreground mb-1">Total Expense</p>
                                                         <p className="font-bold text-foreground text-base">
-                                                            {expense.totalExpenseAmount.toLocaleString()}
+                                                            {formatMoney(expense.totalExpenseAmount)}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -762,7 +764,7 @@ export const ExpenseAuditorPage = () => {
                                                                         {item.remarks && <p className="text-xs text-muted-foreground mt-1 italic">Note: {item.remarks}</p>}
                                                                     </div>
                                                                     <div className="text-right flex flex-col items-end">
-                                                                        <p className="font-semibold">Rs {item.amount.toLocaleString()}</p>
+                                                                        <p className="font-semibold">{formatMoney(item.amount)}</p>
                                                                         {item.isExcessItem && <span className="text-[10px] font-medium text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full mt-1 inline-block">Excess Item</span>}
                                                                     </div>
                                                                 </div>
@@ -802,7 +804,7 @@ export const ExpenseAuditorPage = () => {
                                         selectedRecord.variance < 0 ? "text-rose-600" :
                                         "text-emerald-600"
                                     }`}>
-                                        {selectedRecord.variance > 0 ? "+" : ""}{selectedRecord.variance.toLocaleString()}
+                                        {selectedRecord.variance > 0 ? "+" : ""}{formatMoney(selectedRecord.variance)}
                                     </p>
                                 </div>
                             </section>

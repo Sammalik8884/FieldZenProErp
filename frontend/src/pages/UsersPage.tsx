@@ -3,8 +3,10 @@ import { Users, Plus, Shield, Mail, CheckCircle, XCircle, Loader2, ChevronDown, 
 import { authService } from "../services/authService";
 import { toast } from "react-hot-toast";
 import { SearchableObjectSelect } from "../components/common/SearchableObjectSelect";
+import { useAuth } from "../auth/AuthContext";
 
 export const UsersPage = () => {
+    const { formatMoney } = useAuth();
     const [users, setUsers] = useState<any[]>([]);
     const [roles, setRoles] = useState<string[]>([]);
     const [sites, setSites] = useState<any[]>([]);
@@ -243,7 +245,7 @@ export const UsersPage = () => {
                                         </td>
                                         <td className="px-6 py-4">
                                             {user.customArfLimit ? (
-                                                <span className="font-semibold text-primary">Rs {user.customArfLimit.toLocaleString()}</span>
+                                                <span className="font-semibold text-primary">{formatMoney(user.customArfLimit)}</span>
                                             ) : (
                                                 <span className="text-muted-foreground italic text-xs">Role Default</span>
                                             )}

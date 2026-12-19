@@ -1,3 +1,5 @@
+import { formatCompanyMoney, getCountryProfile } from "../utils/countryProfile";
+
 export interface PlatformModuleInfo {
     key: string;
     title: string;
@@ -81,6 +83,28 @@ export interface PlanTierPreset {
     tagline: string;
 }
 
+/** Plan-tier fee for a given country (Custom uses the Growth price as a starting point). */
+export const getPresetFee = (tier: string, countryCode?: string | null): number => {
+    const pricing = getCountryProfile(countryCode).planPricing;
+    const key = tier.toLowerCase();
+    if (key === "starter") return pricing.starter;
+    if (key === "enterprise") return pricing.enterprise;
+    if (key === "custom") return Math.round((pricing.growth + pricing.enterprise) / 2);
+    return pricing.growth;
+};
+
+export const getPresetTagline = (
+    preset: { tier: string; maxUsers: number },
+    countryCode?: string | null
+): string => {
+    if (preset.tier === "Custom") return "Negotiated fee & custom quotas";
+    const pricing = getCountryProfile(countryCode).planPricing;
+    const fee = formatCompanyMoney(getPresetFee(preset.tier, countryCode), pricing.currency);
+    return preset.tier === "Enterprise"
+        ? `${fee} / mo · Full 10-module suite`
+        : `${fee} / mo · Up to ${preset.maxUsers} users`;
+};
+
 export const PLAN_TIER_PRESETS: PlanTierPreset[] = [
     {
         tier: "Starter",
@@ -90,7 +114,7 @@ export const PLAN_TIER_PRESETS: PlanTierPreset[] = [
         maxSessionsPerUser: 2,
         aiMonthlyQuota: 100,
         defaultModules: ["crm", "quotations", "work_orders", "finance_arf"],
-        tagline: "PKR 15,000 / mo · Up to 10 users",
+        tagline: "Up to 10 users",
     },
     {
         tier: "Growth",
@@ -108,7 +132,7 @@ export const PLAN_TIER_PRESETS: PlanTierPreset[] = [
             "procurement",
             "project_docs",
         ],
-        tagline: "PKR 30,000 / mo · Up to 30 users",
+        tagline: "Up to 30 users",
     },
     {
         tier: "Enterprise",
@@ -118,7 +142,7 @@ export const PLAN_TIER_PRESETS: PlanTierPreset[] = [
         maxSessionsPerUser: 5,
         aiMonthlyQuota: 2500,
         defaultModules: ALL_MODULE_KEYS,
-        tagline: "PKR 65,000 / mo · Full 10-module suite",
+        tagline: "Full 10-module suite",
     },
     {
         tier: "Custom",
@@ -128,13 +152,15 @@ export const PLAN_TIER_PRESETS: PlanTierPreset[] = [
         maxSessionsPerUser: 3,
         aiMonthlyQuota: 1000,
         defaultModules: ALL_MODULE_KEYS,
-        tagline: "Negotiated PKR fee & custom quotas",
+        tagline: "Negotiated fee & custom quotas",
     },
 ];
 
 export const PAYMENT_METHODS = [
+    { value: "Stripe", label: "Stripe / Card" },
+    { value: "ACH", label: "ACH / Wire" },
+    { value: "BankTransfer", label: "Bank Transfer (IBFT / RTGS / SEPA)" },
     { value: "Raast", label: "Raast Instant Transfer" },
-    { value: "BankTransfer", label: "Bank Transfer (IBFT / RTGS)" },
     { value: "JazzCash", label: "JazzCash" },
     { value: "Easypaisa", label: "Easypaisa" },
     { value: "Cheque", label: "Crossed Cheque / Pay Order" },
@@ -155,23 +181,6 @@ export const TENANT_ROLES = [
     "Technician",
     "Worker",
     "Customer",
-];
-
-export const PAKISTAN_CITIES = [
-    "Karachi",
-    "Lahore",
-    "Islamabad",
-    "Rawalpindi",
-    "Faisalabad",
-    "Multan",
-    "Peshawar",
-    "Quetta",
-    "Sialkot",
-    "Gujranwala",
-    "Hyderabad",
-    "Sukkur",
-    "Abbottabad",
-    "Gwadar",
 ];
 
 // ── Auth DTOs ────────────────────────────────────────────────────────────────
@@ -232,6 +241,12 @@ export interface PlatformTenantSummary {
     contactPhone?: string | null;
     city?: string | null;
     ntnNumber?: string | null;
+    /** ISO-style country code (PK, US, AE, SA, GB, GLOBAL). Missing => PK. */
+    countryCode?: string | null;
+    /** Billing currency of the tenant subscription. Missing => PKR. */
+    billingCurrency?: string | null;
+    /** Backend alias of monthlyFeePkr (amount in billingCurrency). */
+    monthlyFee?: number | null;
     enabledModules: string[];
 }
 
@@ -259,8 +274,12 @@ export interface CreatePlatformTenantPayload {
     strnNumber?: string;
     city?: string;
     contactPhone?: string;
+    countryCode?: string;
+    billingCurrency?: string;
     planTier: string;
     monthlyFeePkr: number;
+    /** Alias of monthlyFeePkr (amount in billingCurrency). */
+    monthlyFee?: number;
     billingCycle: string;
     subscriptionDays: number;
     maxUsers: number;
@@ -279,8 +298,12 @@ export interface UpdatePlatformTenantPayload {
     city?: string | null;
     ntnNumber?: string | null;
     notes?: string | null;
+    countryCode?: string | null;
+    billingCurrency?: string | null;
     planTier: string;
     monthlyFeePkr: number;
+    /** Alias of monthlyFeePkr (amount in billingCurrency). */
+    monthlyFee?: number;
     billingCycle: string;
     subscriptionExpiresAt?: string | null;
     maxUsers: number;
@@ -337,6 +360,9 @@ export interface PlatformOverviewDto {
     totalActiveUsers: number;
     mrrPkr: number;
     collectedThisMonthPkr: number;
+    /** Record<currency, amount> or Array<{currency, amount}> — normalise with normalizeCurrencyTotals(). */
+    mrrByCurrency?: CurrencyTotalsRaw;
+    collectedThisMonthByCurrency?: CurrencyTotalsRaw;
     overdueInvoicesCount: number;
     recentAudit: PlatformAuditLogDto[];
     expiringTenants: PlatformTenantSummary[];
@@ -350,6 +376,9 @@ export interface PlatformInvoiceDto {
     invoiceNumber?: string | null;
     periodLabel: string;
     amountPkr: number;
+    /** Invoice currency (missing => PKR) and amount in that currency (missing => amountPkr). */
+    currency?: string | null;
+    amount?: number | null;
     dueDate: string;
     status: string;
     paidAt?: string | null;
@@ -371,16 +400,59 @@ export interface PlatformAnnouncementDto {
 }
 
 // ── Formatting Helpers ───────────────────────────────────────────────────────
-export const formatPkr = (amount?: number | null): string => {
-    const val = typeof amount === "number" && !Number.isNaN(amount) ? amount : 0;
-    return `PKR ${val.toLocaleString("en-PK", { maximumFractionDigits: 0 })}`;
+export interface CurrencyTotal {
+    currency: string;
+    amount: number;
+}
+
+export type CurrencyTotalsRaw =
+    | Record<string, number>
+    | Array<{ currency?: string | null; code?: string | null; amount?: number | null; total?: number | null }>
+    | null;
+
+/** Normalise `{USD: 10}` or `[{currency:"USD", amount:10}]` into a sorted array; falls back to PKR. */
+export const normalizeCurrencyTotals = (
+    raw: CurrencyTotalsRaw | undefined,
+    fallbackPkr = 0
+): CurrencyTotal[] => {
+    const merged = new Map<string, number>();
+    const add = (cur: unknown, amt: unknown) => {
+        const code = String(cur || "").trim().toUpperCase();
+        const num = Number(amt);
+        if (!code || !Number.isFinite(num)) return;
+        merged.set(code, (merged.get(code) ?? 0) + num);
+    };
+    if (Array.isArray(raw)) {
+        raw.forEach((r) => add(r?.currency ?? r?.code, r?.amount ?? r?.total));
+    } else if (raw && typeof raw === "object") {
+        Object.entries(raw).forEach(([k, v]) => add(k, v));
+    }
+    if (merged.size === 0) return [{ currency: "PKR", amount: Number(fallbackPkr) || 0 }];
+    return Array.from(merged.entries())
+        .map(([currency, amount]) => ({ currency, amount }))
+        .sort((a, b) => (a.currency === "PKR" ? -1 : b.currency === "PKR" ? 1 : a.currency.localeCompare(b.currency)));
 };
+
+/** Currency of a tenant subscription (default PKR). */
+export const getTenantCurrency = (t?: { billingCurrency?: string | null } | null): string =>
+    (t?.billingCurrency || "PKR").toUpperCase();
+
+/** Monthly fee of a tenant in its billing currency. */
+export const getTenantFee = (t?: { monthlyFee?: number | null; monthlyFeePkr?: number | null } | null): number =>
+    Number(t?.monthlyFee ?? t?.monthlyFeePkr ?? 0) || 0;
+
+/** Currency / amount of an invoice (default PKR / amountPkr). */
+export const getInvoiceCurrency = (inv?: { currency?: string | null } | null): string =>
+    (inv?.currency || "PKR").toUpperCase();
+
+export const getInvoiceAmount = (inv?: { amount?: number | null; amountPkr?: number | null } | null): number =>
+    Number(inv?.amount ?? inv?.amountPkr ?? 0) || 0;
 
 export const formatPlatformDate = (iso?: string | null): string => {
     if (!iso) return "—";
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "—";
-    return d.toLocaleDateString("en-PK", {
+    return d.toLocaleDateString("en-GB", {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -391,7 +463,7 @@ export const formatPlatformDateTime = (iso?: string | null): string => {
     if (!iso) return "—";
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "—";
-    return d.toLocaleString("en-PK", {
+    return d.toLocaleString("en-GB", {
         day: "2-digit",
         month: "short",
         year: "numeric",

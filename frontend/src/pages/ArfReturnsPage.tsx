@@ -3,8 +3,10 @@ import { amountRequestApi, AmountRequestFormDto } from "../api/amountRequestApi"
 import { arfReturnApi, ArfReturnDto } from "../api/arfReturnApi";
 import { toast } from "react-hot-toast";
 import { Plus, CheckCircle, XCircle } from "lucide-react";
+import { useAuth } from "../auth/AuthContext";
 
 const ArfReturnsPage = () => {
+    const { formatMoney } = useAuth();
     const [returns, setReturns] = useState<ArfReturnDto[]>([]);
     const [arfs, setArfs] = useState<AmountRequestFormDto[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -103,7 +105,7 @@ const ArfReturnsPage = () => {
                 <div className="flex items-center gap-4">
                     <div className="bg-red-50 text-red-700 px-4 py-2 rounded-md border border-red-200">
                         <span className="font-semibold">Your Current Debt Balance: </span>
-                        <span>Rs {(debtBalance || 0).toLocaleString()}</span>
+                        <span>{formatMoney((debtBalance || 0))}</span>
                     </div>
                     <button 
                         onClick={() => setIsFormOpen(true)}
@@ -139,7 +141,7 @@ const ArfReturnsPage = () => {
 
                             {selectedArf && (
                                 <div className="bg-blue-50 text-blue-700 p-3 rounded-md text-sm">
-                                    <strong>Max Returnable Amount:</strong> Rs {maxReturnable.toLocaleString()}
+                                    <strong>Max Returnable Amount:</strong> {formatMoney(maxReturnable)}
                                 </div>
                             )}
 
@@ -211,7 +213,7 @@ const ArfReturnsPage = () => {
                                         <td className="p-4">{new Date(r.returnDate).toLocaleDateString()}</td>
                                         <td className="p-4 font-medium">{r.arfNumber}</td>
                                         <td className="p-4">{r.returnedByEmail}</td>
-                                        <td className="p-4 font-semibold text-red-600">Rs {(r.returnAmount || 0).toLocaleString()}</td>
+                                        <td className="p-4 font-semibold text-red-600">{formatMoney((r.returnAmount || 0))}</td>
                                         <td className="p-4 max-w-xs truncate" title={r.details}>{r.details}</td>
                                         <td className="p-4">
                                             {r.isDebt ? (

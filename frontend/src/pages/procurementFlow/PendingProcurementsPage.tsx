@@ -4,6 +4,7 @@ import { ProcurementRequestDto } from '../../types/procurementFlow';
 import { format } from 'date-fns';
 import { CheckSquare, XCircle, Plus, Trash2, Calculator, Edit } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../auth/AuthContext';
 
 interface VendorQuoteFormState {
     id: string; // temp id for UI
@@ -21,6 +22,7 @@ interface VendorQuoteFormState {
 }
 
 const PendingProcurementsPage: React.FC = () => {
+    const { formatMoney, countryProfile } = useAuth();
     const [procurements, setProcurements] = useState<ProcurementRequestDto[]>([]);
     const [loading, setLoading] = useState(true);
     
@@ -285,7 +287,7 @@ const PendingProcurementsPage: React.FC = () => {
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium mb-1">City</label>
-                                            <input type="text" value={vendor.cityName} onChange={(e) => updateVendorField(vendor.id, 'cityName', e.target.value)} className="w-full p-2 border rounded-md" placeholder="e.g. Karachi" />
+                                            <input type="text" value={vendor.cityName} onChange={(e) => updateVendorField(vendor.id, 'cityName', e.target.value)} className="w-full p-2 border rounded-md" placeholder={`e.g. ${countryProfile.sampleCities[0]}`} />
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium mb-1">Contact Person</label>
@@ -343,7 +345,7 @@ const PendingProcurementsPage: React.FC = () => {
                                                                     placeholder="0.00"
                                                                 />
                                                             </td>
-                                                            <td className="px-4 py-3 text-sm text-right font-medium">Rs {total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                                            <td className="px-4 py-3 text-sm text-right font-medium">{formatMoney(total, { decimals: 2 })}</td>
                                                         </tr>
                                                     );
                                                 })}
@@ -351,7 +353,7 @@ const PendingProcurementsPage: React.FC = () => {
                                             <tfoot className="bg-muted/50 font-bold">
                                                 <tr>
                                                     <td colSpan={3} className="px-4 py-3 text-right">Total Amount:</td>
-                                                    <td className="px-4 py-3 text-right text-primary">Rs {calculateVendorTotal(vendor).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                                    <td className="px-4 py-3 text-right text-primary">{formatMoney(calculateVendorTotal(vendor), { decimals: 2 })}</td>
                                                 </tr>
                                             </tfoot>
                                         </table>

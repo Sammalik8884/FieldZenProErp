@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { ArrowLeft, Save, Search, Trash2, PackagePlus } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import { toast } from "react-hot-toast";
 import { apiClient } from "../../services/apiClient";
 
 export function DailyLogFormPage() {
@@ -46,7 +47,7 @@ export function DailyLogFormPage() {
             return;
         }
         if (!siteId) {
-            alert("Please select a site first to see available stock.");
+            toast.error("Please select a site first to see available stock.");
             return;
         }
 
@@ -66,7 +67,7 @@ export function DailyLogFormPage() {
 
     const addTool = (tool: any) => {
         if (items.some(i => i.storeToolId === tool.id)) {
-            alert("Tool already added. Please update the quantity instead.");
+            toast.error("Tool already added. Please update the quantity instead.");
             return;
         }
 
@@ -105,22 +106,22 @@ export function DailyLogFormPage() {
         selectedDate.setHours(hours, minutes, 0, 0);
 
         if (selectedDate > now) {
-            alert("Checkout time cannot be in the future.");
+            toast.error("Checkout time cannot be in the future.");
             return;
         }
 
         if (items.length === 0) {
-            alert("Please add at least one tool.");
+            toast.error("Please add at least one tool.");
             return;
         }
 
         for (const item of items) {
             if (item.quantityOut < 1) {
-                alert(`Invalid quantity for ${item.description}`);
+                toast.error(`Invalid quantity for ${item.description}`);
                 return;
             }
             if (item.quantityOut > item.maxAvailable) {
-                alert(`Requested quantity for ${item.description} exceeds available stock at this site (${item.maxAvailable}).`);
+                toast.error(`Requested quantity for ${item.description} exceeds available stock at this site (${item.maxAvailable}).`);
                 return;
             }
         }
@@ -142,7 +143,7 @@ export function DailyLogFormPage() {
             }
         } catch (error: any) {
             console.error(error);
-            alert(`Error: ${error.response?.data || error.message}`);
+            toast.error(`Error: ${typeof error.response?.data === "string" ? error.response.data : error.message}`);
         }
     };
 

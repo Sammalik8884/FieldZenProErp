@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using FieldZenPro.Application.DTOs.HR;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Domain.Entities.HR;
@@ -126,7 +126,7 @@ namespace FieldZenPro.Infrastructure.Services
             {
                 Id = p.Id,
                 UserId = p.UserId,
-                EmployeeName = users.ContainsKey(p.UserId) ? users[p.UserId] : "Unknown",
+                EmployeeName = users.ContainsKey(p.UserId) ? users[p.UserId] : (p.UserId.StartsWith("hrm:") ? "HRM Employee " + p.UserId.Substring(4) : "Unknown"),
                 MonthlyBaseSalary = p.MonthlyBaseSalary,
                 BankAccountNumber = p.BankAccountNumber,
                 BankName = p.BankName
@@ -143,7 +143,7 @@ namespace FieldZenPro.Infrastructure.Services
             {
                 Id = p.Id,
                 UserId = p.UserId,
-                EmployeeName = users.ContainsKey(p.UserId) ? users[p.UserId] : "Unknown",
+                EmployeeName = users.ContainsKey(p.UserId) ? users[p.UserId] : (p.UserId.StartsWith("hrm:") ? "HRM Employee " + p.UserId.Substring(4) : "Unknown"),
                 PeriodStart = p.PeriodStart,
                 PeriodEnd = p.PeriodEnd,
                 BaseSalaryAmount = p.BaseSalaryAmount,

@@ -26,7 +26,7 @@ export const extractApiError = (error: any, defaultMsg: string) => {
 export const SiteVisitPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { user, hasCapability } = useAuth();
+    const { user, hasCapability, formatMoney } = useAuth();
     const [lead, setLead] = useState<SalesLeadDto | null>(null);
     const [, setVisits] = useState<SiteVisitDto[]>([]);
     
@@ -774,7 +774,7 @@ export const SiteVisitPage = () => {
                                                 'bg-blue-100 text-blue-800 border-blue-200'
                                             }`}>{q.status}</div>
                                         </div>
-                                        <div className="text-sm font-bold mt-2">Total: PKR {q.grandTotal?.toLocaleString()}</div>
+                                        <div className="text-sm font-bold mt-2">Total: {formatMoney(q.grandTotal)}</div>
                                     </div>
                                 ))}
                             </div>

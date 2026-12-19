@@ -5,10 +5,13 @@ import { Save, Plus, Trash2, ArrowLeft, Loader2 } from "lucide-react";
 import { TermsAndConditionsSection } from "../../components/TermsAndConditionsSection";
 import { PromptModal } from "../../components/common/PromptModal";
 import { AutoResizeTextarea } from "../../components/common/AutoResizeTextarea";
+import { useAuth } from "../../auth/AuthContext";
+import { toast } from "react-hot-toast";
 
 export function SupplyQuotationForm() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { countryProfile } = useAuth();
     
     const [quoteDate, setQuoteDate] = useState(new Date().toISOString().substring(0, 10));
     const [quotationFor, setQuotationFor] = useState("");
@@ -168,7 +171,7 @@ export function SupplyQuotationForm() {
             navigate("/supply-quotations");
         } catch (error) {
             console.error(error);
-            alert("Failed to save.");
+            toast.error("Failed to save supply quotation.");
         } finally {
             setIsSaving(false);
         }
@@ -203,7 +206,7 @@ export function SupplyQuotationForm() {
                         </div>
                         <div>
                             <label className="block text-sm font-medium mb-1">Location / Address</label>
-                            <input type="text" placeholder="e.g. Karachi, Pakistan" value={headerLocation} onChange={e => setHeaderLocation(e.target.value)} className="w-full border rounded p-2" />
+                            <input type="text" placeholder={`e.g. ${countryProfile.sampleCities[0]}, ${countryProfile.name}`} value={headerLocation} onChange={e => setHeaderLocation(e.target.value)} className="w-full border rounded p-2" />
                         </div>
                     </div>
                     

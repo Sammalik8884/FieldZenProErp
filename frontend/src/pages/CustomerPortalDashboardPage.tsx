@@ -8,7 +8,7 @@ import { useAuth } from "../auth/AuthContext";
 import { toast } from "react-hot-toast";
 
 export const CustomerPortalDashboardPage = () => {
-    const { user } = useAuth();
+    const { user, formatMoney } = useAuth();
     const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [processingId, setProcessingId] = useState<number | null>(null);
@@ -96,7 +96,7 @@ export const CustomerPortalDashboardPage = () => {
                         <span className="text-sm text-muted-foreground">Outstanding Balance</span>
                         <div className="p-2 rounded-lg bg-red-500/10"><AlertCircle className="h-4 w-4 text-red-400" /></div>
                     </div>
-                    <div className="text-2xl font-bold text-red-400">${outstandingBalance.toFixed(2)}</div>
+                    <div className="text-2xl font-bold text-red-400">{formatMoney(outstandingBalance)}</div>
                     <div className="text-xs text-gray-500">{outstanding.length} invoice(s) pending</div>
                 </div>
                 <div className="bg-card border border-border rounded-2xl p-5 space-y-3">
@@ -105,7 +105,7 @@ export const CustomerPortalDashboardPage = () => {
                         <div className="p-2 rounded-lg bg-green-500/10"><CheckCircle className="h-4 w-4 text-green-400" /></div>
                     </div>
                     <div className="text-2xl font-bold text-green-400">
-                        ${paid.reduce((s, i) => s + i.amountPaid, 0).toFixed(2)}
+                        {formatMoney(paid.reduce((s, i) => s + i.amountPaid, 0))}
                     </div>
                     <div className="text-xs text-gray-500">{paid.length} invoice(s) settled</div>
                 </div>
@@ -134,7 +134,7 @@ export const CustomerPortalDashboardPage = () => {
                 <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                     <div>
                         <h3 className="text-foreground font-semibold">You have {outstanding.length} unpaid invoice(s)</h3>
-                        <p className="text-muted-foreground text-sm mt-0.5">Total outstanding: <span className="text-red-400 font-medium">${outstandingBalance.toFixed(2)}</span></p>
+                        <p className="text-muted-foreground text-sm mt-0.5">Total outstanding: <span className="text-red-400 font-medium">{formatMoney(outstandingBalance)}</span></p>
                     </div>
                     <Link
                         to="/portal/invoices"
@@ -178,7 +178,7 @@ export const CustomerPortalDashboardPage = () => {
                                     <tr key={inv.id} className="hover:bg-secondary/50 transition-colors">
                                         <td className="px-5 py-4 font-medium text-foreground">{inv.invoiceNumber}</td>
                                         <td className="px-5 py-4 text-foreground font-semibold">
-                                            ${inv.totalAmount.toFixed(2)}
+                                            {formatMoney(inv.totalAmount)}
                                             {inv.status === 2 && <span className="text-xs text-green-400 ml-1">(Paid)</span>}
                                         </td>
                                         <td className="px-5 py-4">{getStatusBadge(inv.status)}</td>

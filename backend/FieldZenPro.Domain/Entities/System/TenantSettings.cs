@@ -1,4 +1,4 @@
-using FieldZenPro.Domain.Common;
+﻿using FieldZenPro.Domain.Common;
 
 namespace FieldZenPro.Domain.Entities.System
 {
@@ -46,6 +46,7 @@ namespace FieldZenPro.Domain.Entities.System
 
         public string MonthlyReportEmails { get; set; } = string.Empty;
 
+        [global::System.ComponentModel.DataAnnotations.MaxLength(8)] public string CountryCode { get; set; } = "PK";
         public string Currency { get; set; } = "PKR";
         public string TimeZone { get; set; } = "Asia/Karachi";
         public decimal DefaultGstPercent { get; set; } = 18m;

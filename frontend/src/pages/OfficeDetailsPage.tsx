@@ -5,10 +5,12 @@ import { amountRequestApi, AmountRequestFormDto } from "../api/amountRequestApi"
 import { expenseApi, ExpenseDto } from "../api/expenseApi";
 import { Building2, MapPin, DollarSign, Receipt, ArrowLeft } from "lucide-react";
 import dayjs from "dayjs";
+import { useAuth } from "../auth/AuthContext";
 
 export const OfficeDetailsPage = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const { formatMoney } = useAuth();
 
     const [office, setOffice] = useState<OfficeDto | null>(null);
     const [arfs, setArfs] = useState<AmountRequestFormDto[]>([]);
@@ -109,8 +111,8 @@ export const OfficeDetailsPage = () => {
                                     <tr key={arf.id} className="hover:bg-muted/50">
                                         <td className="px-4 py-3 font-medium">{arf.arfNumber || `ARF-${arf.id}`}</td>
                                         <td className="px-4 py-3">{arf.employeeName}</td>
-                                        <td className="px-4 py-3">Rs {arf.advanceRequested?.toLocaleString()}</td>
-                                        <td className="px-4 py-3">Rs {arf.accountsReleasedAmount?.toLocaleString()}</td>
+                                        <td className="px-4 py-3">{formatMoney(arf.advanceRequested)}</td>
+                                        <td className="px-4 py-3">{formatMoney(arf.accountsReleasedAmount)}</td>
                                         <td className="px-4 py-3">{arf.status}</td>
                                     </tr>
                                 ))}
@@ -137,7 +139,7 @@ export const OfficeDetailsPage = () => {
                                     <tr key={exp.id} className="hover:bg-muted/50">
                                         <td className="px-4 py-3">EXP-{exp.id.toString().padStart(4, '0')}</td>
                                         <td className="px-4 py-3">{exp.arfNumber || "N/A"}</td>
-                                        <td className="px-4 py-3 font-medium text-emerald-600">Rs {exp.totalExpenseAmount?.toLocaleString()}</td>
+                                        <td className="px-4 py-3 font-medium text-emerald-600">{formatMoney(exp.totalExpenseAmount)}</td>
                                         <td className="px-4 py-3">{dayjs(exp.createdAt).format("DD MMM YYYY")}</td>
                                     </tr>
                                 ))}

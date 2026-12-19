@@ -55,7 +55,7 @@ type QuoteRowItem = QuotationDto & {
 
 export const QuotationsPage = () => {
     const navigate = useNavigate();
-    const { hasRole, hasCapability, isModuleEnabled } = useAuth();
+    const { hasRole, hasCapability, isModuleEnabled, formatMoney } = useAuth();
     const [quotations, setQuotations] = useState<QuotationDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
@@ -135,12 +135,7 @@ export const QuotationsPage = () => {
     ).length;
     const pipelineValue = quotations.reduce((sum, q) => sum + q.grandTotal, 0);
 
-    const fmt = (n: number) =>
-        n >= 1_000_000
-            ? `$${(n / 1_000_000).toFixed(1)}M`
-            : n >= 1_000
-            ? `$${(n / 1_000).toFixed(1)}K`
-            : `$${n.toFixed(0)}`;
+    const fmt = (n: number) => formatMoney(n, { compact: true });
 
     const fetchData = async () => {
         try {

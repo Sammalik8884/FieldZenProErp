@@ -153,11 +153,12 @@ namespace FieldZenPro.Infrastructure.Services
                     table.Cell().Element(c => TCell(c, $"PO Ref: {invoice.PoRef}", true));
 
                     // Row 4
+                    var taxProfile = FieldZenPro.Application.Common.CountryProfileHelper.Get(settings.CountryCode);
                     string siteStr = invoice.SiteName;
                     if (!string.IsNullOrWhiteSpace(invoice.SiteNtn))
-                        siteStr += $" NTN: {invoice.SiteNtn}";
+                        siteStr += $" {taxProfile.PrimaryTaxIdShort}: {invoice.SiteNtn}";
                     table.Cell().Element(c => TCell(c, siteStr));
-                    table.Cell().Element(c => TCell(c, $"Company NTN Ref: {invoice.CompanyNtnRef}", true));
+                    table.Cell().Element(c => TCell(c, $"Company {taxProfile.PrimaryTaxIdShort} Ref: {invoice.CompanyNtnRef}", true));
 
                     // Row 5
                     table.Cell().Element(c => TCell(c, $"Project: {invoice.ProjectName}"));
@@ -225,7 +226,8 @@ namespace FieldZenPro.Infrastructure.Services
                     table.Cell().ColumnSpan(5).Element(c => FCell(c, "Sub Total"));
                     table.Cell().ColumnSpan(2).Element(c => FCell(c, invoice.SubTotal.ToString("N2"), true));
 
-                    string taxLabel = invoice.InvoiceType == "Service Tax Invoice" ? "Add SST" : "Add GST";
+                    var taxProfileForTotals = FieldZenPro.Application.Common.CountryProfileHelper.Get(settings.CountryCode);
+                    string taxLabel = invoice.InvoiceType == "Service Tax Invoice" ? "Add SST" : $"Add {taxProfileForTotals.PrimaryTaxName}";
                     table.Cell().ColumnSpan(5).Element(c => FCell(c, $"{taxLabel} {invoice.GstPercentage:0.##}%"));
                     table.Cell().ColumnSpan(2).Element(c => FCell(c, invoice.GstAmount.ToString("N2"), true));
 

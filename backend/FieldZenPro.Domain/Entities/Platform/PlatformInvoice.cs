@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace FieldZenPro.Domain.Entities.Platform
 {
@@ -9,6 +9,7 @@ namespace FieldZenPro.Domain.Entities.Platform
         public string InvoiceNumber { get; set; } = string.Empty;
         public string PeriodLabel { get; set; } = string.Empty;
         public decimal AmountPkr { get; set; }
+        [global::System.ComponentModel.DataAnnotations.MaxLength(8)] public string Currency { get; set; } = "PKR";
         public string Status { get; set; } = "Pending";
         public DateTime DueDate { get; set; }
         public DateTime? PaidAt { get; set; }

@@ -14,12 +14,15 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { extractPlatformError, platformApi } from "./platformApi";
+import { formatCompanyMoney, getCountryProfile } from "../utils/countryProfile";
 import {
     PlatformOverviewDto,
-    formatPkr,
     formatPlatformDate,
     formatPlatformDateTime,
     getDaysUntil,
+    getTenantCurrency,
+    getTenantFee,
+    normalizeCurrencyTotals,
 } from "./platformTypes";
 
 export const PlatformOverviewPage: React.FC = () => {
@@ -70,6 +73,12 @@ export const PlatformOverviewPage: React.FC = () => {
         expiringTenants: [],
     };
 
+    const mrrBreakdown = normalizeCurrencyTotals(stats.mrrByCurrency, stats.mrrPkr);
+    const collectedBreakdown = normalizeCurrencyTotals(
+        stats.collectedThisMonthByCurrency,
+        stats.collectedThisMonthPkr
+    );
+
     return (
         <div className="space-y-6">
             {/* Header Row */}
@@ -79,7 +88,7 @@ export const PlatformOverviewPage: React.FC = () => {
                         Executive Command Overview
                     </h1>
                     <p className="text-sm text-[#4a5565] mt-0.5">
-                        Real-time subscription telemetry, PKR revenue, and tenant health across Pakistan.
+                        Global multi-tenant subscription telemetry, multi-currency recurring revenue, and workspace health.
                     </p>
                 </div>
 
@@ -165,13 +174,22 @@ export const PlatformOverviewPage: React.FC = () => {
                         <span>Monthly Recurring (MRR)</span>
                         <TrendingUp className="w-4 h-4 text-emerald-600" />
                     </div>
-                    <div className="mt-3">
-                        <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#101828]">
-                            {formatPkr(stats.mrrPkr)}
-                        </span>
+                    <div className="mt-3 space-y-1">
+                        {mrrBreakdown.map((entry, idx) => (
+                            <div
+                                key={entry.currency}
+                                className={
+                                    idx === 0
+                                        ? "text-2xl sm:text-3xl font-extrabold tracking-tight text-[#101828]"
+                                        : "text-sm font-bold text-[#364153]"
+                                }
+                            >
+                                {formatCompanyMoney(entry.amount, entry.currency)}
+                            </div>
+                        ))}
                     </div>
                     <div className="mt-3 text-xs text-[#4a5565]">
-                        Contracted monthly recurring value across active plans
+                        Contracted monthly recurring value by billing currency
                     </div>
                 </div>
 
@@ -181,10 +199,19 @@ export const PlatformOverviewPage: React.FC = () => {
                         <span>Collected This Month</span>
                         <Banknote className="w-4 h-4 text-[#101828]" />
                     </div>
-                    <div className="mt-3">
-                        <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#101828]">
-                            {formatPkr(stats.collectedThisMonthPkr)}
-                        </span>
+                    <div className="mt-3 space-y-1">
+                        {collectedBreakdown.map((entry, idx) => (
+                            <div
+                                key={entry.currency}
+                                className={
+                                    idx === 0
+                                        ? "text-2xl sm:text-3xl font-extrabold tracking-tight text-[#101828]"
+                                        : "text-sm font-bold text-[#364153]"
+                                }
+                            >
+                                {formatCompanyMoney(entry.amount, entry.currency)}
+                            </div>
+                        ))}
                     </div>
                     <div className="mt-3 flex items-center justify-between text-xs">
                         {stats.overdueInvoicesCount > 0 ? (
@@ -248,7 +275,7 @@ export const PlatformOverviewPage: React.FC = () => {
                                                         {t.companyName}
                                                     </div>
                                                     <div className="text-[11px] text-[#676767]">
-                                                        {t.city || "Pakistan"} · {t.activeUsersCount}/{t.maxUsers} seats
+                                                        {t.city || getCountryProfile(t.countryCode).name} · {t.activeUsersCount}/{t.maxUsers} seats
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-3">
@@ -256,7 +283,7 @@ export const PlatformOverviewPage: React.FC = () => {
                                                         {t.planTier}
                                                     </span>
                                                     <div className="text-[11px] text-[#676767]">
-                                                        {formatPkr(t.monthlyFeePkr)}
+                                                        {formatCompanyMoney(getTenantFee(t), getTenantCurrency(t))}
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-3">

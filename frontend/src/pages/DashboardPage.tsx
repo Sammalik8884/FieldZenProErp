@@ -43,14 +43,11 @@ interface DashboardMetrics {
     invoiceStatusBreakdown: ChartDataPoint[];
 }
 
-const fmt = (n: number) =>
-    `PKR ${(Number.isFinite(n) ? n : 0).toLocaleString("en-PK", {
-        maximumFractionDigits: 0,
-    })}`;
-
 export const DashboardPage: React.FC = () => {
     const navigate = useNavigate();
-    const { user, hasCapability, isModuleEnabled } = useAuth();
+    const { user, hasCapability, isModuleEnabled, formatMoney } = useAuth();
+    const fmt = (n: number) => formatMoney(Number.isFinite(n) ? n : 0, { decimals: 0 });
+    const currencyPrefix = formatMoney(0, { decimals: 0 }).replace(/0$/, "");
     const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
     const [loading, setLoading] = useState(true);
     const [lastRefresh, setLastRefresh] = useState(new Date());
@@ -333,7 +330,7 @@ export const DashboardPage: React.FC = () => {
                             defaultType="area"
                             color="#e42b0c"
                             allowedTypes={["area", "bar", "line"]}
-                            valuePrefix="PKR "
+                            valuePrefix={currencyPrefix}
                             height={310}
                         />
                     </div>
@@ -347,7 +344,7 @@ export const DashboardPage: React.FC = () => {
                             defaultType="bar"
                             color="#101828"
                             allowedTypes={["bar", "line", "pie"]}
-                            valuePrefix="PKR "
+                            valuePrefix={currencyPrefix}
                             height={290}
                         />
                         <PremiumChart

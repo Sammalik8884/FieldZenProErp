@@ -39,6 +39,8 @@ import {
 import { ProjectSpotCheckSiteModal } from "../components/common/ProjectSpotCheckSiteModal";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { siteService } from "../services/siteService";
+import { useAuth } from "../auth/AuthContext";
+import { buildCityOptions } from "../utils/cityOptions";
 import { SiteDto } from "../types/site";
 import {
     materialReceivingService,
@@ -65,7 +67,6 @@ import { trainingDetailService, TrainingDetailDto } from "../services/trainingDe
 import { IncidentRecordModal } from "../components/common/IncidentRecordModal";
 import { incidentRecordService, IncidentRecord } from "../services/incidentRecordService";
 
-const LOCATIONS = ["Lahore", "Karachi", "Islamabad", "Peshawar", "Balochistan"];
 
 export type DocumentTabId =
     | "scope"
@@ -172,6 +173,8 @@ function normalizeTabParam(raw: string | null): DocumentTabId {
 
 export const ProjectDocumentsPage = () => {
     const [searchParams, setSearchParams] = useSearchParams();
+    const { countryProfile } = useAuth();
+    const defaultCity = countryProfile.sampleCities[0];
     const activeTab = normalizeTabParam(searchParams.get("tab"));
 
     const [domainFilter, setDomainFilter] = useState<DocumentDomainGroup>("all");
@@ -197,7 +200,8 @@ export const ProjectDocumentsPage = () => {
     const [sites, setSites] = useState<SiteDto[]>([]);
 
     // Tools List (City-based) State
-    const [selectedLocation, setSelectedLocation] = useState<string>("Lahore");
+    const [selectedLocation, setSelectedLocation] = useState<string>(defaultCity);
+    const [customCity, setCustomCity] = useState("");
     const [toolsLists, setToolsLists] = useState<MaterialReceivingFormDto[]>([]);
     const [isLoadingTools, setIsLoadingTools] = useState(false);
 
@@ -498,8 +502,9 @@ export const ProjectDocumentsPage = () => {
         fetchIncidentRecords();
         fetchToolBoxTalks();
         fetchTrainingDetails();
-        fetchToolsLists("Lahore");
+        fetchToolsLists(defaultCity);
     }, [
+        defaultCity,
         fetchSites,
         fetchSiteDocuments,
         fetchProcurements,
@@ -552,6 +557,25 @@ export const ProjectDocumentsPage = () => {
     }, [fetchSiteDocuments]);
 
     /* ─── Action Handlers ─── */
+    const cityOptions = useMemo(() => {
+        const options = buildCityOptions(
+            countryProfile,
+            sites.map((s) => s.city)
+        );
+        const current = selectedLocation.trim();
+        if (current && !options.some((o) => o.toLowerCase() === current.toLowerCase())) {
+            options.push(current);
+        }
+        return options;
+    }, [countryProfile, sites, selectedLocation]);
+
+    const handleCustomCityGo = () => {
+        const city = customCity.trim();
+        if (!city) return;
+        handleLocationSelect(city);
+        setCustomCity("");
+    };
+
     const handleLocationSelect = (loc: string) => {
         setSelectedLocation(loc);
         fetchToolsLists(loc);
@@ -1886,7 +1910,7 @@ export const ProjectDocumentsPage = () => {
                                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mr-1">
                                     City Hub:
                                 </span>
-                                {LOCATIONS.map((loc) => (
+                                {cityOptions.map((loc) => (
                                     <button
                                         key={loc}
                                         type="button"
@@ -1900,6 +1924,33 @@ export const ProjectDocumentsPage = () => {
                                         {loc}
                                     </button>
                                 ))}
+                                <input
+                                    type="text"
+                                    list="project-docs-city-options"
+                                    value={customCity}
+                                    onChange={(e) => setCustomCity(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                            e.preventDefault();
+                                            handleCustomCityGo();
+                                        }
+                                    }}
+                                    placeholder="Other city..."
+                                    className="px-3 py-1 rounded-lg text-xs border border-border bg-background w-36 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                                />
+                                <datalist id="project-docs-city-options">
+                                    {cityOptions.map((c) => (
+                                        <option key={c} value={c} />
+                                    ))}
+                                </datalist>
+                                <button
+                                    type="button"
+                                    onClick={handleCustomCityGo}
+                                    disabled={!customCity.trim()}
+                                    className="px-3 py-1 rounded-lg text-xs font-semibold border border-border bg-card text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
+                                >
+                                    Go
+                                </button>
                             </div>
 
                             {isLoadingTools ? (

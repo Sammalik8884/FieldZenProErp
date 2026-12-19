@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { ArrowLeft, CheckCircle, AlertTriangle } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { toast } from "react-hot-toast";
 import { apiClient } from "../../services/apiClient";
 
 export function DailyLogCheckInPage() {
@@ -53,7 +54,7 @@ export function DailyLogCheckInPage() {
             }
         } catch (error: any) {
             console.error(error);
-            alert(`Error: ${error.response?.data || error.message}`);
+            toast.error(`Error: ${typeof error.response?.data === "string" ? error.response.data : error.message}`);
         }
     };
 

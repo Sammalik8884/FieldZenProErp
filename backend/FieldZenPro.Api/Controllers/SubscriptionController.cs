@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using FieldZenPro.Api.Filters;
 using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Infrastructure.Services;
 
 namespace FieldZenPro.Api.Controllers
 {
@@ -16,12 +17,15 @@ namespace FieldZenPro.Api.Controllers
         private readonly ISubscriptionService   _subscriptionService;
         private readonly IPaymentGatewayService _paymentGatewayService;
         private readonly ICurrentUserService    _currentUserService;
+        private readonly IConfiguration         _config;
 
         public SubscriptionController(
             ISubscriptionService subscriptionService,
             IPaymentGatewayService paymentGatewayService,
-            ICurrentUserService currentUserService)
+            ICurrentUserService currentUserService,
+            IConfiguration config)
         {
+            _config                = config;
             _subscriptionService   = subscriptionService;
             _paymentGatewayService = paymentGatewayService;
             _currentUserService    = currentUserService;
@@ -181,6 +185,9 @@ namespace FieldZenPro.Api.Controllers
             if (string.IsNullOrWhiteSpace(request.StripePriceId))
                 return BadRequest(new { error = "stripePriceId is required." });
 
+            if (!StripePaymentService.IsStripeConfigured(_config))
+                return StatusCode(503, new { code = "billing_manual_activation", error = StripePaymentService.ManualActivationMessage });
+
             // Validate the plan exists
             var plan = await _subscriptionService.GetPlanByStripePriceIdAsync(request.StripePriceId);
             if (plan == null)
@@ -192,7 +199,11 @@ namespace FieldZenPro.Api.Controllers
                 request.StripePriceId);
 
             if (!result.IsSuccess)
+            {
+                if (string.Equals(result.ErrorMessage, StripePaymentService.ManualActivationMessage, StringComparison.Ordinal))
+                    return StatusCode(503, new { code = "billing_manual_activation", error = result.ErrorMessage });
                 return BadRequest(new { error = result.ErrorMessage });
+            }
 
             return Ok(new
             {

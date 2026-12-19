@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -34,6 +34,8 @@ namespace FieldZenPro.Domain.Entities
         public string PlanTier { get; set; } = "Growth";
         public decimal MonthlyFeePkr { get; set; } = 25000m;
         public string BillingCycle { get; set; } = "Monthly";
+        [MaxLength(8)] public string CountryCode { get; set; } = "PK";
+        [MaxLength(8)] public string BillingCurrency { get; set; } = "PKR";
         public bool AutoSuspendOnOverdue { get; set; } = true;
         public int AiMonthlyQuota { get; set; } = 500;
         public string EnabledModulesJson { get; set; } = "[\"crm\",\"quotations\",\"work_orders\",\"finance_arf\",\"inventory_store\",\"procurement\",\"hr_payroll\",\"project_docs\",\"compliance\",\"ai_copilot\"]";

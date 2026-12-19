@@ -7,7 +7,7 @@ import { useAuth } from "../auth/AuthContext";
 import { toast } from "react-hot-toast";
 
 export const CustomerInvoicesPage = () => {
-    const { user } = useAuth();
+    const { user, formatMoney } = useAuth();
     const [invoices, setInvoices] = useState<InvoiceDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [processingId, setProcessingId] = useState<number | null>(null);
@@ -133,12 +133,12 @@ export const CustomerInvoicesPage = () => {
                                         </span>
                                     </td>
                                     <td className="px-6 py-4">
-                                        <div className="font-bold text-foreground">${inv.totalAmount.toFixed(2)}</div>
+                                        <div className="font-bold text-foreground">{formatMoney(inv.totalAmount)}</div>
                                         {inv.status === 2 && inv.amountPaid > 0 && (
-                                            <div className="text-xs text-green-400">Paid: ${inv.amountPaid.toFixed(2)}</div>
+                                            <div className="text-xs text-green-400">Paid: {formatMoney(inv.amountPaid)}</div>
                                         )}
                                         {(inv.status === 1 || inv.status === 3) && (
-                                            <div className="text-xs text-red-400">Due: ${(inv.totalAmount - inv.amountPaid).toFixed(2)}</div>
+                                            <div className="text-xs text-red-400">Due: {formatMoney(inv.totalAmount - inv.amountPaid)}</div>
                                         )}
                                     </td>
                                     <td className="px-6 py-4">{getStatusBadge(inv.status)}</td>

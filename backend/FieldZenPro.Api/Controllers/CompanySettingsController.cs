@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
 using FieldZenPro.Api.Middleware;
@@ -69,6 +69,7 @@ namespace FieldZenPro.Api.Controllers
                     settings.Tagline,
                     settings.NtnNumber,
                     settings.StrnNumber,
+                    settings.CountryCode,
                     settings.Currency,
                     settings.TimeZone,
                     settings.DefaultGstPercent,

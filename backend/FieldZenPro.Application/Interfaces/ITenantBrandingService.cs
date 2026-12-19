@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using FieldZenPro.Application.DTOs.Company;
 
 namespace FieldZenPro.Application.Interfaces
@@ -8,7 +8,7 @@ namespace FieldZenPro.Application.Interfaces
         Task<TenantSettingsDto> GetCurrentAsync();
         Task<TenantSettingsDto> GetForTenantAsync(int tenantId);
         Task<TenantSettingsDto> UpdateCurrentAsync(TenantSettingsDto dto);
-        Task EnsureDefaultSettingsAsync(int tenantId, string companyName);
+        Task EnsureDefaultSettingsAsync(int tenantId, string companyName, string? countryCode = null);
         void InvalidateCache(int tenantId);
     }
 }

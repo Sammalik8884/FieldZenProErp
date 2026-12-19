@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { arfExceptionApi, ArfExceptionRequestDto } from "../api/arfExceptionApi";
 import { toast } from "react-hot-toast";
+import { useAuth } from "../auth/AuthContext";
 
 const ArfExceptionsPage = () => {
+    const { formatMoney } = useAuth();
     const [requests, setRequests] = useState<ArfExceptionRequestDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedRequest, setSelectedRequest] = useState<ArfExceptionRequestDto | null>(null);
@@ -67,7 +69,7 @@ const ArfExceptionsPage = () => {
                             {requests.map(r => (
                                 <tr key={r.id} className="border-t">
                                     <td className="p-3 font-medium">{r.employeeEmail}</td>
-                                    <td className="p-3 text-primary font-bold">Rs {r.requestedAmount.toLocaleString()}</td>
+                                    <td className="p-3 text-primary font-bold">{formatMoney(r.requestedAmount)}</td>
                                     <td className="p-3 text-muted-foreground max-w-[200px] truncate" title={r.reason}>{r.reason}</td>
                                     <td className="p-3 whitespace-nowrap">{new Date(r.createdAt).toLocaleDateString()}</td>
                                     <td className="p-3">
@@ -103,7 +105,7 @@ const ArfExceptionsPage = () => {
                         <h2 className="text-xl font-bold mb-4">Review Request</h2>
                         <div className="space-y-4 mb-6 text-sm">
                             <p><strong>Employee:</strong> {selectedRequest.employeeEmail}</p>
-                            <p><strong>Amount:</strong> Rs {selectedRequest.requestedAmount.toLocaleString()}</p>
+                            <p><strong>Amount:</strong> {formatMoney(selectedRequest.requestedAmount)}</p>
                             <p><strong>Reason:</strong> {selectedRequest.reason}</p>
                             
                             <div>

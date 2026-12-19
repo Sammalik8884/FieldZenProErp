@@ -73,7 +73,8 @@ public class FzpFactory : WebApplicationFactory<Program>
             cfg.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["AI:Provider"] = "Fake",
-                ["AI:ApiKey"] = ""
+                ["AI:ApiKey"] = "",
+                ["Stripe:SecretKey"] = ""
             });
         });
         builder.ConfigureServices(services =>

@@ -20,6 +20,14 @@ import { toast } from "react-hot-toast";
 import { apiClient } from "../services/apiClient";
 import { authService } from "../services/authService";
 import { useAuth } from "../auth/AuthContext";
+import {
+    COUNTRY_OPTIONS,
+    CURRENCY_OPTIONS,
+    TIMEZONE_OPTIONS,
+    CountryCode,
+    getCountryProfile,
+    normalizeCountryCode
+} from "../utils/countryProfile";
 
 export interface WorkflowRulesDto {
     ceoEmails: string[];
@@ -64,6 +72,7 @@ export interface TenantSettingsDto {
     secondaryBankAccountTitle: string;
     secondaryBankIban: string;
     monthlyReportEmails: string;
+    countryCode: string;
     currency: string;
     timeZone: string;
     defaultGstPercent: number;
@@ -180,6 +189,7 @@ const EMPTY_SETTINGS: TenantSettingsDto = {
     secondaryBankAccountTitle: "",
     secondaryBankIban: "",
     monthlyReportEmails: "",
+    countryCode: "PK",
     currency: "PKR",
     timeZone: "Asia/Karachi",
     defaultGstPercent: 18,
@@ -299,7 +309,8 @@ export const CompanySettingsPage: React.FC = () => {
                 secondaryBankAccountTitle: s?.secondaryBankAccountTitle ?? "",
                 secondaryBankIban: s?.secondaryBankIban ?? "",
                 monthlyReportEmails: s?.monthlyReportEmails ?? "",
-                currency: s?.currency || "PKR",
+                countryCode: normalizeCountryCode(s?.countryCode),
+                currency: s?.currency || getCountryProfile(s?.countryCode).defaultCurrency,
                 timeZone: s?.timeZone || "Asia/Karachi",
                 defaultGstPercent: typeof s?.defaultGstPercent === "number" ? s.defaultGstPercent : 18,
                 defaultProvincialTaxPercent:
@@ -355,6 +366,46 @@ export const CompanySettingsPage: React.FC = () => {
 
     const updateField = <K extends keyof TenantSettingsDto>(field: K, value: TenantSettingsDto[K]) => {
         setSettings((prev) => ({ ...prev, [field]: value }));
+    };
+
+    const profile = useMemo(() => getCountryProfile(settings.countryCode), [settings.countryCode]);
+
+    const currencyOptions = useMemo(
+        () =>
+            CURRENCY_OPTIONS.some((o) => o.value === settings.currency) || !settings.currency
+                ? CURRENCY_OPTIONS
+                : [...CURRENCY_OPTIONS, { value: settings.currency, label: settings.currency }],
+        [settings.currency]
+    );
+
+    const timeZoneOptions = useMemo(
+        () =>
+            TIMEZONE_OPTIONS.some((o) => o.value === settings.timeZone) || !settings.timeZone
+                ? TIMEZONE_OPTIONS
+                : [...TIMEZONE_OPTIONS, { value: settings.timeZone, label: settings.timeZone }],
+        [settings.timeZone]
+    );
+
+    // Switching country re-seeds currency / time zone / tax % only when they still equal the previous profile's defaults.
+    const handleCountryChange = (nextCode: CountryCode) => {
+        setSettings((prev) => {
+            const prevProfile = getCountryProfile(prev.countryCode);
+            const nextProfile = getCountryProfile(nextCode);
+            return {
+                ...prev,
+                countryCode: nextProfile.code,
+                currency: prev.currency === prevProfile.defaultCurrency ? nextProfile.defaultCurrency : prev.currency,
+                timeZone: prev.timeZone === prevProfile.defaultTimeZone ? nextProfile.defaultTimeZone : prev.timeZone,
+                defaultGstPercent:
+                    prev.defaultGstPercent === prevProfile.defaultPrimaryTaxPercent
+                        ? nextProfile.defaultPrimaryTaxPercent
+                        : prev.defaultGstPercent,
+                defaultProvincialTaxPercent:
+                    prev.defaultProvincialTaxPercent === prevProfile.defaultSecondaryTaxPercent
+                        ? nextProfile.defaultSecondaryTaxPercent
+                        : prev.defaultProvincialTaxPercent
+            };
+        });
     };
 
     const handleSaveSettings = async (e?: React.FormEvent) => {
@@ -597,6 +648,25 @@ export const CompanySettingsPage: React.FC = () => {
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                            <div className="md:col-span-2 lg:col-span-3">
+                                <label className={labelClass} htmlFor="settings-country">Country &amp; Tax Profile</label>
+                                <select
+                                    id="settings-country"
+                                    data-testid="settings-country-select"
+                                    value={settings.countryCode}
+                                    onChange={(e) => handleCountryChange(e.target.value as CountryCode)}
+                                    className={inputClass}
+                                >
+                                    {COUNTRY_OPTIONS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="mt-1.5 text-xs text-muted-foreground">
+                                    Drives tax terminology ({profile.primaryTaxName} / {profile.secondaryTaxName}), currency, time zone and default rates.
+                                </p>
+                            </div>
                             <div>
                                 <label className={labelClass}>Display Name</label>
                                 <input
@@ -629,22 +699,22 @@ export const CompanySettingsPage: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className={labelClass}>NTN Number</label>
+                                <label className={labelClass}>{profile.primaryTaxIdLabel}</label>
                                 <input
                                     type="text"
                                     value={settings.ntnNumber}
                                     onChange={(e) => updateField("ntnNumber", e.target.value)}
-                                    placeholder="e.g. 1234567-8"
+                                    placeholder={`Enter ${profile.primaryTaxIdShort}`}
                                     className={inputClass}
                                 />
                             </div>
                             <div>
-                                <label className={labelClass}>STRN / Sales Tax Reg. No.</label>
+                                <label className={labelClass}>{profile.secondaryTaxIdLabel}</label>
                                 <input
                                     type="text"
                                     value={settings.strnNumber}
                                     onChange={(e) => updateField("strnNumber", e.target.value)}
-                                    placeholder="e.g. 32-77-8761-000-00"
+                                    placeholder={`Enter ${profile.secondaryTaxIdShort}`}
                                     className={inputClass}
                                 />
                             </div>
@@ -665,7 +735,7 @@ export const CompanySettingsPage: React.FC = () => {
                                     type="text"
                                     value={settings.phone}
                                     onChange={(e) => updateField("phone", e.target.value)}
-                                    placeholder="+92 21 0000 0000"
+                                    placeholder={profile.phonePlaceholder}
                                     className={inputClass}
                                 />
                             </div>
@@ -675,7 +745,7 @@ export const CompanySettingsPage: React.FC = () => {
                                     type="text"
                                     value={settings.secondaryPhone}
                                     onChange={(e) => updateField("secondaryPhone", e.target.value)}
-                                    placeholder="+92 300 0000000"
+                                    placeholder={profile.phonePlaceholder}
                                     className={inputClass}
                                 />
                             </div>
@@ -969,13 +1039,18 @@ export const CompanySettingsPage: React.FC = () => {
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
                             <div>
                                 <label className={labelClass}>Default Currency</label>
-                                <input
-                                    type="text"
+                                <select
+                                    data-testid="settings-currency-select"
                                     value={settings.currency}
-                                    onChange={(e) => updateField("currency", e.target.value.toUpperCase())}
-                                    placeholder="PKR"
-                                    className={`${inputClass} font-mono uppercase`}
-                                />
+                                    onChange={(e) => updateField("currency", e.target.value)}
+                                    className={inputClass}
+                                >
+                                    {currencyOptions.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                             <div>
                                 <label className={labelClass}>Time Zone</label>
@@ -984,16 +1059,15 @@ export const CompanySettingsPage: React.FC = () => {
                                     onChange={(e) => updateField("timeZone", e.target.value)}
                                     className={inputClass}
                                 >
-                                    <option value="Asia/Karachi">Asia/Karachi (PKT)</option>
-                                    <option value="Asia/Dubai">Asia/Dubai (GST)</option>
-                                    <option value="Asia/Riyadh">Asia/Riyadh (AST)</option>
-                                    <option value="UTC">UTC</option>
-                                    <option value="Europe/London">Europe/London (GMT/BST)</option>
-                                    <option value="America/New_York">America/New_York (EST/EDT)</option>
+                                    {timeZoneOptions.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                        </option>
+                                    ))}
                                 </select>
                             </div>
                             <div>
-                                <label className={labelClass}>Default GST (%)</label>
+                                <label className={labelClass}>Default {profile.primaryTaxName} (%)</label>
                                 <input
                                     type="number"
                                     step="0.01"
@@ -1005,7 +1079,7 @@ export const CompanySettingsPage: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className={labelClass}>Provincial Tax (%)</label>
+                                <label className={labelClass}>{profile.secondaryTaxName} (%)</label>
                                 <input
                                     type="number"
                                     step="0.01"

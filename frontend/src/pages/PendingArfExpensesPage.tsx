@@ -7,7 +7,7 @@ import { AlertCircle, CheckCircle, PlusCircle, FileText } from "lucide-react";
 
 export const PendingArfExpensesPage = () => {
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, formatMoney } = useAuth();
     const [loading, setLoading] = useState(true);
     const [pendingArfs, setPendingArfs] = useState<any[]>([]);
 
@@ -127,15 +127,15 @@ export const PendingArfExpensesPage = () => {
                                             </div>
                                             <div>
                                                 <p className="text-xs text-muted-foreground">Released</p>
-                                                <p className="font-medium text-emerald-600">Rs {arf.released.toLocaleString()}</p>
+                                                <p className="font-medium text-emerald-600">{formatMoney(arf.released)}</p>
                                             </div>
                                             <div>
                                                 <p className="text-xs text-muted-foreground">Submitted</p>
-                                                <p className="font-medium">Rs {arf.consumed.toLocaleString()}</p>
+                                                <p className="font-medium">{formatMoney(arf.consumed)}</p>
                                             </div>
                                             <div>
                                                 <p className="text-xs text-muted-foreground">Remaining</p>
-                                                <p className="font-bold text-amber-600">Rs {arf.remaining.toLocaleString()}</p>
+                                                <p className="font-bold text-amber-600">{formatMoney(arf.remaining)}</p>
                                             </div>
                                         </div>
 

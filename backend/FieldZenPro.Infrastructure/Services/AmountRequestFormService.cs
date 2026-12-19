@@ -28,6 +28,7 @@ namespace FieldZenPro.Infrastructure.Services
         private readonly ITenantPermissionService _permissions;
         private readonly IConfiguration _config;
         private readonly ILogger<AmountRequestFormService> _logger;
+        private readonly IHrmIntegrationService _hrm;
 
         public AmountRequestFormService(
             ApplicationDbContext context,
@@ -40,8 +41,10 @@ namespace FieldZenPro.Infrastructure.Services
             ITenantBrandingService branding,
             ITenantPermissionService permissions,
             IConfiguration config,
-            ILogger<AmountRequestFormService> logger)
+            ILogger<AmountRequestFormService> logger,
+            IHrmIntegrationService hrm)
         {
+            _hrm = hrm;
             _docNumbers = docNumbers;
             _context = context;
             _currentUserService = currentUserService;
@@ -519,22 +522,24 @@ namespace FieldZenPro.Infrastructure.Services
                 }
                 catch (Exception ex) { _logger.LogWarning(ex, "Failed to resolve Director ARF emails."); }
 
+                var arfSettings = await _branding.GetForTenantAsync(arfTenantId);
+                var arfCurrency = string.IsNullOrWhiteSpace(arfSettings.Currency) ? "PKR" : arfSettings.Currency.Trim().ToUpperInvariant();
                 // In-App notification to CEO + Director
                 await NotifyStageAndCeoAsync(
                     arfTenantId,
                     "director",
                     "New Amount Request Submitted",
-                    $"{entity.EmployeeName} submitted a new ARF ({entity.ArfNumber}) for Rs {entity.AdvanceRequested}. Awaiting your approval.",
+                    $"{entity.EmployeeName} submitted a new ARF ({entity.ArfNumber}) for {arfCurrency} {entity.AdvanceRequested}. Awaiting your approval.",
                     entity.Id
                 );
 
                 // Notify Accounts for info
-                await SendAccountsArfEmailAsync(entity, $"A new amount advance request of {entity.AdvanceRequested} has been submitted by {entity.EmployeeName}. This is for your information only; it is currently waiting for Director approval.");
+                await SendAccountsArfEmailAsync(entity, $"A new amount advance request of {arfCurrency} {entity.AdvanceRequested} has been submitted by {entity.EmployeeName}. This is for your information only; it is currently waiting for Director approval.");
 
                 await NotifyAuditorsAsync(
                     arfTenantId,
                     "Amount Request Notification",
-                    $"{entity.EmployeeName} submitted a new ARF ({entity.ArfNumber}) for Rs {entity.AdvanceRequested}. Awaiting Director approval.",
+                    $"{entity.EmployeeName} submitted a new ARF ({entity.ArfNumber}) for {arfCurrency} {entity.AdvanceRequested}. Awaiting Director approval.",
                     entity.Id
                 );
             }
@@ -554,6 +559,8 @@ namespace FieldZenPro.Infrastructure.Services
                 }
                 catch (Exception ex) { _logger.LogWarning(ex, "Failed to resolve CEO ARF emails."); }
 
+                var arfSettings = await _branding.GetForTenantAsync(arfTenantId);
+                var arfCurrency = string.IsNullOrWhiteSpace(arfSettings.Currency) ? "PKR" : arfSettings.Currency.Trim().ToUpperInvariant();
                 // In-App notification to CEO
                 try
                 {
@@ -563,7 +570,7 @@ namespace FieldZenPro.Infrastructure.Services
                         await _notificationService.CreateNotificationAsync(
                             userId: ceo.Id,
                             title: "ARF Pending Your Approval",
-                            message: $"ARF {entity.ArfNumber} by {entity.EmployeeName} (Rs {entity.AdvanceRequested}) has been automatically approved by the Director and is awaiting your approval.",
+                            message: $"ARF {entity.ArfNumber} by {entity.EmployeeName} ({arfCurrency} {entity.AdvanceRequested}) has been automatically approved by the Director and is awaiting your approval.",
                             type: "ARF",
                             targetId: entity.Id
                         );
@@ -572,12 +579,12 @@ namespace FieldZenPro.Infrastructure.Services
                 catch (Exception ex) { _logger.LogWarning(ex, "Failed to send CEO in-app notification for ARF {ArfId}.", entity.Id); }
 
                 // Notify Accounts for info
-                await SendAccountsArfEmailAsync(entity, $"A new amount advance request of {entity.AdvanceRequested} has been submitted by {entity.EmployeeName}. This is for your information only; it is currently waiting for CEO approval.");
+                await SendAccountsArfEmailAsync(entity, $"A new amount advance request of {arfCurrency} {entity.AdvanceRequested} has been submitted by {entity.EmployeeName}. This is for your information only; it is currently waiting for CEO approval.");
 
                 await NotifyAuditorsAsync(
                     arfTenantId,
                     "Amount Request Notification",
-                    $"{entity.EmployeeName} submitted ARF {entity.ArfNumber} for Rs {entity.AdvanceRequested}. Awaiting CEO approval.",
+                    $"{entity.EmployeeName} submitted ARF {entity.ArfNumber} for {arfCurrency} {entity.AdvanceRequested}. Awaiting CEO approval.",
                     entity.Id
                 );
             }
@@ -591,6 +598,8 @@ namespace FieldZenPro.Infrastructure.Services
             if (entity == null) throw new Exception("Form not found");
 
             var arfTenantId = entity.TenantId > 0 ? entity.TenantId : (_currentUserService.TenantId ?? 0);
+            var arfSettings = await _branding.GetForTenantAsync(arfTenantId);
+            var arfCurrency = string.IsNullOrWhiteSpace(arfSettings.Currency) ? "PKR" : arfSettings.Currency.Trim().ToUpperInvariant();
 
             if (dto.ApproverRole == "Director")
             {
@@ -629,7 +638,7 @@ namespace FieldZenPro.Infrastructure.Services
                             await _notificationService.CreateNotificationAsync(
                                 userId: ceo.Id,
                                 title: "ARF Pending Your Approval",
-                                message: $"ARF {entity.ArfNumber} by {entity.EmployeeName} (Rs {entity.AdvanceRequested}) has been approved by the Director and is awaiting your approval.",
+                                message: $"ARF {entity.ArfNumber} by {entity.EmployeeName} ({arfCurrency} {entity.AdvanceRequested}) has been approved by the Director and is awaiting your approval.",
                                 type: "ARF",
                                 targetId: entity.Id
                             );
@@ -661,7 +670,7 @@ namespace FieldZenPro.Infrastructure.Services
                     await NotifyAuditorsAsync(
                         arfTenantId,
                         "ARF Ready for Release",
-                        $"ARF {entity.ArfNumber} by {entity.EmployeeName} (Rs {entity.AdvanceRequested}) has been approved by the CEO and is ready for release.",
+                        $"ARF {entity.ArfNumber} by {entity.EmployeeName} ({arfCurrency} {entity.AdvanceRequested}) has been approved by the CEO and is ready for release.",
                         entity.Id
                     );
                 }
@@ -755,11 +764,13 @@ namespace FieldZenPro.Infrastructure.Services
                             
                         if (user != null)
                         {
+                            var relSettings = await _branding.GetForTenantAsync(entity.TenantId > 0 ? entity.TenantId : (tenantId ?? 0));
+                            var relCurrency = string.IsNullOrWhiteSpace(relSettings.Currency) ? "PKR" : relSettings.Currency.Trim().ToUpperInvariant();
                             string siteNameStr = entity.Site?.Name ?? entity.CustomSiteName ?? "N/A";
                             await _notificationService.CreateNotificationAsync(
                                 user.Id,
                                 "Amount Released",
-                                $"Your payment has been released. ARF Number: {entity.ArfNumber}, Amount: Rs {dto.ReleasedAmount}, Site: {siteNameStr}",
+                                $"Your payment has been released. ARF Number: {entity.ArfNumber}, Amount: {relCurrency} {dto.ReleasedAmount}, Site: {siteNameStr}",
                                 "ArfReleased",
                                 entity.Id
                             );
@@ -771,6 +782,7 @@ namespace FieldZenPro.Infrastructure.Services
             catch (Exception) { }
 
             await _context.SaveChangesAsync();
+            await _hrm.OnArfPaymentAsync(entity.Id); // reconciles a linked HRM voucher (never throws)
             return await GetByIdAsync(entity.Id);
         }
 
@@ -877,6 +889,7 @@ namespace FieldZenPro.Infrastructure.Services
 
             _context.AmountRequestPayments.Add(payment);
             await _context.SaveChangesAsync();
+            await _hrm.OnArfPaymentAsync(id); // reconciles a linked HRM voucher (never throws)
 
             return await GetByIdAsync(id);
         }
@@ -982,17 +995,11 @@ namespace FieldZenPro.Infrastructure.Services
                 var currentUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == entity.EmployeeEmail);
                 var designation = currentUser?.Designation ?? "N/A";
 
-                TimeZoneInfo pktZone;
-                try
-                {
-                    pktZone = TimeZoneInfo.FindSystemTimeZoneById("Pakistan Standard Time");
-                }
-                catch (TimeZoneNotFoundException)
-                {
-                    try { pktZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Karachi"); }
-                    catch { pktZone = TimeZoneInfo.Utc; }
-                }
-                var pktTime = TimeZoneInfo.ConvertTimeFromUtc(entity.CreatedAt, pktZone);
+                var tenantId = entity.TenantId > 0 ? entity.TenantId : (_currentUserService.TenantId ?? 0);
+                var arfSettings = await _branding.GetForTenantAsync(tenantId);
+                var arfCurrency = string.IsNullOrWhiteSpace(arfSettings.Currency) ? "PKR" : arfSettings.Currency.Trim().ToUpperInvariant();
+                var tzLabel = string.IsNullOrWhiteSpace(arfSettings.TimeZone) ? "Asia/Karachi" : arfSettings.TimeZone.Trim();
+                var localTime = FieldZenPro.Application.Common.CountryProfileHelper.ConvertFromUtc(entity.CreatedAt, tzLabel);
 
                 string body = $@"<p>{subjectTemplate}</p>
                     <br/>
@@ -1000,16 +1007,15 @@ namespace FieldZenPro.Infrastructure.Services
                     <p><strong>Requestee Name:</strong> <mark>{entity.EmployeeName}</mark></p>
                     <p><strong>Requestee Designation/Department:</strong> <mark>{designation}</mark></p>
                     <p><strong>Location:</strong> <mark>{location}</mark></p>
-                    <p><strong>Amount Requested:</strong> Rs {entity.AdvanceRequested}</p>
+                    <p><strong>Amount Requested:</strong> {arfCurrency} {entity.AdvanceRequested}</p>
                     <p><strong>Account Details:</strong> {entity.AccountDetail}</p>
                     <p><strong>Current Status:</strong> {entity.Status}</p>
-                    <p><strong>Requested Time:</strong> {pktTime:g} (PKT)</p>
+                    <p><strong>Requested Time:</strong> {localTime:g} ({tzLabel})</p>
                     <br/>
                     <p><a href='{LoginUrl}'>Click here to log in to the system</a></p>";
 
                 string subject = $"Amount Request Notification - {entity.EmployeeName} ({entity.ArfNumber})";
 
-                var tenantId = entity.TenantId > 0 ? entity.TenantId : (_currentUserService.TenantId ?? 0);
                 var recipients = await _permissions.GetWorkflowEmailsAsync(tenantId, "accounts");
                 foreach (var recipient in recipients)
                 {

@@ -5,8 +5,10 @@ import { Loader2, Plus, Edit, Trash, X, FileText, Eye, Download, ArrowLeft } fro
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import { useAuth } from '../auth/AuthContext';
 
 const ManageChequesPage: React.FC = () => {
+    const { formatMoney } = useAuth();
     const [cheques, setCheques] = useState<ChequeDto[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -123,14 +125,14 @@ const ManageChequesPage: React.FC = () => {
         doc.text(`Cheque Ledger — ${c.chequeNumber}`, 14, 18);
         doc.setFontSize(10);
         doc.text(`Bank: ${c.bankName || '-'}  |  Account: ${c.accountName} (${c.accountNumber})`, 14, 26);
-        doc.text(`Initial: ${c.initialAmount.toLocaleString()}  |  Released: ${c.releasedAmount.toLocaleString()}  |  Remaining: ${c.remainingBalance.toLocaleString()}`, 14, 32);
+        doc.text(`Initial: ${formatMoney(c.initialAmount)}  |  Released: ${formatMoney(c.releasedAmount)}  |  Remaining: ${formatMoney(c.remainingBalance)}`, 14, 32);
 
         autoTable(doc, {
             startY: 38,
             head: [['ARF#', 'Employee', 'Site', 'Amount', 'Date', 'Remarks']],
             body: ledger.payments.map(p => [
                 p.arfNumber, p.employeeName, p.siteName,
-                p.releasedAmount.toLocaleString(),
+                formatMoney(p.releasedAmount),
                 p.releasedDate ? new Date(p.releasedDate).toLocaleDateString() : '-',
                 p.remarks
             ])
@@ -173,9 +175,9 @@ const ManageChequesPage: React.FC = () => {
             head: [['Cheque#', 'Bank', 'Account Name', 'Acc#', 'Initial', 'Released', 'Remaining']],
             body: cheques.map(c => [
                 c.chequeNumber, c.bankName || '-', c.accountName || '-', c.accountNumber || '-',
-                c.initialAmount.toLocaleString(),
-                c.releasedAmount.toLocaleString(),
-                c.remainingBalance.toLocaleString()
+                formatMoney(c.initialAmount),
+                formatMoney(c.releasedAmount),
+                formatMoney(c.remainingBalance)
             ])
         });
         doc.save('Cheques_Summary.pdf');
@@ -225,7 +227,7 @@ const ManageChequesPage: React.FC = () => {
                     ].map(card => (
                         <div key={card.label} className="bg-card rounded-xl border border-border/50 p-4 text-center">
                             <p className="text-xs text-muted-foreground mb-1">{card.label}</p>
-                            <p className={`text-xl font-bold ${card.color}`}>PKR {card.value.toLocaleString()}</p>
+                            <p className={`text-xl font-bold ${card.color}`}>{formatMoney(card.value)}</p>
                         </div>
                     ))}
                 </div>
@@ -257,7 +259,7 @@ const ManageChequesPage: React.FC = () => {
                                             <td className="px-4 py-3 font-medium text-primary">{p.arfNumber}</td>
                                             <td className="px-4 py-3">{p.employeeName}</td>
                                             <td className="px-4 py-3">{p.siteName || '-'}</td>
-                                            <td className="px-4 py-3 text-right font-semibold text-red-600">PKR {p.releasedAmount.toLocaleString()}</td>
+                                            <td className="px-4 py-3 text-right font-semibold text-red-600">{formatMoney(p.releasedAmount)}</td>
                                             <td className="px-4 py-3">{p.releasedDate ? new Date(p.releasedDate).toLocaleDateString() : '-'}</td>
                                             <td className="px-4 py-3 text-muted-foreground">{p.remarks}</td>
                                             <td className="px-4 py-3 text-center">
@@ -402,10 +404,10 @@ const ManageChequesPage: React.FC = () => {
                                         <td className="px-4 py-3">{c.bankName || '—'}</td>
                                         <td className="px-4 py-3">{c.accountName || '—'}</td>
                                         <td className="px-4 py-3">{c.accountNumber || '—'}</td>
-                                        <td className="px-4 py-3 text-right">{c.initialAmount.toLocaleString()}</td>
-                                        <td className="px-4 py-3 text-right text-red-500">{c.releasedAmount.toLocaleString()}</td>
+                                        <td className="px-4 py-3 text-right">{formatMoney(c.initialAmount)}</td>
+                                        <td className="px-4 py-3 text-right text-red-500">{formatMoney(c.releasedAmount)}</td>
                                         <td className="px-4 py-3 text-right">
-                                            <span className={`font-bold ${c.remainingBalance <= 0 ? 'text-red-600' : 'text-green-600'}`}>{c.remainingBalance.toLocaleString()}</span>
+                                            <span className={`font-bold ${c.remainingBalance <= 0 ? 'text-red-600' : 'text-green-600'}`}>{formatMoney(c.remainingBalance)}</span>
                                         </td>
                                         <td className="px-4 py-3">
                                             {c.pictureUrl ? <a href={c.pictureUrl} target="_blank" rel="noreferrer" className="text-blue-500 underline text-xs">View</a> : <span className="text-muted-foreground text-xs">—</span>}

@@ -174,7 +174,7 @@ namespace FieldZenPro.Api.Controllers
                 if (quoteDto == null) return NotFound(new { Message = "Quotation not found" });
 
                 var settings = await _branding.GetCurrentAsync();
-                var excelFileBytes = _quotationExcelService.GenerateExcel(quoteDto, settings.LegalName, settings.Tagline);
+                var excelFileBytes = _quotationExcelService.GenerateExcel(quoteDto, settings.LegalName, settings.Tagline, settings.CountryCode);
 
                 string fileName = $"{quoteDto.QuoteNumber}.xlsx";
                 return File(excelFileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);

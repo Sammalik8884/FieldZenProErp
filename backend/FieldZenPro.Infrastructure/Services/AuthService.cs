@@ -1,8 +1,9 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using FieldZenPro.Application.Common;
 using FieldZenPro.Application.DTOs;
 using FieldZenPro.Application.DTOs.CRM;
 using FieldZenPro.Application.Exceptions;
@@ -60,9 +61,13 @@ namespace FieldZenPro.Infrastructure.Services
 
         public async Task<string> RegisterAsync(RegisterRequest request)
         {
+            var regProfile = CountryProfileHelper.Get(request.CountryCode);
             var newTenant = new Tenant
             {
                 CompanyName = request.CompanyName,
+                CountryCode = regProfile.Code,
+                BillingCurrency = regProfile.DefaultCurrency,
+                MonthlyFeePkr = regProfile.DefaultMonthlyFee,
                 SubscriptionPlan = "Trial",
                 CreatedAt = DateTime.UtcNow,
                 TrialStartedAt = DateTime.UtcNow,
@@ -75,7 +80,7 @@ namespace FieldZenPro.Infrastructure.Services
 
             if (newTenant.Id == 0) throw new Exception("DB failed to generate ID");
 
-            await _branding.EnsureDefaultSettingsAsync(newTenant.Id, request.CompanyName);
+            await _branding.EnsureDefaultSettingsAsync(newTenant.Id, request.CompanyName, regProfile.Code);
 
             var user = new AppUser
             {

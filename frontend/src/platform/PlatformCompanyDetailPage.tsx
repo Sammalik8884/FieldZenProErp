@@ -28,8 +28,15 @@ import { setImpersonationSession } from "../services/apiClient";
 import { clearTrialCache } from "../components/TrialBanner";
 import { extractPlatformError, platformApi } from "./platformApi";
 import {
+    COUNTRY_OPTIONS,
+    CURRENCY_OPTIONS,
+    CountryCode,
+    formatCompanyMoney,
+    getCountryProfile,
+    normalizeCountryCode,
+} from "../utils/countryProfile";
+import {
     ALL_MODULE_KEYS,
-    PAKISTAN_CITIES,
     PAYMENT_METHODS,
     PLAN_TIER_PRESETS,
     PLATFORM_MODULES,
@@ -38,8 +45,12 @@ import {
     PlatformTenantUserDto,
     TENANT_ROLES,
     UpdatePlatformTenantPayload,
-    formatPkr,
     formatPlatformDate,
+    getInvoiceAmount,
+    getInvoiceCurrency,
+    getPresetFee,
+    getTenantCurrency,
+    getTenantFee,
     getTenantStatusMeta,
 } from "./platformTypes";
 
@@ -70,6 +81,8 @@ export const PlatformCompanyDetailPage: React.FC = () => {
 
     // Editable Plan, Limits & Modules Form State
     const [companyName, setCompanyName] = useState("");
+    const [countryCode, setCountryCode] = useState<CountryCode>("PK");
+    const [billingCurrency, setBillingCurrency] = useState<string>("PKR");
     const [contactEmail, setContactEmail] = useState("");
     const [contactPhone, setContactPhone] = useState("");
     const [city, setCity] = useState("");
@@ -111,14 +124,17 @@ export const PlatformCompanyDetailPage: React.FC = () => {
     const [payInvoiceTarget, setPayInvoiceTarget] = useState<PlatformInvoiceDto | null>(null);
 
     const populateFormFromTenant = (data: PlatformTenantDetail) => {
+        const normCountry = normalizeCountryCode(data.countryCode);
         setCompanyName(data.companyName || "");
+        setCountryCode(normCountry);
+        setBillingCurrency(getTenantCurrency(data));
         setContactEmail(data.contactEmail || "");
         setContactPhone(data.contactPhone || "");
         setCity(data.city || "");
         setNtnNumber(data.ntnNumber || "");
         setNotes(data.notes || "");
         setPlanTier(data.planTier || "Growth");
-        setMonthlyFeePkr(data.monthlyFeePkr ?? 0);
+        setMonthlyFeePkr(getTenantFee(data));
         setBillingCycle(data.billingCycle || "Monthly");
         setSubscriptionExpiresAt(toDateInputValue(data.subscriptionExpiresAt));
         setMaxUsers(data.maxUsers ?? 10);
@@ -162,7 +178,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
             const list = await platformApi.listInvoices({ tenantId });
             setInvoices(list);
         } catch (err) {
-            toast.error(extractPlatformError(err, "Failed to load PKR billing invoices."));
+            toast.error(extractPlatformError(err, "Failed to load billing invoices."));
         } finally {
             setInvoicesLoading(false);
         }
@@ -205,11 +221,15 @@ export const PlatformCompanyDetailPage: React.FC = () => {
     const isDeleted = Boolean(tenant.deletedAt);
     const isSuspended = !tenant.isActive || Boolean(tenant.suspendedAt);
     const statusMeta = getTenantStatusMeta(tenant);
+    const detailProfile = getCountryProfile(countryCode);
+    const tenantDisplayCurrency = getTenantCurrency(tenant);
+    const tenantDisplayProfile = getCountryProfile(tenant.countryCode);
 
     const handleSaveConfig = async (e: React.FormEvent) => {
         e.preventDefault();
         setSavingConfig(true);
         try {
+            const feeAmount = Number(monthlyFeePkr) || 0;
             const payload: UpdatePlatformTenantPayload = {
                 companyName: companyName.trim(),
                 contactEmail: contactEmail.trim() || null,
@@ -217,8 +237,11 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                 city: city.trim() || null,
                 ntnNumber: ntnNumber.trim() || null,
                 notes: notes.trim() || null,
+                countryCode,
+                billingCurrency,
                 planTier,
-                monthlyFeePkr: Number(monthlyFeePkr) || 0,
+                monthlyFeePkr: feeAmount,
+                monthlyFee: feeAmount,
                 billingCycle,
                 subscriptionExpiresAt: subscriptionExpiresAt
                     ? new Date(`${subscriptionExpiresAt}T23:59:59Z`).toISOString()
@@ -395,12 +418,17 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                             <span>
                                 Plan:{" "}
                                 <strong className="text-[#101828]">
-                                    {tenant.planTier} ({formatPkr(tenant.monthlyFeePkr)} /{" "}
+                                    {tenant.planTier} ({formatCompanyMoney(getTenantFee(tenant), tenantDisplayCurrency)} /{" "}
                                     {tenant.billingCycle || "Monthly"})
                                 </strong>
                             </span>
+                            <span>Country: {(tenant.countryCode || "PK").toUpperCase()}</span>
                             {tenant.city && <span>City: {tenant.city}</span>}
-                            {tenant.ntnNumber && <span>NTN: {tenant.ntnNumber}</span>}
+                            {tenant.ntnNumber && (
+                                <span>
+                                    {tenantDisplayProfile.primaryTaxIdShort}: {tenant.ntnNumber}
+                                </span>
+                            )}
                             <span>
                                 Expires:{" "}
                                 <strong className="text-[#101828]">
@@ -590,7 +618,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                     }`}
                 >
                     <Banknote className="w-3.5 h-3.5" />
-                    <span>PKR Billing</span>
+                    <span>Subscriptions &amp; Billing</span>
                 </button>
                 <button
                     type="button"
@@ -614,10 +642,10 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e7eb] pb-3">
                             <div>
                                 <h2 className="text-base font-bold text-[#101828]">
-                                    Company Profile, PKR Subscription & Quotas
+                                    Company Profile, {billingCurrency} Subscription &amp; Quotas
                                 </h2>
                                 <p className="text-xs text-[#676767]">
-                                    Adjust commercial terms, seat caps, concurrent session limits, and overdue enforcement.
+                                    Adjust commercial terms, country/currency, seat caps, concurrent session limits, and overdue enforcement.
                                 </p>
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -627,7 +655,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                         type="button"
                                         onClick={() => {
                                             setPlanTier(p.tier);
-                                            setMonthlyFeePkr(p.monthlyFeePkr);
+                                            setMonthlyFeePkr(getPresetFee(p.tier, countryCode));
                                             setMaxUsers(p.maxUsers);
                                             setMaxSessionsPerUser(p.maxSessionsPerUser);
                                             setAiMonthlyQuota(p.aiMonthlyQuota);
@@ -671,13 +699,50 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                             </div>
                             <div>
                                 <label className="block font-semibold text-[#364153] mb-1">
+                                    Country / Region
+                                </label>
+                                <select
+                                    value={countryCode}
+                                    onChange={(e) => {
+                                        const next = e.target.value as CountryCode;
+                                        const nextProf = getCountryProfile(next);
+                                        setCountryCode(next);
+                                        setBillingCurrency(nextProf.defaultCurrency);
+                                    }}
+                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                                >
+                                    {COUNTRY_OPTIONS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block font-semibold text-[#364153] mb-1">
+                                    Billing Currency
+                                </label>
+                                <select
+                                    value={billingCurrency}
+                                    onChange={(e) => setBillingCurrency(e.target.value)}
+                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                                >
+                                    {CURRENCY_OPTIONS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block font-semibold text-[#364153] mb-1">
                                     Contact Phone
                                 </label>
                                 <input
                                     type="text"
                                     value={contactPhone}
                                     onChange={(e) => setContactPhone(e.target.value)}
-                                    placeholder="+92 300 0000000"
+                                    placeholder={detailProfile.phonePlaceholder}
                                     className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
                                 />
                             </div>
@@ -693,14 +758,14 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
                                 />
                                 <datalist id="fzp-detail-cities">
-                                    {PAKISTAN_CITIES.map((c) => (
+                                    {detailProfile.sampleCities.map((c) => (
                                         <option key={c} value={c} />
                                     ))}
                                 </datalist>
                             </div>
                             <div>
                                 <label className="block font-semibold text-[#364153] mb-1">
-                                    FBR NTN Number
+                                    {detailProfile.primaryTaxIdLabel}
                                 </label>
                                 <input
                                     type="text"
@@ -727,12 +792,12 @@ export const PlatformCompanyDetailPage: React.FC = () => {
 
                             <div>
                                 <label className="block font-semibold text-[#364153] mb-1">
-                                    Monthly Fee (PKR)
+                                    Monthly Fee ({billingCurrency})
                                 </label>
                                 <input
                                     type="number"
                                     min={0}
-                                    step={500}
+                                    step={billingCurrency === "PKR" ? 500 : 1}
                                     value={monthlyFeePkr}
                                     onChange={(e) => setMonthlyFeePkr(Number(e.target.value))}
                                     className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#e42b0c]"
@@ -1081,16 +1146,16 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                 </div>
             )}
 
-            {/* ── TAB 3: PKR Billing ──────────────────────────────────────────── */}
+            {/* ── TAB 3: Subscriptions & Billing ─────────────────────────────── */}
             {activeTab === "billing" && (
                 <div className="bg-white border border-[#e5e7eb] rounded-lg overflow-hidden shadow-2xs">
                     <div className="px-6 py-4 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <h2 className="text-base font-bold text-[#101828]">
-                                PKR Subscription Invoices · {tenant.companyName}
+                                Subscription Invoices · {tenant.companyName}
                             </h2>
                             <p className="text-xs text-[#676767]">
-                                Issue PKR invoices and record offline Raast, IBFT Bank Transfer, JazzCash, Easypaisa, or Cheque payments.
+                                Issue multi-currency subscription invoices and record Stripe/Card, ACH/Wire, Bank Transfer, Raast, or Cheque payments.
                             </p>
                         </div>
 
@@ -1100,7 +1165,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white text-xs font-semibold cursor-pointer"
                         >
                             <Plus className="w-3.5 h-3.5" />
-                            <span>+ Create PKR Invoice</span>
+                            <span>+ Create Invoice</span>
                         </button>
                     </div>
 
@@ -1109,7 +1174,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                             <thead className="bg-[#f5f5f5] border-b border-[#e5e7eb] text-[#4a5565] uppercase tracking-wider font-semibold">
                                 <tr>
                                     <th className="px-5 py-3">Invoice / Period</th>
-                                    <th className="px-5 py-3">Amount (PKR)</th>
+                                    <th className="px-5 py-3">Amount</th>
                                     <th className="px-5 py-3">Due Date</th>
                                     <th className="px-5 py-3">Status</th>
                                     <th className="px-5 py-3">Payment Reference</th>
@@ -1127,7 +1192,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 ) : invoices.length === 0 ? (
                                     <tr>
                                         <td colSpan={6} className="py-12 text-center text-[#676767]">
-                                            No PKR billing invoices issued for this company yet.
+                                            No subscription billing invoices issued for this company yet.
                                         </td>
                                     </tr>
                                 ) : (
@@ -1146,7 +1211,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                                     </div>
                                                 </td>
                                                 <td className="px-5 py-3.5 font-bold text-[#101828]">
-                                                    {formatPkr(inv.amountPkr)}
+                                                    {formatCompanyMoney(getInvoiceAmount(inv), getInvoiceCurrency(inv))}
                                                 </td>
                                                 <td className="px-5 py-3.5 text-[#364153]">
                                                     {formatPlatformDate(inv.dueDate)}
@@ -1330,7 +1395,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 rows={3}
                                 value={suspendReason}
                                 onChange={(e) => setSuspendReason(e.target.value)}
-                                placeholder="e.g. Overdue PKR invoice INV-104 past grace period"
+                                placeholder="e.g. Overdue subscription invoice INV-104 past grace period"
                                 className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-xs focus:outline-none focus:border-[#e42b0c]"
                             />
                         </div>
@@ -1521,12 +1586,13 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                 />
             )}
 
-            {/* ── MODAL: Create PKR Invoice ───────────────────────────────────── */}
+            {/* ── MODAL: Create Invoice ───────────────────────────────────────── */}
             {createInvoiceOpen && (
                 <CreateCompanyInvoiceModal
                     tenantId={tenant.id}
                     companyName={tenant.companyName}
-                    defaultAmountPkr={tenant.monthlyFeePkr}
+                    defaultAmountPkr={getTenantFee(tenant)}
+                    defaultCurrency={tenantDisplayCurrency}
                     onClose={() => setCreateInvoiceOpen(false)}
                     onCreated={() => {
                         setCreateInvoiceOpen(false);
@@ -1888,9 +1954,10 @@ export const CreateCompanyInvoiceModal: React.FC<{
     tenantId: number;
     companyName: string;
     defaultAmountPkr: number;
+    defaultCurrency?: string;
     onClose: () => void;
     onCreated: () => void;
-}> = ({ tenantId, companyName, defaultAmountPkr, onClose, onCreated }) => {
+}> = ({ tenantId, companyName, defaultAmountPkr, defaultCurrency = "PKR", onClose, onCreated }) => {
     const now = new Date();
     const defaultPeriod = now.toLocaleDateString("en-US", { month: "long", year: "numeric" });
     const defaultDue = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
@@ -1898,7 +1965,8 @@ export const CreateCompanyInvoiceModal: React.FC<{
         .slice(0, 10);
 
     const [periodLabel, setPeriodLabel] = useState(defaultPeriod);
-    const [amountPkr, setAmountPkr] = useState(defaultAmountPkr || 30000);
+    const [currency, setCurrency] = useState(defaultCurrency || "PKR");
+    const [amountPkr, setAmountPkr] = useState(defaultAmountPkr || (defaultCurrency === "USD" ? 399 : 30000));
     const [dueDate, setDueDate] = useState(defaultDue);
     const [notes, setNotes] = useState("");
     const [saving, setSaving] = useState(false);
@@ -1907,17 +1975,20 @@ export const CreateCompanyInvoiceModal: React.FC<{
         e.preventDefault();
         setSaving(true);
         try {
+            const amt = Number(amountPkr) || 0;
             await platformApi.createInvoice({
                 tenantId,
                 periodLabel: periodLabel.trim(),
-                amountPkr: Number(amountPkr) || 0,
+                currency,
+                amount: amt,
+                amountPkr: amt,
                 dueDate: new Date(`${dueDate}T23:59:59Z`).toISOString(),
                 notes: notes.trim() || undefined,
             });
-            toast.success(`Issued PKR invoice for ${companyName}.`);
+            toast.success(`Issued ${currency} invoice for ${companyName}.`);
             onCreated();
         } catch (err) {
-            toast.error(extractPlatformError(err, "Failed to issue PKR invoice."));
+            toast.error(extractPlatformError(err, "Failed to issue invoice."));
         } finally {
             setSaving(false);
         }
@@ -1931,7 +2002,7 @@ export const CreateCompanyInvoiceModal: React.FC<{
             >
                 <div className="flex items-center justify-between">
                     <h3 className="text-base font-bold text-[#101828]">
-                        Create PKR Invoice · {companyName}
+                        Create Subscription Invoice · {companyName}
                     </h3>
                     <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#101828]">
                         <X className="w-4 h-4" />
@@ -1950,9 +2021,23 @@ export const CreateCompanyInvoiceModal: React.FC<{
                     />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-3 gap-3">
                     <div>
-                        <label className="block font-semibold text-[#364153] mb-1">Amount (PKR) *</label>
+                        <label className="block font-semibold text-[#364153] mb-1">Currency *</label>
+                        <select
+                            value={currency}
+                            onChange={(e) => setCurrency(e.target.value)}
+                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                        >
+                            {["PKR", "USD", "AED", "SAR", "GBP", "EUR"].map((cur) => (
+                                <option key={cur} value={cur}>
+                                    {cur}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div>
+                        <label className="block font-semibold text-[#364153] mb-1">Amount ({currency}) *</label>
                         <input
                             type="number"
                             required
@@ -1998,7 +2083,7 @@ export const CreateCompanyInvoiceModal: React.FC<{
                         disabled={saving}
                         className="px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white font-semibold cursor-pointer"
                     >
-                        {saving ? "Issuing..." : "Issue PKR Invoice"}
+                        {saving ? "Issuing..." : `Issue ${currency} Invoice`}
                     </button>
                 </div>
             </form>
@@ -2012,7 +2097,8 @@ export const RecordPaymentModal: React.FC<{
     onClose: () => void;
     onPaid: () => void;
 }> = ({ invoice, companyName, onClose, onPaid }) => {
-    const [paymentMethod, setPaymentMethod] = useState<string>("Raast");
+    const invCur = getInvoiceCurrency(invoice);
+    const [paymentMethod, setPaymentMethod] = useState<string>(invCur === "PKR" ? "Raast" : "Stripe");
     const [paymentReference, setPaymentReference] = useState("");
     const [shouldExtend, setShouldExtend] = useState(true);
     const [extendDays, setExtendDays] = useState(30);
@@ -2047,7 +2133,7 @@ export const RecordPaymentModal: React.FC<{
                 className="bg-white border border-[#e5e7eb] rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
             >
                 <div className="flex items-center justify-between">
-                    <h3 className="text-base font-bold text-[#101828]">Record PKR Payment</h3>
+                    <h3 className="text-base font-bold text-[#101828]">Record Payment</h3>
                     <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#101828]">
                         <X className="w-4 h-4" />
                     </button>
@@ -2061,13 +2147,13 @@ export const RecordPaymentModal: React.FC<{
                         <div className="text-[#676767]">{invoice.periodLabel}</div>
                     </div>
                     <div className="text-base font-extrabold text-[#101828]">
-                        {formatPkr(invoice.amountPkr)}
+                        {formatCompanyMoney(getInvoiceAmount(invoice), invCur)}
                     </div>
                 </div>
 
                 <div>
                     <label className="block font-semibold text-[#364153] mb-1">
-                        Payment Channel (Pakistan) *
+                        Payment Channel *
                     </label>
                     <select
                         value={paymentMethod}

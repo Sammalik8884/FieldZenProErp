@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { apiClient as api } from "../../services/apiClient";
 import { Save, Plus, Trash2, ArrowLeft, Loader2 } from "lucide-react";
 import { AutoResizeTextarea } from "../../components/common/AutoResizeTextarea";
+import { useAuth } from "../../auth/AuthContext";
+import { toast } from "react-hot-toast";
 
 function numberToWords(num: number): string {
     if (num === 0) return "Zero";
@@ -24,6 +26,7 @@ function numberToWords(num: number): string {
 export function SalesInvoiceForm() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { countryProfile } = useAuth();
     
     const [invoiceNumber, setInvoiceNumber] = useState("");
     const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().substring(0, 10));
@@ -176,7 +179,7 @@ export function SalesInvoiceForm() {
             navigate("/sales-invoices");
         } catch (error) {
             console.error(error);
-            alert("Failed to save invoice.");
+            toast.error("Failed to save invoice.");
         } finally {
             setIsSaving(false);
         }
@@ -210,7 +213,7 @@ export function SalesInvoiceForm() {
                             <input type="text" value={siteName} onChange={e => setSiteName(e.target.value)} className="w-full border rounded p-2" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Site NTN</label>
+                            <label className="block text-sm font-medium mb-1">Site {countryProfile.primaryTaxIdShort}</label>
                             <input type="text" value={siteNtn} onChange={e => setSiteNtn(e.target.value)} className="w-full border rounded p-2" />
                         </div>
                     </div>
@@ -230,13 +233,13 @@ export function SalesInvoiceForm() {
                             <select value={invoiceType} onChange={e => {
                                 setInvoiceType(e.target.value);
                                 if (e.target.value === "Sales Tax Invoice") {
-                                    setGstPercentage(18);
+                                    setGstPercentage(countryProfile.defaultPrimaryTaxPercent || 18);
                                 } else if (e.target.value === "Service Tax Invoice") {
-                                    setGstPercentage(15);
+                                    setGstPercentage(countryProfile.defaultSecondaryTaxPercent || 15);
                                 }
                             }} className="w-full border rounded p-2">
-                                <option value="Sales Tax Invoice">Sales Tax Invoice (18% GST)</option>
-                                <option value="Service Tax Invoice">Service Tax Invoice (15% SST)</option>
+                                <option value="Sales Tax Invoice">Sales Tax Invoice ({countryProfile.defaultPrimaryTaxPercent || 18}% {countryProfile.primaryTaxName})</option>
+                                <option value="Service Tax Invoice">Service Tax Invoice ({countryProfile.defaultSecondaryTaxPercent || 15}% {countryProfile.secondaryTaxName})</option>
                             </select>
                         </div>
                         <div>
@@ -260,7 +263,7 @@ export function SalesInvoiceForm() {
                         <input type="text" value={sesRef} onChange={e => setSesRef(e.target.value)} className="w-full border rounded p-2" />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1">Company NTN Ref.</label>
+                        <label className="block text-sm font-medium mb-1">Company {countryProfile.primaryTaxIdShort} Ref.</label>
                         <input type="text" value={companyNtnRef} onChange={e => setCompanyNtnRef(e.target.value)} className="w-full border rounded p-2" />
                     </div>
                 </div>

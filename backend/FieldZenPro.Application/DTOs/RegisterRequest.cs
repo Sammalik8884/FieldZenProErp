@@ -18,5 +18,8 @@ namespace FieldZenPro.Application.DTOs
         [Required]
         public string CompanyName { get; set; }= string.Empty;
 
+        /// <summary>Optional country (PK default). PK, US, AE, SA, GB or any other value => GLOBAL.</summary>
+        public string? CountryCode { get; set; }
+
     }
 }

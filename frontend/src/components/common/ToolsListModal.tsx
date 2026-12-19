@@ -1,12 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { X, Plus, Trash2, Loader2, Save } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { materialReceivingService, MaterialReceivingItemDto } from "../../services/materialReceivingService";
 
-const LOCATIONS = ["Lahore", "Karachi", "Islamabad", "Peshawar", "Balochistan"];
+import { siteService } from "../../services/siteService";
+import { useAuth } from "../../auth/AuthContext";
+import { buildCityOptions } from "../../utils/cityOptions";
 
 export const ToolsListModal = () => {
+    const { countryProfile } = useAuth();
+    const [siteCities, setSiteCities] = useState<string[]>([]);
     const [isOpen, setIsOpen] = useState(false);
     const [location, setLocation] = useState("");
     const [items, setItems] = useState<MaterialReceivingItemDto[]>([
@@ -19,6 +23,27 @@ export const ToolsListModal = () => {
         window.addEventListener("OPEN_TOOLS_LIST_MODAL", handleOpen);
         return () => window.removeEventListener("OPEN_TOOLS_LIST_MODAL", handleOpen);
     }, []);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        let cancelled = false;
+        siteService
+            .getAll()
+            .then((sites) => {
+                if (!cancelled) setSiteCities((sites || []).map((s) => s.city));
+            })
+            .catch(() => {
+                /* suggestions only; ignore */
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [isOpen]);
+
+    const cityOptions = useMemo(
+        () => buildCityOptions(countryProfile, siteCities),
+        [countryProfile, siteCities]
+    );
 
     const handleLocationChange = (val: string) => {
         setLocation(val);
@@ -82,7 +107,7 @@ export const ToolsListModal = () => {
 
     return createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-            <div className="bg-card w-full max-w-4xl rounded-xl shadow-2xl border border-border flex flex-col max-h-[90vh]">
+            <div className="bg-card w-full max-w-4xl rounded-lg shadow-2xl border border-border flex flex-col max-h-[90vh]">
                 <div className="flex items-center justify-between p-6 border-b border-border">
                     <h2 className="text-xl font-bold">Tools List</h2>
                     <button onClick={handleClose} className="text-muted-foreground hover:bg-secondary p-2 rounded-full transition-colors">
@@ -94,17 +119,20 @@ export const ToolsListModal = () => {
                     <form id="tools-list-form" onSubmit={handleSubmit} className="space-y-6">
                         <div>
                             <label className="block text-sm font-medium mb-1">Location <span className="text-destructive">*</span></label>
-                            <select 
-                                value={location} 
+                            <input
+                                type="text"
+                                list="tools-list-city-options"
+                                value={location}
                                 onChange={(e) => handleLocationChange(e.target.value)}
                                 required
-                                className="w-full md:w-1/3 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-                            >
-                                <option value="">-- Select Location --</option>
-                                {LOCATIONS.map(loc => (
-                                    <option key={loc} value={loc}>{loc}</option>
+                                placeholder={`Select or type a city (e.g. ${countryProfile.sampleCities[0]})`}
+                                className="w-full md:w-1/3 rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                            />
+                            <datalist id="tools-list-city-options">
+                                {cityOptions.map(loc => (
+                                    <option key={loc} value={loc} />
                                 ))}
-                            </select>
+                            </datalist>
                         </div>
 
                         <div>

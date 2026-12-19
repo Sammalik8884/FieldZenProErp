@@ -10,6 +10,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using FieldZenPro.Api.Middleware;
+using FieldZenPro.Application.Common;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Domain.Entities;
 using FieldZenPro.Domain.Entities.CRM;
@@ -106,16 +107,28 @@ namespace FieldZenPro.Api.Controllers
             var totalActiveUsers = await _db.Users.AsNoTracking()
                 .CountAsync(u => u.IsActive && u.TenantId > 0 && activeTenantIds.Contains(u.TenantId));
 
-            var mrrPkr = nonDeleted
-                .Where(t => t.IsActive)
-                .Sum(t => string.Equals(t.BillingCycle, "Yearly", StringComparison.OrdinalIgnoreCase) ||
-                          string.Equals(t.BillingCycle, "Annual", StringComparison.OrdinalIgnoreCase)
+            static decimal MonthlyEquivalent(Tenant t) =>
+                string.Equals(t.BillingCycle, "Yearly", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(t.BillingCycle, "Annual", StringComparison.OrdinalIgnoreCase)
                     ? Math.Round(t.MonthlyFeePkr / 12m, 2)
-                    : t.MonthlyFeePkr);
+                    : t.MonthlyFeePkr;
 
-            var collectedThisMonthPkr = await _db.PlatformInvoices.AsNoTracking()
+            static string CurrencyOf(string? c) => string.IsNullOrWhiteSpace(c) ? "PKR" : c.Trim().ToUpperInvariant();
+
+            var mrrByCurrency = nonDeleted
+                .Where(t => t.IsActive)
+                .GroupBy(t => CurrencyOf(t.BillingCurrency))
+                .ToDictionary(g => g.Key, g => g.Sum(MonthlyEquivalent));
+            var mrrPkr = mrrByCurrency.TryGetValue("PKR", out var mrrPkrValue) ? mrrPkrValue : 0m;
+
+            var paidThisMonth = await _db.PlatformInvoices.AsNoTracking()
                 .Where(i => i.Status == "Paid" && i.PaidAt != null && i.PaidAt >= monthStart)
-                .SumAsync(i => (decimal?)i.AmountPkr) ?? 0m;
+                .Select(i => new { i.Currency, i.AmountPkr })
+                .ToListAsync();
+            var collectedThisMonthByCurrency = paidThisMonth
+                .GroupBy(i => CurrencyOf(i.Currency))
+                .ToDictionary(g => g.Key, g => g.Sum(i => i.AmountPkr));
+            var collectedThisMonthPkr = collectedThisMonthByCurrency.TryGetValue("PKR", out var collectedPkrValue) ? collectedPkrValue : 0m;
 
             var overdueInvoicesCount = await _db.PlatformInvoices.AsNoTracking()
                 .CountAsync(i => i.Status == "Pending" && i.DueDate < now);
@@ -149,6 +162,9 @@ namespace FieldZenPro.Api.Controllers
                     companyName = t.CompanyName,
                     planTier = t.PlanTier,
                     monthlyFeePkr = t.MonthlyFeePkr,
+                    monthlyFee = t.MonthlyFeePkr,
+                    countryCode = t.CountryCode,
+                    billingCurrency = t.BillingCurrency,
                     subscriptionExpiresAt = t.SubscriptionExpiresAt,
                     contactEmail = t.ContactEmail,
                     contactPhone = t.ContactPhone,
@@ -167,6 +183,8 @@ namespace FieldZenPro.Api.Controllers
                 totalActiveUsers,
                 mrrPkr,
                 collectedThisMonthPkr,
+                mrrByCurrency,
+                collectedThisMonthByCurrency,
                 overdueInvoicesCount,
                 recentAudit,
                 expiringTenants
@@ -257,6 +275,9 @@ namespace FieldZenPro.Api.Controllers
                     ntnNumber = t.NtnNumber,
                     planTier = t.PlanTier,
                     monthlyFeePkr = t.MonthlyFeePkr,
+                    monthlyFee = t.MonthlyFeePkr,
+                    countryCode = t.CountryCode,
+                    billingCurrency = t.BillingCurrency,
                     billingCycle = t.BillingCycle,
                     subscriptionExpiresAt = t.SubscriptionExpiresAt,
                     autoSuspendOnOverdue = t.AutoSuspendOnOverdue,
@@ -314,6 +335,12 @@ namespace FieldZenPro.Api.Controllers
             var aiQuota = req.AiMonthlyQuota >= 0 ? req.AiMonthlyQuota : 500;
             var modules = NormalizeModules(req.EnabledModules);
             var now = DateTime.UtcNow;
+            var profile = CountryProfileHelper.Get(req.CountryCode);
+            var billingCurrency = string.IsNullOrWhiteSpace(req.BillingCurrency)
+                ? profile.DefaultCurrency
+                : req.BillingCurrency.Trim().ToUpperInvariant();
+            if (billingCurrency.Length > 8) billingCurrency = billingCurrency.Substring(0, 8);
+            var monthlyFee = req.MonthlyFee ?? req.MonthlyFeePkr ?? profile.DefaultMonthlyFee;
 
             var tenant = new Tenant
             {
@@ -326,7 +353,9 @@ namespace FieldZenPro.Api.Controllers
                 Notes = (req.Notes ?? string.Empty).Trim(),
                 PlanTier = planTier,
                 SubscriptionPlan = planTier,
-                MonthlyFeePkr = req.MonthlyFeePkr,
+                MonthlyFeePkr = monthlyFee,
+                CountryCode = profile.Code,
+                BillingCurrency = billingCurrency,
                 BillingCycle = billingCycle,
                 AutoSuspendOnOverdue = req.AutoSuspendOnOverdue ?? true,
                 AiMonthlyQuota = aiQuota,
@@ -353,10 +382,11 @@ namespace FieldZenPro.Api.Controllers
                 Phone = tenant.ContactPhone,
                 SupportEmail = tenant.ContactEmail,
                 HeadOfficeAddress = tenant.City,
-                Currency = "PKR",
-                TimeZone = "Asia/Karachi",
-                DefaultGstPercent = 18m,
-                DefaultProvincialTaxPercent = 16m,
+                CountryCode = profile.Code,
+                Currency = profile.DefaultCurrency,
+                TimeZone = profile.DefaultTimeZone,
+                DefaultGstPercent = profile.DefaultPrimaryTaxPercent,
+                DefaultProvincialTaxPercent = profile.DefaultSecondaryTaxPercent,
                 DefaultIncomeTaxPercent = 0m,
                 QuotationPrefix = "QT",
                 InvoicePrefix = "INV-",
@@ -406,6 +436,8 @@ namespace FieldZenPro.Api.Controllers
             {
                 planTier = tenant.PlanTier,
                 monthlyFeePkr = tenant.MonthlyFeePkr,
+                countryCode = tenant.CountryCode,
+                billingCurrency = tenant.BillingCurrency,
                 adminEmail = ceoUser.Email,
                 maxUsers = tenant.MaxUsers
             });
@@ -451,8 +483,17 @@ namespace FieldZenPro.Api.Controllers
                 tenant.PlanTier = req.PlanTier.Trim();
                 tenant.SubscriptionPlan = tenant.PlanTier;
             }
-            if (req.MonthlyFeePkr.HasValue)
-                tenant.MonthlyFeePkr = req.MonthlyFeePkr.Value;
+            var updFee = req.MonthlyFee ?? req.MonthlyFeePkr;
+            if (updFee.HasValue)
+                tenant.MonthlyFeePkr = updFee.Value;
+            var previousCountry = CountryProfileHelper.NormalizeCode(tenant.CountryCode);
+            if (!string.IsNullOrWhiteSpace(req.CountryCode))
+                tenant.CountryCode = CountryProfileHelper.NormalizeCode(req.CountryCode);
+            if (!string.IsNullOrWhiteSpace(req.BillingCurrency))
+            {
+                var bc = req.BillingCurrency.Trim().ToUpperInvariant();
+                tenant.BillingCurrency = bc.Length > 8 ? bc.Substring(0, 8) : bc;
+            }
             if (!string.IsNullOrWhiteSpace(req.BillingCycle))
                 tenant.BillingCycle = req.BillingCycle.Trim();
             if (req.SubscriptionExpiresAt.HasValue)
@@ -485,6 +526,19 @@ namespace FieldZenPro.Api.Controllers
                     settings.Phone = tenant.ContactPhone;
                 if (req.ContactEmail != null)
                     settings.SupportEmail = tenant.ContactEmail;
+                if (!string.IsNullOrWhiteSpace(req.CountryCode))
+                {
+                    var oldProfile = CountryProfileHelper.Get(previousCountry);
+                    var newProfile = CountryProfileHelper.Get(tenant.CountryCode);
+                    settings.CountryCode = newProfile.Code;
+                    if (!string.Equals(oldProfile.Code, newProfile.Code, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (string.Equals(settings.Currency, oldProfile.DefaultCurrency, StringComparison.OrdinalIgnoreCase))
+                            settings.Currency = newProfile.DefaultCurrency;
+                        if (string.Equals(settings.TimeZone, oldProfile.DefaultTimeZone, StringComparison.OrdinalIgnoreCase))
+                            settings.TimeZone = newProfile.DefaultTimeZone;
+                    }
+                }
             }
 
             AddPlatformAudit("TENANT_UPDATED", tenant.Id, tenant.CompanyName, new
@@ -1034,6 +1088,9 @@ namespace FieldZenPro.Api.Controllers
                 notes = t.Notes,
                 planTier = t.PlanTier,
                 monthlyFeePkr = t.MonthlyFeePkr,
+                monthlyFee = t.MonthlyFeePkr,
+                countryCode = t.CountryCode,
+                billingCurrency = t.BillingCurrency,
                 billingCycle = t.BillingCycle,
                 subscriptionExpiresAt = t.SubscriptionExpiresAt,
                 autoSuspendOnOverdue = t.AutoSuspendOnOverdue,
@@ -1135,7 +1192,12 @@ namespace FieldZenPro.Api.Controllers
         public string? ContactPhone { get; set; }
         public string? Notes { get; set; }
         public string PlanTier { get; set; } = "Growth";
-        public decimal MonthlyFeePkr { get; set; } = 25000m;
+        /// <summary>Optional. Defaults to the country profile monthly fee (PK = 25000).</summary>
+        public decimal? MonthlyFeePkr { get; set; }
+        /// <summary>Alias of MonthlyFeePkr (amount in the tenant billing currency).</summary>
+        public decimal? MonthlyFee { get; set; }
+        public string? CountryCode { get; set; }
+        public string? BillingCurrency { get; set; }
         public string BillingCycle { get; set; } = "Monthly";
         public int SubscriptionDays { get; set; } = 30;
         public int MaxUsers { get; set; } = 25;
@@ -1160,6 +1222,9 @@ namespace FieldZenPro.Api.Controllers
         public string? Notes { get; set; }
         public string? PlanTier { get; set; }
         public decimal? MonthlyFeePkr { get; set; }
+        public decimal? MonthlyFee { get; set; }
+        public string? CountryCode { get; set; }
+        public string? BillingCurrency { get; set; }
         public string? BillingCycle { get; set; }
         public DateTime? SubscriptionExpiresAt { get; set; }
         public int? SubscriptionDays { get; set; }

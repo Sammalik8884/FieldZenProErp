@@ -46,13 +46,6 @@ export interface OpenZenAiEventDetail {
     toggle?: boolean;
 }
 
-const STARTER_PROMPTS = [
-    "Summarize pending ARFs and approvals",
-    "Show our latest quotations and top quoted items",
-    "Check open work orders and pending expenses",
-    "Propose a new client record for Lahore",
-] as const;
-
 function formatProviderName(provider?: string): string {
     if (!provider) return "AI";
     const norm = provider.trim();
@@ -98,7 +91,17 @@ function renderProposalPayloadEntries(payload: any): Array<{ key: string; value:
 
 const ZenCopilotDrawer: React.FC = () => {
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, countryProfile } = useAuth();
+
+    const starterPrompts = useMemo(
+        () => [
+            "Summarize pending ARFs and approvals",
+            "Show our latest quotations and top quoted items",
+            "Check open work orders and pending expenses",
+            `Propose a new client record for ${countryProfile.sampleCities[0] || "Head Office"}`,
+        ],
+        [countryProfile]
+    );
 
     const [isOpen, setIsOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<ZenDrawerTab>("chat");
@@ -825,7 +828,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                             Quick Command Starters
                                         </div>
                                         <div className="grid grid-cols-1 gap-2">
-                                            {STARTER_PROMPTS.map((prompt) => (
+                                            {starterPrompts.map((prompt) => (
                                                 <button
                                                     key={prompt}
                                                     type="button"
@@ -1238,7 +1241,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                         type="text"
                                         value={customCustomerName}
                                         onChange={(e) => setCustomCustomerName(e.target.value)}
-                                        placeholder="Type new or walk-in client name (e.g., Nishat Emporium Lahore)"
+                                        placeholder={`Type new or walk-in client name (e.g., ${countryProfile.sampleClientPlaceholder})`}
                                         className="w-full h-9 px-3 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-[#d4d4d4] dark:border-[#333333] text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#1f1f1f] dark:focus:border-white/50"
                                     />
                                     <p className="text-[11px] text-muted-foreground">

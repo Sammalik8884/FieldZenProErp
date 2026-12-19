@@ -124,6 +124,7 @@ const ArfExceptionsPage = lazy(() => import("./pages/ArfExceptionsPage"));
 const AccountsArfDashboardPage = lazy(() => import("./pages/AccountsArfDashboardPage"));
 const ManageChequesPage = lazy(() => import("./pages/ManageChequesPage"));
 const EmployeeInfoListPage = lazy(() => import("./pages/hr/EmployeeInfoListPage"));
+const EnterpriseHrmHubPage = lazy(() => import("./pages/hr/EnterpriseHrmHubPage"));
 const EmployeeInfoFormPage = lazy(() => import("./pages/hr/EmployeeInfoFormPage"));
 const ProcurementDashboardPage = lazy(() => import("./pages/procurementFlow/ProcurementDashboardPage"));
 const VendorManagementPage = lazy(() => import("./pages/procurementFlow/VendorManagementPage"));
@@ -294,6 +295,11 @@ const router = createBrowserRouter(
                     </Route>
                     <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director", "Site Supervisor", "Accounts Head"]} />}>
                         <Route path="/hr/employees/new" element={<EmployeeInfoFormPage />} />
+                    </Route>
+
+                    {/* Enterprise HRM <-> Finance bridge */}
+                    <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director", "Accounts Head", "Accounts Assistant", "Admin", "Manager"]} />}>
+                        <Route path="/hr/enterprise-hrm" element={<EnterpriseHrmHubPage />} />
                     </Route>
 
                     {/* Procurement Flow */}

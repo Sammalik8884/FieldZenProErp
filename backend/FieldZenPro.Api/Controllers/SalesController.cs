@@ -32,10 +32,9 @@ namespace FieldZenPro.Api.Controllers
         private readonly IEmailService _emailService;
         private readonly ITenantPermissionService _permissions;
 
-        // Pakistan Standard Time is UTC+5
+        // Default wall-clock timestamp helper (cross-platform IANA/Windows safe)
         private static DateTime PakistanNow() =>
-            TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow,
-                TimeZoneInfo.FindSystemTimeZoneById("Pakistan Standard Time"));
+            FieldZenPro.Application.Common.CountryProfileHelper.ConvertLocalNow("Asia/Karachi");
 
         public SalesController(
             ApplicationDbContext context,

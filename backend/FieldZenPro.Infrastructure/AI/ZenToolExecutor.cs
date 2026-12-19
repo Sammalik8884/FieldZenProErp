@@ -191,10 +191,13 @@ namespace FieldZenPro.Infrastructure.AI
             }
             var openWorkOrdersCount = await woQuery.CountAsync(ct);
 
+            var profile = FieldZenPro.Application.Common.CountryProfileHelper.Get(settings.CountryCode);
             return new
             {
                 displayName = settings.DisplayName,
                 legalName = settings.LegalName,
+                countryCode = profile.Code,
+                defaultCity = profile.DefaultCity,
                 currency = string.IsNullOrWhiteSpace(settings.Currency) ? "PKR" : settings.Currency,
                 defaultGstPercent = settings.DefaultGstPercent,
                 defaultProvincialTaxPercent = settings.DefaultProvincialTaxPercent,
@@ -705,7 +708,9 @@ namespace FieldZenPro.Infrastructure.AI
                 customSiteName = string.IsNullOrWhiteSpace(customSiteName) ? "Office / General" : customSiteName
             };
 
-            var summary = $"Create ARF for PKR {amount:N0} — {Truncate(purpose, 200)}";
+            var settings = await _branding.GetCurrentAsync();
+            var cur = string.IsNullOrWhiteSpace(settings.Currency) ? "PKR" : settings.Currency.Trim().ToUpperInvariant();
+            var summary = $"Create ARF for {cur} {amount:N0} — {Truncate(purpose, 200)}";
             return await SavePendingProposalAsync(tenantId, userId, "CREATE_ARF", summary, payload, ct);
         }
 
@@ -1322,7 +1327,7 @@ namespace FieldZenPro.Infrastructure.AI
                     properties = new
                     {
                         purposeOfAdvance = new { type = "string", description = "Reason / purpose of advance" },
-                        advanceRequested = new { type = "number", description = "Amount requested in PKR" },
+                        advanceRequested = new { type = "number", description = "Amount requested in company currency" },
                         siteId = new { type = "integer", description = "Optional site ID" }
                     },
                     required = new[] { "purposeOfAdvance", "advanceRequested" }

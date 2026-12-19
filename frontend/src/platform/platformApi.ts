@@ -306,7 +306,7 @@ export const platformApi = {
         return res.data;
     },
 
-    // ── 4. PKR Billing ───────────────────────────────────────────────────────
+    // ── 4. Subscriptions & Multi-Currency Billing ────────────────────────────
     listInvoices: async (params?: {
         tenantId?: number | string;
         status?: string;
@@ -324,6 +324,10 @@ export const platformApi = {
         tenantId: number;
         periodLabel: string;
         amountPkr: number;
+        /** Invoice currency (PKR/USD/AED/SAR/GBP). */
+        currency?: string;
+        /** Amount in `currency`; amountPkr is kept for backward compatibility. */
+        amount?: number;
         dueDate: string;
         notes?: string;
     }): Promise<PlatformInvoiceDto> => {

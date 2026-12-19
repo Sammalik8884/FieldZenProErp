@@ -12,7 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 
 export const ExpensesPage = () => {
-    const { user, hasCapability } = useAuth();
+    const { user, hasCapability, formatMoney } = useAuth();
     const [expenses, setExpenses] = useState<ExpenseDto[]>([]);
     const [allArfs, setAllArfs] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -420,10 +420,10 @@ export const ExpensesPage = () => {
                                             <td className="px-4 py-3">{expense.officeId ? (expense.officeName || "Office") : (expense.siteName || "No Site")}</td>
                                             <td className="px-4 py-3">{arfElement}</td>
                                             <td className={`px-4 py-3 font-medium ${expense.status === "Rejected" ? "text-red-500 line-through" : expense.status === "Accepted" ? "text-emerald-600" : "text-amber-600"}`}>
-                                                Rs {expense.totalExpenseAmount?.toLocaleString()}
+                                                {formatMoney(expense.totalExpenseAmount)}
                                                 {excessItemsAmount > 0 && (
                                                     <div className={`text-xs mt-0.5 ${expense.status === "Rejected" ? "text-red-400" : "text-amber-600"}`}>
-                                                        + Rs {excessItemsAmount.toLocaleString()} Excess
+                                                        + {formatMoney(excessItemsAmount)} Excess
                                                     </div>
                                                 )}
                                             </td>
@@ -562,7 +562,7 @@ export const ExpensesPage = () => {
                     <div className="mb-4 text-sm shrink-0">
                         <p className="font-semibold text-foreground">
                             EXP-{reviewingExpense.id.toString().padStart(4, '0')} 
-                            <span className="ml-2 text-primary">(Rs {reviewingExpense.totalExpenseAmount?.toLocaleString()})</span>
+                            <span className="ml-2 text-primary">({formatMoney(reviewingExpense.totalExpenseAmount)})</span>
                         </p>
                         <p className="text-muted-foreground">Submitted by: {reviewingExpense.createdByEmail}</p>
                         {reviewingExpense.reviewerComments && (
@@ -588,7 +588,7 @@ export const ExpensesPage = () => {
                                     <tr key={i} className="hover:bg-muted/50">
                                         <td className="p-2 font-medium">{item.expenseType}</td>
                                         <td className="p-2">{item.descriptionItems}</td>
-                                        <td className="p-2 font-semibold">Rs {item.amount?.toLocaleString()}</td>
+                                        <td className="p-2 font-semibold">{formatMoney(item.amount)}</td>
                                         <td className="p-2">
                                             <div className="flex flex-wrap gap-2">
                                                 {item.fileUrl && (

@@ -231,7 +231,7 @@ export const PlatformLoginPage: React.FC = () => {
                                     Platform Control Center
                                 </h1>
                                 <p className="text-sm text-[#4a5565] mt-1">
-                                    Sign in with your platform owner credentials to manage tenant subscriptions across Pakistan.
+                                    Sign in with your platform owner credentials to manage global multi-tenant workspaces &amp; subscriptions.
                                 </p>
                             </div>
 

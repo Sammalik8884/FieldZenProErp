@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useMemo, ReactNode, useCallback } from "react";
+import { CountryCode, CountryProfileConfig, FormatMoneyOptions, formatCompanyMoney, getCountryProfile, normalizeCountryCode } from "../utils/countryProfile";
 import { UserDto, LoginDto, RegisterDto, PlanFeature } from "../types/auth";
 import { authService } from "../services/authService";
 import { apiClient, isImpersonating } from "../services/apiClient";
@@ -17,6 +18,10 @@ interface AuthContextType {
     isModuleEnabled: (moduleKey?: string) => boolean;
     refreshPlanFeatures: () => Promise<void>;
     refreshCompanyMe: () => Promise<void>;
+    countryCode: CountryCode;
+    companyCurrency: string;
+    countryProfile: CountryProfileConfig;
+    formatMoney: (amount: number | string | null | undefined, options?: FormatMoneyOptions & { currencyOverride?: string | null }) => string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -66,6 +71,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     displayName?: string;
                     legalName?: string;
                     logoUrl?: string;
+                    countryCode?: string;
+                    currency?: string;
+                    timeZone?: string;
                 };
             }>("/company/me");
             const data = response.data;
@@ -89,6 +97,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     roles: Array.isArray(data?.roles) && data.roles.length > 0 ? data.roles : prev.roles,
                     capabilities: Array.isArray(data?.capabilities) ? data.capabilities : (prev.capabilities ?? []),
                     companyName: resolvedCompanyName,
+                    countryCode: data?.company?.countryCode || prev.countryCode,
+                    currency: data?.company?.currency || prev.currency,
+                    timeZone: data?.company?.timeZone || prev.timeZone,
                     enabledModules: Array.isArray(data?.enabledModules) ? data.enabledModules : prev.enabledModules,
                     impersonatedBy: data?.impersonatedBy !== undefined ? data.impersonatedBy : prev.impersonatedBy,
                     impersonationReadOnly:
@@ -125,6 +136,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             capabilities: Array.isArray(data.capabilities) ? data.capabilities : [],
             companyName: data.companyName,
             enabledModules: Array.isArray(data.enabledModules) ? data.enabledModules : undefined,
+            countryCode: data.countryCode,
+            currency: data.currency,
+            timeZone: data.timeZone,
         };
         sessionStorage.setItem("user", JSON.stringify(userObj));
         setUser(userObj);
@@ -222,6 +236,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         [user?.enabledModules]
     );
 
+    const countryCode = normalizeCountryCode(user?.countryCode);
+    const countryProfile = useMemo(() => getCountryProfile(countryCode), [countryCode]);
+    const companyCurrency = (user?.currency || countryProfile.defaultCurrency || "PKR").toUpperCase();
+    const formatMoney = useCallback(
+        (amount: number | string | null | undefined, options?: FormatMoneyOptions & { currencyOverride?: string | null }) =>
+            formatCompanyMoney(amount, options?.currencyOverride || companyCurrency, options),
+        [companyCurrency]
+    );
+
     return (
         <AuthContext.Provider
             value={{
@@ -237,6 +260,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                 isModuleEnabled,
                 refreshPlanFeatures,
                 refreshCompanyMe,
+                countryCode,
+                companyCurrency,
+                countryProfile,
+                formatMoney,
             }}
         >
             {children}

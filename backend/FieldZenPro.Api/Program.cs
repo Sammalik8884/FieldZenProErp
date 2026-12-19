@@ -144,6 +144,7 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IAssetImportService, AssetImportService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IAmountRequestFormService, AmountRequestFormService>();
+builder.Services.AddScoped<FieldZenPro.Application.Interfaces.IHrmIntegrationService, FieldZenPro.Infrastructure.Services.Finance.HrmIntegrationService>();
 builder.Services.AddScoped<IArfExceptionService, ArfExceptionService>();
 builder.Services.AddScoped<IExpenseService, ExpenseService>();
 builder.Services.AddScoped<IChequeService, FieldZenPro.Infrastructure.Services.ChequeService>();
@@ -508,7 +509,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment() && !isTesting) app.UseHttpsRedirection();
 
 app.UseAuthentication();
 

@@ -17,6 +17,7 @@ export interface RegisterDto {
     password?: string;
     fullName?: string;
     companyName?: string;
+    countryCode?: string;
 }
 
 export interface UserDto {
@@ -32,6 +33,9 @@ export interface UserDto {
     enabledModules?: string[];
     impersonatedBy?: string | null;
     impersonationReadOnly?: boolean;
+    countryCode?: string;
+    currency?: string;
+    timeZone?: string;
 }
 
 export type User = UserDto;

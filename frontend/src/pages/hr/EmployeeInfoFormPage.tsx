@@ -9,7 +9,7 @@ import { useAuth } from "../../auth/AuthContext";
 export default function EmployeeInfoFormPage() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { hasRole } = useAuth();
+    const { hasRole, countryProfile, countryCode } = useAuth();
     const isEditing = !!id;
 
     const [isLoading, setIsLoading] = useState(isEditing);
@@ -93,23 +93,23 @@ export default function EmployeeInfoFormPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl">
                     <button 
                         onClick={() => setFormData({ ...formData, employmentType: "Temporary Employee" })}
-                        className="flex flex-col items-center justify-center p-10 bg-card border-2 border-dashed border-border rounded-xl hover:border-primary hover:bg-primary/5 transition-all group"
+                        className="flex flex-col items-center justify-center p-10 bg-card border border-border rounded-lg hover:border-[#101828] transition-all group"
                     >
-                        <div className="h-16 w-16 bg-amber-100 dark:bg-amber-900/30 text-amber-600 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                            <UserCheck size={32} />
+                        <div className="h-14 w-14 bg-[#f5f5f5] border border-border text-foreground rounded-lg flex items-center justify-center mb-4">
+                            <UserCheck size={28} />
                         </div>
-                        <h2 className="text-xl font-bold">Temporary Employee</h2>
+                        <h2 className="text-xl font-semibold text-foreground">Temporary Employee</h2>
                         <p className="text-sm text-muted-foreground mt-2 text-center">For contract or temporary staff</p>
                     </button>
 
                     <button 
                         onClick={() => setFormData({ ...formData, employmentType: "Permanent Employee" })}
-                        className="flex flex-col items-center justify-center p-10 bg-card border-2 border-dashed border-border rounded-xl hover:border-primary hover:bg-primary/5 transition-all group"
+                        className="flex flex-col items-center justify-center p-10 bg-card border border-border rounded-lg hover:border-[#e42b0c] transition-all group"
                     >
-                        <div className="h-16 w-16 bg-green-100 dark:bg-green-900/30 text-green-600 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                            <UserPlus size={32} />
+                        <div className="h-14 w-14 bg-[#1f1f1f] text-white rounded-lg flex items-center justify-center mb-4">
+                            <UserPlus size={28} />
                         </div>
-                        <h2 className="text-xl font-bold">Permanent Employee</h2>
+                        <h2 className="text-xl font-semibold text-foreground">Permanent Employee</h2>
                         <p className="text-sm text-muted-foreground mt-2 text-center">For full-time regular staff</p>
                     </button>
                 </div>
@@ -132,7 +132,7 @@ export default function EmployeeInfoFormPage() {
             {options ? (
                 <select 
                     name={name} value={(formData[name] as string) || ""} onChange={handleInputChange}
-                    className="w-full bg-background border border-input rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-primary/50"
+                    className="w-full bg-background border border-input rounded-lg px-3 py-2 text-sm focus:border-[#101828] focus:outline-none"
                 >
                     <option value="">-- Select --</option>
                     {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
@@ -140,7 +140,7 @@ export default function EmployeeInfoFormPage() {
             ) : (
                 <input 
                     type={type} name={name} value={(formData[name] as string) || ""} onChange={handleInputChange}
-                    className="w-full bg-background border border-input rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-primary/50"
+                    className="w-full bg-background border border-input rounded-lg px-3 py-2 text-sm focus:border-[#101828] focus:outline-none"
                 />
             )}
         </div>
@@ -149,32 +149,32 @@ export default function EmployeeInfoFormPage() {
     return (
         <div className="p-6 max-w-5xl mx-auto pb-20">
             <div className="flex items-center gap-4 mb-6">
-                <button className="p-2 border rounded-md hover:bg-gray-100" onClick={() => {
+                <button className="p-2 border border-border rounded-lg hover:bg-muted" onClick={() => {
                     if (isEditing) navigate("/hr/employees");
                     else setFormData({ ...formData, employmentType: "" }); // Go back to selection
                 }}>
                     <ArrowLeft className="h-4 w-4" />
                 </button>
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight">{isEditing ? "Edit" : "New"} Employee Info</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight text-foreground">{isEditing ? "Edit" : "New"} Employee Info</h1>
                     <p className="text-muted-foreground">
-                        <span className={`px-2 py-0.5 rounded text-xs font-medium mr-2 ${formData.employmentType === 'Permanent Employee' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>
+                        <span className="px-2.5 py-0.5 rounded-lg border border-border bg-muted text-foreground text-xs font-medium mr-2">
                             {formData.employmentType}
                         </span>
                         Please fill in the details below.
                     </p>
                 </div>
                 <div className="ml-auto">
-                    <button onClick={handleSave} disabled={isSaving} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50">
+                    <button onClick={handleSave} disabled={isSaving} className="flex items-center gap-2 px-4 py-2 bg-[#e42b0c] text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50">
                         <Save size={16} /> {isSaving ? "Saving..." : "Save Record"}
                     </button>
                 </div>
             </div>
 
-            <div className="space-y-8 bg-card border rounded-xl p-6">
+            <div className="space-y-8 bg-card border border-border rounded-lg p-6">
                 {/* 1. Employee Details */}
                 <section>
-                    <h2 className="text-lg font-semibold border-b pb-2 mb-4 text-blue-600">1. Employee Details</h2>
+                    <h2 className="text-lg font-semibold border-b border-border pb-2 mb-4 text-foreground">1. Employee Details</h2>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div className="md:col-span-3 mb-2 flex items-center gap-2">
                             <input 
@@ -182,30 +182,30 @@ export default function EmployeeInfoFormPage() {
                                 id="isActive"
                                 checked={formData.isActive}
                                 onChange={(e) => setFormData(prev => ({ ...prev, isActive: e.target.checked }))}
-                                className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+                                className="w-4 h-4 accent-[#101828] border-border rounded"
                             />
-                            <label htmlFor="isActive" className="text-sm font-medium text-gray-900">Active Employee</label>
+                            <label htmlFor="isActive" className="text-sm font-medium text-foreground">Active Employee</label>
                         </div>
                         {renderInput("Employee Number", "employeeNumber")}
-                        {renderInput("Employee Name (As per CNIC)", "employeeName")}
+                        {renderInput(`Employee Name (As per ${countryProfile.nationalIdLabel})`, "employeeName")}
                         {renderInput("Designation", "designation")}
                         {renderInput("Gross Salary", "grossSalary")}
                         {renderInput("Mother's Maiden Name", "mothersMaidenName")}
                         {renderInput("Place of Birth", "placeOfBirth")}
                         {renderInput("Email Address", "emailAddress", "email")}
                         {renderInput("Office Phone No", "officePhoneNo")}
-                        {renderInput("Mobile Network", "mobileNetwork", "text", ["Mobilink", "Telenor", "Ufone", "Zong"])}
+                        {renderInput("Mobile Network", "mobileNetwork", "text", countryCode === "PK" ? ["Mobilink", "Telenor", "Ufone", "Zong"] : undefined)}
                         {renderInput("Mobile Number", "mobileNumber")}
                         <div className="md:col-span-2">{renderInput("Mailing Address", "mailingAddress")}</div>
                         {renderInput("Account Branch Code", "accountBranchCode")}
                     </div>
                 </section>
 
-                {/* 2. CNIC Details */}
+                {/* 2. National / Gov ID Details */}
                 <section>
-                    <h2 className="text-lg font-semibold border-b pb-2 mb-4 text-blue-600">2. CNIC Details</h2>
+                    <h2 className="text-lg font-semibold border-b pb-2 mb-4 text-foreground">2. {countryProfile.nationalIdLabel} & Address Details</h2>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {renderInput("Employee CNIC Number", "employeeCnicNumber")}
+                        {renderInput(`Employee ${countryProfile.nationalIdLabel}`, "employeeCnicNumber")}
                         {renderInput("Father / Husband Name", "fatherHusbandName")}
                         {renderInput("Gender", "gender", "text", ["Male", "Female", "Other"])}
                         {renderInput("Date of Birth", "dateOfBirth", "date")}
@@ -219,10 +219,10 @@ export default function EmployeeInfoFormPage() {
 
                 {/* 3. Next of KIN */}
                 <section>
-                    <h2 className="text-lg font-semibold border-b pb-2 mb-4 text-blue-600">3. Next of KIN</h2>
+                    <h2 className="text-lg font-semibold border-b pb-2 mb-4 text-foreground">3. Next of KIN</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {renderInput("Full Name", "kinFullName")}
-                        {renderInput("CNIC Number", "kinCnicNumber")}
+                        {renderInput(`${countryProfile.nationalIdLabel} Number`, "kinCnicNumber")}
                         {renderInput("Relationship", "kinRelationship")}
                         {renderInput("Mobile Number", "kinMobileNumber")}
                     </div>
@@ -230,7 +230,7 @@ export default function EmployeeInfoFormPage() {
 
                 {/* 4. Attachments */}
                 <section>
-                    <h2 className="text-lg font-semibold border-b pb-2 mb-4 text-blue-600">4. Attachments</h2>
+                    <h2 className="text-lg font-semibold border-b border-border pb-2 mb-4 text-foreground">4. Attachments</h2>
                     <div className="space-y-4">
                         <input
                             type="file"
@@ -240,7 +240,7 @@ export default function EmployeeInfoFormPage() {
                                     setAttachments(Array.from(e.target.files));
                                 }
                             }}
-                            className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
+                            className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border file:border-border file:text-sm file:font-medium file:bg-muted file:text-foreground hover:file:bg-muted/80"
                         />
                         {attachments.length > 0 && (
                             <ul className="text-sm list-disc pl-5">
@@ -256,7 +256,7 @@ export default function EmployeeInfoFormPage() {
                                 <ul className="text-sm list-disc pl-5 mt-1">
                                     {(formData as any).attachments.map((url: string, i: number) => (
                                         <li key={i}>
-                                            <a href={url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">
+                                            <a href={url} target="_blank" rel="noreferrer" className="text-foreground underline hover:opacity-80">
                                                 Attachment {i + 1}
                                             </a>
                                         </li>
@@ -268,11 +268,11 @@ export default function EmployeeInfoFormPage() {
                 </section>
             </div>
 
-            <div className="mt-8 flex justify-between items-center border-t pt-6">
-                <Link to="/hr/employees" className="text-blue-600 hover:underline flex items-center gap-2">
+            <div className="mt-8 flex justify-between items-center border-t border-border pt-6">
+                <Link to="/hr/employees" className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm font-medium">
                     <List size={16} /> Go to Employee Details List
                 </Link>
-                <button onClick={handleSave} disabled={isSaving} className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50">
+                <button onClick={handleSave} disabled={isSaving} className="px-4 py-2 bg-[#e42b0c] text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50">
                     {isSaving ? "Saving..." : "Save Record"}
                 </button>
             </div>

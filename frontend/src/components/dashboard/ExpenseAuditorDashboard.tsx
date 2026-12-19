@@ -9,16 +9,9 @@ interface ChartDataPoint {
     value: number;
 }
 
-const fmt = (n: number) => 
-    new Intl.NumberFormat('en-US', { 
-        style: 'currency', 
-        currency: 'PKR',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0
-    }).format(n);
-
 export const ExpenseAuditorDashboard: React.FC = () => {
-    const { user } = useAuth();
+    const { user, formatMoney } = useAuth();
+    const fmt = (n: number) => formatMoney(n);
     const [loading, setLoading] = useState(true);
 
     // Metrics

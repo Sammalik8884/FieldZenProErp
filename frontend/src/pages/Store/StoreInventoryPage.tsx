@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { CheckCircle, Warehouse, Save, Search, PackagePlus, X, Trash2 } from "lucide-react";
 import { SearchableObjectSelect } from "../../components/common/SearchableObjectSelect";
 import { useSearchParams } from "react-router-dom";
+import { toast } from "react-hot-toast";
 import { apiClient } from "../../services/apiClient";
 
 interface StockRow {
@@ -105,7 +106,7 @@ export function StoreInventoryPage() {
                 setRows(prev => prev.map(r => r.id === row.id ? { ...r, saved: false } : r));
             }, 2000);
         } catch (e: any) {
-            alert(`Error saving: ${e.response?.data || e.message}`);
+            toast.error(`Error saving: ${typeof e.response?.data === "string" ? e.response.data : e.message}`);
             setRows(prev => prev.map(r => r.id === row.id ? { ...r, saving: false } : r));
         }
     };
@@ -127,7 +128,7 @@ export function StoreInventoryPage() {
                 setRows(prev => prev.map(r => ({ ...r, saved: false })));
             }, 3000);
         } catch (e: any) {
-            alert(`Error: ${e.response?.data || e.message}`);
+            toast.error(`Error: ${typeof e.response?.data === "string" ? e.response.data : e.message}`);
         } finally {
             setSavingAll(false);
         }
@@ -145,7 +146,7 @@ export function StoreInventoryPage() {
             setSavedAllMsg("Tool removed from site inventory.");
             setTimeout(() => setSavedAllMsg(""), 3000);
         } catch (e: any) {
-            alert(`Error deleting row: ${e.response?.data || e.message}`);
+            toast.error(`Error deleting row: ${typeof e.response?.data === "string" ? e.response.data : e.message}`);
         } finally {
             setDeleteConfirmId(null);
         }
@@ -190,7 +191,7 @@ export function StoreInventoryPage() {
             fetchStock(parseInt(siteId));
             setTimeout(() => setSavedAllMsg(""), 3000);
         } catch (error: any) {
-            alert(`Error receiving stock: ${error.response?.data || error.message}`);
+            toast.error(`Error receiving stock: ${typeof error.response?.data === "string" ? error.response.data : error.message}`);
         } finally {
             setIsAddingStock(false);
         }

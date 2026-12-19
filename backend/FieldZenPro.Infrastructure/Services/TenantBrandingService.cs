@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.Text.Json;
 using System.Threading.Tasks;
+using FieldZenPro.Application.Common;
 using FieldZenPro.Application.DTOs.Company;
 using FieldZenPro.Application.Interfaces;
 using FieldZenPro.Domain.Entities.System;
@@ -63,13 +64,13 @@ namespace FieldZenPro.Infrastructure.Services
 
             if (entity == null)
             {
-                var companyName = await _db.Tenants
+                var tInfo = await _db.Tenants
                     .AsNoTracking()
                     .Where(t => t.Id == tenantId)
-                    .Select(t => t.CompanyName)
-                    .FirstOrDefaultAsync() ?? "Company";
+                    .Select(t => new { t.CompanyName, t.CountryCode })
+                    .FirstOrDefaultAsync();
 
-                entity = BuildDefaultEntity(tenantId, companyName);
+                entity = BuildDefaultEntity(tenantId, tInfo?.CompanyName ?? "Company", tInfo?.CountryCode);
                 try
                 {
                     _db.TenantSettings.Add(entity);
@@ -90,13 +91,13 @@ namespace FieldZenPro.Infrastructure.Services
             return dto;
         }
 
-        public async Task EnsureDefaultSettingsAsync(int tenantId, string companyName)
+        public async Task EnsureDefaultSettingsAsync(int tenantId, string companyName, string? countryCode = null)
         {
             if (tenantId <= 0) return;
             var exists = await _db.TenantSettings.IgnoreQueryFilters().AnyAsync(s => s.TenantId == tenantId);
             if (exists) return;
 
-            _db.TenantSettings.Add(BuildDefaultEntity(tenantId, companyName));
+            _db.TenantSettings.Add(BuildDefaultEntity(tenantId, companyName, countryCode));
             await _db.SaveChangesAsync();
             InvalidateCache(tenantId);
         }
@@ -152,8 +153,12 @@ namespace FieldZenPro.Infrastructure.Services
 
             entity.MonthlyReportEmails = (dto.MonthlyReportEmails ?? string.Empty).Trim();
 
-            entity.Currency = string.IsNullOrWhiteSpace(dto.Currency) ? "PKR" : dto.Currency.Trim().ToUpperInvariant();
-            entity.TimeZone = string.IsNullOrWhiteSpace(dto.TimeZone) ? "Asia/Karachi" : dto.TimeZone.Trim();
+            entity.CountryCode = string.IsNullOrWhiteSpace(dto.CountryCode)
+                ? CountryProfileHelper.NormalizeCode(entity.CountryCode)
+                : CountryProfileHelper.NormalizeCode(dto.CountryCode);
+            var updProfile = CountryProfileHelper.Get(entity.CountryCode);
+            entity.Currency = string.IsNullOrWhiteSpace(dto.Currency) ? updProfile.DefaultCurrency : dto.Currency.Trim().ToUpperInvariant();
+            entity.TimeZone = string.IsNullOrWhiteSpace(dto.TimeZone) ? updProfile.DefaultTimeZone : dto.TimeZone.Trim();
             entity.DefaultGstPercent = dto.DefaultGstPercent;
             entity.DefaultProvincialTaxPercent = dto.DefaultProvincialTaxPercent;
             entity.DefaultIncomeTaxPercent = dto.DefaultIncomeTaxPercent;
@@ -167,6 +172,12 @@ namespace FieldZenPro.Infrastructure.Services
 
             entity.WorkflowRulesJson = JsonSerializer.Serialize(dto.WorkflowRules ?? new TenantWorkflowRulesDto());
 
+            var tenantRow = await _db.Tenants.FirstOrDefaultAsync(t => t.Id == tenantId);
+            if (tenantRow != null && !string.Equals(tenantRow.CountryCode, entity.CountryCode, StringComparison.OrdinalIgnoreCase))
+            {
+                tenantRow.CountryCode = entity.CountryCode;
+            }
+
             await _db.SaveChangesAsync();
             InvalidateCache(tenantId);
 
@@ -175,8 +186,9 @@ namespace FieldZenPro.Infrastructure.Services
             return updated;
         }
 
-        private static TenantSettings BuildDefaultEntity(int tenantId, string companyName)
+        private static TenantSettings BuildDefaultEntity(int tenantId, string companyName, string? countryCode = null)
         {
+            var profile = CountryProfileHelper.Get(countryCode);
             var clean = string.IsNullOrWhiteSpace(companyName) ? "Company" : companyName.Trim();
             return new TenantSettings
             {
@@ -184,10 +196,11 @@ namespace FieldZenPro.Infrastructure.Services
                 LegalName = clean,
                 DisplayName = clean,
                 Tagline = "Engineering & Field Operations",
-                Currency = "PKR",
-                TimeZone = "Asia/Karachi",
-                DefaultGstPercent = 18m,
-                DefaultProvincialTaxPercent = 16m,
+                CountryCode = profile.Code,
+                Currency = profile.DefaultCurrency,
+                TimeZone = profile.DefaultTimeZone,
+                DefaultGstPercent = profile.DefaultPrimaryTaxPercent,
+                DefaultProvincialTaxPercent = profile.DefaultSecondaryTaxPercent,
                 DefaultIncomeTaxPercent = 0m,
                 QuotationPrefix = "QT",
                 InvoicePrefix = "INV-",
@@ -250,6 +263,7 @@ namespace FieldZenPro.Infrastructure.Services
                 SecondaryBankAccountTitle = s.SecondaryBankAccountTitle,
                 SecondaryBankIban = s.SecondaryBankIban,
                 MonthlyReportEmails = s.MonthlyReportEmails,
+                CountryCode = CountryProfileHelper.NormalizeCode(s.CountryCode),
                 Currency = s.Currency,
                 TimeZone = s.TimeZone,
                 DefaultGstPercent = s.DefaultGstPercent,

@@ -428,9 +428,10 @@ namespace FieldZenPro.Infrastructure.Services
                                 c.Item().Text(settings.HeadOfficeAddress)
                                     .FontSize(6f).FontColor(TextMuted);
                             }
+                            var taxProfile = FieldZenPro.Application.Common.CountryProfileHelper.Get(settings.CountryCode);
                             var taxParts = new List<string>();
-                            if (!string.IsNullOrWhiteSpace(settings.NtnNumber)) taxParts.Add($"NTN: {settings.NtnNumber}");
-                            if (!string.IsNullOrWhiteSpace(settings.StrnNumber)) taxParts.Add($"STRN: {settings.StrnNumber}");
+                            if (!string.IsNullOrWhiteSpace(settings.NtnNumber)) taxParts.Add($"{taxProfile.PrimaryTaxIdShort}: {settings.NtnNumber}");
+                            if (!string.IsNullOrWhiteSpace(settings.StrnNumber)) taxParts.Add($"{taxProfile.SecondaryTaxIdShort}: {settings.StrnNumber}");
                             if (taxParts.Count > 0)
                             {
                                 c.Item().Text(string.Join("  |  ", taxParts))

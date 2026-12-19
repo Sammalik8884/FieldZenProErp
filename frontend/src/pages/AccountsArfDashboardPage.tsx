@@ -46,7 +46,7 @@ const RemarkSelect = ({ name, defaultValue }: { name: string, defaultValue?: str
 };
 
 const AccountsArfDashboardPage = () => {
-    const { hasCapability } = useAuth();
+    const { hasCapability, formatMoney } = useAuth();
     const canReleasePayment = hasCapability("accounts.release_payment");
     const [activeTab, setActiveTab] = useState<"pending" | "partial" | "completed">("pending");
     
@@ -520,7 +520,7 @@ const AccountsArfDashboardPage = () => {
                                                 <div className="font-medium text-foreground">{form.employeeName}</div>
                                                 <div className="text-xs text-muted-foreground mt-0.5">{form.employeeEmail}</div>
                                             </td>
-                                            <td className="p-4 font-medium text-primary">{form.advanceRequested?.toLocaleString()}</td>
+                                            <td className="p-4 font-medium text-primary">{formatMoney(form.advanceRequested)}</td>
                                             <td className="p-4">{form.dateOfFundRequired ? new Date(form.dateOfFundRequired).toLocaleDateString() : '-'}</td>
                                             <td className="p-4">
                                                 <span className={`px-3 py-1 rounded-full text-xs font-medium border ${form.status === 'Approved - Ready for Accounts (Returned)' ? 'bg-purple-500/10 text-purple-600 border-purple-500/20' : form.status.includes('Approved') ? 'bg-green-500/10 text-green-600 border-green-500/20' : 'bg-amber-500/10 text-amber-600 border-amber-500/20'}`}>
@@ -564,8 +564,8 @@ const AccountsArfDashboardPage = () => {
                                             <td className="p-4">{new Date(form.createdAt).toLocaleDateString()}</td>
                                             <td className="p-4 font-medium">{form.employeeName}</td>
                                             <td className="p-4">{form.siteName || form.officeName || form.customSiteName || '-'}</td>
-                                            <td className="p-4">{form.advanceRequested?.toLocaleString()}</td>
-                                            <td className="p-4 font-semibold text-green-600">{form.accountsReleasedAmount?.toLocaleString()}</td>
+                                            <td className="p-4">{formatMoney(form.advanceRequested)}</td>
+                                            <td className="p-4 font-semibold text-green-600">{formatMoney(form.accountsReleasedAmount)}</td>
                                             <td className="p-4 text-right">
                                                 <button onClick={() => setSelectedForm(form)} className="text-primary hover:text-primary/80 font-medium text-sm">
                                                     View
@@ -576,7 +576,7 @@ const AccountsArfDashboardPage = () => {
                                     {displayedForms.length > 0 && (
                                         <tr className="bg-muted/10 font-bold text-base">
                                             <td colSpan={4} className="p-4 text-right">Total Released:</td>
-                                            <td className="p-4 text-green-600">{totalAmount.toLocaleString()}</td>
+                                            <td className="p-4 text-green-600">{formatMoney(totalAmount)}</td>
                                             <td></td>
                                         </tr>
                                     )}
@@ -608,7 +608,7 @@ const AccountsArfDashboardPage = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                                 <div className="space-y-4">
                                     <div><span className="text-muted-foreground block text-xs uppercase tracking-wider">Employee</span><span className="font-medium text-lg">{selectedForm.employeeName}</span></div>
-                                    <div><span className="text-muted-foreground block text-xs uppercase tracking-wider">Requested Amount</span><span className="font-bold text-xl text-primary">{selectedForm.advanceRequested?.toLocaleString()}</span></div>
+                                    <div><span className="text-muted-foreground block text-xs uppercase tracking-wider">Requested Amount</span><span className="font-bold text-xl text-primary">{formatMoney(selectedForm.advanceRequested)}</span></div>
                                     <div><span className="text-muted-foreground block text-xs uppercase tracking-wider">Status</span><span className="font-medium">{selectedForm.status}</span></div>
                                     <div><span className="text-muted-foreground block text-xs uppercase tracking-wider">Location</span><span className="font-medium">{selectedForm.siteName || selectedForm.officeName || selectedForm.customSiteName || '-'}</span></div>
                                 </div>
@@ -633,7 +633,7 @@ const AccountsArfDashboardPage = () => {
                                                             <div className="font-semibold mb-2 border-b border-border/50 pb-1">Last Release Info</div>
                                                             <div><span className="text-muted-foreground">Date of Entry:</span> <span className="font-medium">{selectedForm.accountsDateOfEntry ? new Date(selectedForm.accountsDateOfEntry).toLocaleDateString() : '-'}</span></div>
                                                             <div><span className="text-muted-foreground">Date Fund Released:</span> <span className="font-medium">{selectedForm.accountsDateOfFundReleased ? new Date(selectedForm.accountsDateOfFundReleased).toLocaleDateString() : '-'}</span></div>
-                                                            <div><span className="text-muted-foreground">Total Released So Far:</span> <span className="font-bold text-primary">{selectedForm.accountsReleasedAmount.toLocaleString()}</span></div>
+                                                            <div><span className="text-muted-foreground">Total Released So Far:</span> <span className="font-bold text-primary">{formatMoney(selectedForm.accountsReleasedAmount)}</span></div>
                                                             <div><span className="text-muted-foreground">Remarks:</span> <span>{selectedForm.accountsRemarks}</span></div>
                                                         </div>
                                                     )}
@@ -643,7 +643,7 @@ const AccountsArfDashboardPage = () => {
                                                             <div className="font-semibold text-primary mb-2 border-b border-border/50 pb-1">{selectedForm.accountsReleasedAmount ? "Add Another Payment" : "Initial Release"}</div>
                                                             <div><label className="block text-muted-foreground mb-1">Date of Entry</label><input name="dateOfEntry" type="date" required className="w-full p-2 rounded border border-input bg-background" /></div>
                                                             <div><label className="block text-muted-foreground mb-1">Date Fund Released</label><input name="dateOfFundReleased" type="date" required className="w-full p-2 rounded border border-input bg-background" /></div>
-                                                            <div><label className="block text-muted-foreground mb-1">Released Amount (Max: {remaining.toLocaleString()})</label><input name="releasedAmount" type="number" max={remaining} value={releasedAmountInput} onChange={(e) => setReleasedAmountInput(e.target.value ? Number(e.target.value) : '')} required className="w-full p-2 rounded border border-input bg-background" /></div>
+                                                            <div><label className="block text-muted-foreground mb-1">Released Amount (Max: {formatMoney(remaining)})</label><input name="releasedAmount" type="number" max={remaining} value={releasedAmountInput} onChange={(e) => setReleasedAmountInput(e.target.value ? Number(e.target.value) : '')} required className="w-full p-2 rounded border border-input bg-background" /></div>
                                                             <div>
                                                                 <label className="block text-primary font-semibold mb-1">Remarks *</label>
                                                                 <RemarkSelect name="remarks" />
@@ -659,7 +659,7 @@ const AccountsArfDashboardPage = () => {
                                                                     <option value="">-- No Cheque (Bank Transfer) --</option>
                                                                     {availableCheques.map(c => (
                                                                         <option key={c.id} value={c.id}>
-                                                                            {c.chequeNumber}{c.bankName ? ` | ${c.bankName}` : ''} (Remaining: {c.remainingBalance.toLocaleString()})
+                                                                            {c.chequeNumber}{c.bankName ? ` | ${c.bankName}` : ''} (Remaining: {formatMoney(c.remainingBalance)})
                                                                         </option>
                                                                     ))}
                                                                 </select>
@@ -667,7 +667,7 @@ const AccountsArfDashboardPage = () => {
                                                                     const sel = availableCheques.find(c => c.id === selectedChequeId);
                                                                     return sel ? (
                                                                         <p className="text-xs text-muted-foreground mt-1">
-                                                                            💳 {sel.bankName} | {sel.accountName} | {sel.accountNumber} — Remaining: <strong className="text-green-600">PKR {sel.remainingBalance.toLocaleString()}</strong>
+                                                                            💳 {sel.bankName} | {sel.accountName} | {sel.accountNumber} — Remaining: <strong className="text-green-600">{formatMoney(sel.remainingBalance)}</strong>
                                                                         </p>
                                                                     ) : null;
                                                                 })()}
@@ -695,7 +695,7 @@ const AccountsArfDashboardPage = () => {
                                         <div className="border border-border/50 rounded-xl overflow-hidden">
                                             <div className="bg-muted/30 px-4 py-3 border-b border-border/50 font-semibold text-foreground flex justify-between items-center">
                                                 <span>Released Payments Detail</span>
-                                                <span className="text-xs font-normal text-muted-foreground">Total: {selectedForm.advanceRequested?.toLocaleString()}</span>
+                                                <span className="text-xs font-normal text-muted-foreground">Total: {formatMoney(selectedForm.advanceRequested)}</span>
                                             </div>
                                             
                                             {/* Running Balance Summary */}
@@ -709,11 +709,11 @@ const AccountsArfDashboardPage = () => {
                                                         <div className="p-4 bg-muted/5 grid grid-cols-2 gap-4 border-b border-border/50 text-sm">
                                                             <div>
                                                                 <span className="text-muted-foreground block text-xs">Total Paid So Far</span>
-                                                                <span className="font-semibold text-green-600">{totalPaid.toLocaleString()}</span>
+                                                                <span className="font-semibold text-green-600">{formatMoney(totalPaid)}</span>
                                                             </div>
                                                             <div>
                                                                 <span className="text-muted-foreground block text-xs">Remaining Balance</span>
-                                                                <span className={`font-semibold ${remaining > 0 ? "text-amber-600" : "text-muted-foreground"}`}>{remaining.toLocaleString()}</span>
+                                                                <span className={`font-semibold ${remaining > 0 ? "text-amber-600" : "text-muted-foreground"}`}>{formatMoney(remaining)}</span>
                                                             </div>
                                                             <div className="col-span-2">
                                                                 <div className="w-full bg-muted rounded-full h-1.5 mt-1 overflow-hidden">
@@ -735,7 +735,7 @@ const AccountsArfDashboardPage = () => {
                                                                             <tr key={p.id} className="border-b border-border/50">
                                                                                 <td className="px-3 py-2">{i + 1}</td>
                                                                                 <td className="px-3 py-2">{p.releasedDate ? new Date(p.releasedDate).toLocaleDateString() : '-'}</td>
-                                                                                <td className="px-3 py-2 font-medium">{p.releasedAmount.toLocaleString()}</td>
+                                                                                <td className="px-3 py-2 font-medium">{formatMoney(p.releasedAmount)}</td>
                                                                                 <td className="px-3 py-2">{p.receivedBy}</td>
                                                                                 <td className="px-3 py-2 flex items-center justify-between">
                                                                                     <span>{p.modeOfPayment}</span>

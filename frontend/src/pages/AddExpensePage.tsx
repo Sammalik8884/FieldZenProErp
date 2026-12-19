@@ -21,7 +21,7 @@ export const AddExpensePage = () => {
     const isEditMode = !!id;
     const navigate = useNavigate();
     const [expenseStatus, setExpenseStatus] = useState<string | null>(null);
-    const { user, hasCapability } = useAuth();
+    const { user, hasCapability, formatMoney } = useAuth();
     // Page is locked (read-only) only when viewing a non-rejected existing expense, unless the user has CEO override capability
     const canOverrideExpense = hasCapability("ceo.override");
     const isLocked = isEditMode && expenseStatus !== null && expenseStatus !== "Rejected" && !canOverrideExpense;
@@ -379,7 +379,7 @@ export const AddExpensePage = () => {
                     </div>
                     <h1 className="text-3xl font-bold text-foreground mb-4">Expense Saved Successfully!</h1>
                     <p className="text-muted-foreground mb-8 text-lg">
-                        You have spent Rs {excessAmount.toLocaleString()} more than the ARF allowed.<br />
+                        You have spent {formatMoney(excessAmount)} more than the ARF allowed.<br />
                         This excess amount has been logged in history.
                     </p>
                     <button
@@ -394,7 +394,7 @@ export const AddExpensePage = () => {
                             navigate(`/amount-request?action=generateExcess&amount=${excessAmount}&expenseId=${id || createdExpenseId || ''}&${locParam}&siteName=${encodeURIComponent(locName || '')}&managedFromArf=${arfLabel}`);
                         }}
                     >
-                        Generate ARF for Rs {excessAmount.toLocaleString()}
+                        Generate ARF for {formatMoney(excessAmount)}
                         <ExternalLink className="ml-2 h-5 w-5" />
                     </button>
                 </div>
@@ -477,7 +477,7 @@ export const AddExpensePage = () => {
                                                         <span className="font-medium">EXP-{e.id.toString().padStart(4, '0')}</span>
                                                         <span className="text-xs text-muted-foreground">{dayjs(e.createdAt).format('DD MMM YYYY')}</span>
                                                     </div>
-                                                    <span className="font-semibold text-emerald-600">Rs {e.totalExpenseAmount.toLocaleString()}</span>
+                                                    <span className="font-semibold text-emerald-600">{formatMoney(e.totalExpenseAmount)}</span>
                                                 </div>
                                             ))}
                                     </div>
@@ -496,7 +496,7 @@ export const AddExpensePage = () => {
                                 <span className="mr-2">⚠️</span> Excess Amount Detected
                             </h2>
                             <p className="text-muted-foreground mt-2">
-                                You have spent Rs {excessAmount.toLocaleString()} more than the ARF amount. 
+                                You have spent {formatMoney(excessAmount)} more than the ARF amount. 
                                 Please select which specific item(s) below represent this excess amount.
                             </p>
                         </div>
@@ -519,7 +519,7 @@ export const AddExpensePage = () => {
                                         <div className="flex-1">
                                             <div className="flex justify-between items-center mb-1">
                                                 <span className="font-semibold text-sm">{row.descriptionItems || "No Description"}</span>
-                                                <span className="font-bold text-amber-600">Rs {row.amount.toLocaleString()}</span>
+                                                <span className="font-bold text-amber-600">{formatMoney(row.amount)}</span>
                                             </div>
                                             <div className="text-xs text-muted-foreground">
                                                 {row.expenseType} • {row.employeeName}
@@ -620,7 +620,7 @@ export const AddExpensePage = () => {
                                     className="w-4 h-4 text-red-600 rounded border-red-300 focus:ring-red-500"
                                 />
                                 <label htmlFor="payByDebt" className="text-sm font-semibold text-red-700 cursor-pointer">
-                                    Pay using Debt Balance (Current Balance: Rs {debtBalance.toLocaleString()})
+                                    Pay using Debt Balance (Current Balance: {formatMoney(debtBalance)})
                                 </label>
                             </div>
                         )}
@@ -648,7 +648,7 @@ export const AddExpensePage = () => {
                                         const amount = (a.status === "Released" ? a.accountsReleasedAmount : a.advanceRequested) || 0;
                                         const statusStr = a.status === "Released" ? "Confirmed by accounts" : "Not confirmed by accounts yet";
                                         return {
-                                            label: `${a.arfNumber || `ARF-${a.id}`} - Rs ${amount.toLocaleString()} - ${statusStr}`,
+                                            label: `${a.arfNumber || `ARF-${a.id}`} - ${formatMoney(amount)} - ${statusStr}`,
                                             value: a.id
                                         };
                                     })}
@@ -666,27 +666,27 @@ export const AddExpensePage = () => {
                             {selectedArf && (
                                 <div className="text-xs flex justify-between mt-1">
                                     <div className="flex flex-col">
-                                        <span className="text-muted-foreground">{selectedArf?.status === "Released" ? "Released Amount" : "Requested Amount"}: Rs {releasedAmount.toLocaleString()}</span>
+                                        <span className="text-muted-foreground">{selectedArf?.status === "Released" ? "Released Amount" : "Requested Amount"}: {formatMoney(releasedAmount)}</span>
                                         {alreadySpent > 0 && (
                                             <>
                                                 <div className="flex items-center gap-1 mt-0.5">
-                                                    <span className="text-amber-600 font-medium">Already Spent: Rs {alreadySpent.toLocaleString()}</span>
+                                                    <span className="text-amber-600 font-medium">Already Spent: {formatMoney(alreadySpent)}</span>
                                                     <button type="button" onClick={() => setShowArfInfoModal(true)} className="text-amber-600 hover:text-amber-700 transition-colors p-0.5" title="View details">
                                                         <Info className="h-3.5 w-3.5" />
                                                     </button>
                                                 </div>
-                                                <span className={`font-medium mt-0.5 ${Math.max(0, remainingArfBalance - totalAmount) === 0 ? "text-emerald-600" : "text-primary"}`}>Balance After This Expense: Rs {Math.max(0, remainingArfBalance - totalAmount).toLocaleString()}</span>
+                                                <span className={`font-medium mt-0.5 ${Math.max(0, remainingArfBalance - totalAmount) === 0 ? "text-emerald-600" : "text-primary"}`}>Balance After This Expense: {formatMoney(Math.max(0, remainingArfBalance - totalAmount))}</span>
                                             </>
                                         )}
                                     </div>
                                     <div className="text-right">
                                         <span className={isAmountEqual ? "text-emerald-600 font-medium" : "text-red-600"}>
-                                            Total Entered: Rs {totalAmount.toLocaleString()}
+                                            Total Entered: {formatMoney(totalAmount)}
                                         </span>
                                         {isAmountAbove && (
                                             <div className="flex flex-col items-end">
                                                 <span className="text-red-600 font-bold mt-0.5">
-                                                    Exceeds by: Rs {excessAmount.toLocaleString()}
+                                                    Exceeds by: {formatMoney(excessAmount)}
                                                 </span>
                                                 <button 
                                                     type="button" 
@@ -867,7 +867,7 @@ export const AddExpensePage = () => {
                     <div className="flex items-center space-x-6 text-sm">
                         <span className="font-semibold text-muted-foreground">Total Amount :</span>
                         <span className={`text-base font-bold ${isAmountEqual && totalAmount > 0 ? 'text-emerald-600' : 'text-foreground'} ${isAmountAbove ? 'text-red-600' : ''}`}>
-                            Rs {totalAmount.toLocaleString()}
+                            {formatMoney(totalAmount)}
                         </span>
                     </div>
                 </div>

@@ -150,8 +150,9 @@ namespace FieldZenPro.Infrastructure.PDF
                                 columns.RelativeColumn();
                             });
 
+                            var currency = string.IsNullOrWhiteSpace(Settings?.Currency) ? "PKR" : Settings!.Currency.Trim().ToUpperInvariant();
                             table.Cell().BorderTop(1).BorderColor(Colors.Grey.Lighten2).PaddingTop(5).Text("Total PO Value:").Bold().FontSize(12);
-                            table.Cell().BorderTop(1).BorderColor(Colors.Grey.Lighten2).AlignRight().PaddingTop(5).Text($"${PurchaseOrder.TotalAmount:N2}").Bold().FontSize(12).FontColor(BrandColor);
+                            table.Cell().BorderTop(1).BorderColor(Colors.Grey.Lighten2).AlignRight().PaddingTop(5).Text($"{currency} {PurchaseOrder.TotalAmount:N2}").Bold().FontSize(12).FontColor(BrandColor);
                         });
                     });
                 });
@@ -182,6 +183,7 @@ namespace FieldZenPro.Infrastructure.PDF
                     header.Cell().Background(BrandColor).Padding(5).AlignRight().Text("Total").Style(headerStyle);
                 });
 
+                var currency = string.IsNullOrWhiteSpace(Settings?.Currency) ? "PKR" : Settings!.Currency.Trim().ToUpperInvariant();
                 int index = 1;
                 foreach (var item in PurchaseOrder.Items)
                 {
@@ -191,8 +193,8 @@ namespace FieldZenPro.Infrastructure.PDF
                     table.Cell().Background(bgColor).BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).Text(index.ToString());
                     table.Cell().Background(bgColor).BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).Text(productName);
                     table.Cell().Background(bgColor).BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).AlignRight().Text(item.QuantityOrdered.ToString());
-                    table.Cell().Background(bgColor).BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).AlignRight().Text($"${item.UnitCost:N2}");
-                    table.Cell().Background(bgColor).BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).AlignRight().Text($"${item.TotalCost:N2}").SemiBold();
+                    table.Cell().Background(bgColor).BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).AlignRight().Text($"{currency} {item.UnitCost:N2}");
+                    table.Cell().Background(bgColor).BorderBottom(1).BorderColor(Colors.Grey.Lighten3).Padding(5).AlignRight().Text($"{currency} {item.TotalCost:N2}").SemiBold();
                     
                     index++;
                 }
@@ -248,9 +250,10 @@ namespace FieldZenPro.Infrastructure.PDF
 
                             row.RelativeItem().Column(c =>
                             {
+                                var taxProfile = FieldZenPro.Application.Common.CountryProfileHelper.Get(Settings!.CountryCode);
                                 c.Item().Text("Business Identity:").Bold().FontSize(8);
-                                if (!string.IsNullOrWhiteSpace(Settings!.NtnNumber))
-                                    c.Item().Text($"NTN: {Settings.NtnNumber}").FontSize(7);
+                                if (!string.IsNullOrWhiteSpace(Settings.NtnNumber))
+                                    c.Item().Text($"{taxProfile.PrimaryTaxIdShort}: {Settings.NtnNumber}").FontSize(7);
                                 if (!string.IsNullOrWhiteSpace(Settings.Website))
                                     c.Item().Text(Settings.Website).FontSize(7).FontColor(BrandColor);
                             });

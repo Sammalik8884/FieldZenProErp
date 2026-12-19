@@ -44,7 +44,8 @@ namespace FieldZenPro.Infrastructure.Services
                 {
                     return result;
                 }
-                return null;
+                // No tenant claim (e.g. an HMAC-verified webhook): only an explicit ITenantScope.Begin(...) may supply the company.
+                return _tenantScope.CurrentTenantId;
             }
         }
 

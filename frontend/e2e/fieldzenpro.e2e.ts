@@ -70,11 +70,12 @@ test.describe.serial("FieldZenPro v2.0 Full Real-Browser E2E QA", () => {
             }
         });
 
-        // Register Atlas Engineering via real /signup UI
+        // Register Atlas Engineering via real /signup UI (explicitly selecting Pakistan so test is timezone-independent)
         await page.goto("/signup");
         await expect(page.getByRole("heading", { name: /Start with FieldZenPro/i })).toBeVisible();
         await page.locator("#signup-fullname").fill("Bilal Ahmed");
         await page.locator("#signup-company").fill("Atlas Engineering Pakistan");
+        await page.getByTestId("signup-country-select").selectOption("PK");
         await page.locator("#signup-email").fill("ceo.atlas@fieldzenpro.test");
         await page.locator("#signup-password").fill(TEST_PASS);
         await page.getByRole("button", { name: /Create Workspace/i }).click();
@@ -470,5 +471,200 @@ test.describe.serial("FieldZenPro v2.0 Full Real-Browser E2E QA", () => {
         expect(atlasQuotesList.length).toBeGreaterThanOrEqual(2); // Initial quote + BOQ-generated draft quote!
 
         expect(pageErrors).toEqual([]);
+    });
+
+    test("6. United States Contractor Multi-Module Journey (US/USD), Orderful Subscription Assisted Activation & Zero-Leak Audit", async ({ page, request }) => {
+        const pageErrors: string[] = [];
+        const server500s: string[] = [];
+        page.on("pageerror", (err) => pageErrors.push(err.message));
+        page.on("response", (res) => {
+            if (res.url().includes("/api/") && res.status() >= 500 && res.status() !== 503) {
+                server500s.push(`${res.status()} ${res.url()}`);
+            }
+        });
+
+        // Clear any prior sessionStorage/localStorage from Test 5 before starting fresh US signup
+        await page.goto("/login");
+        await page.evaluate(() => {
+            sessionStorage.clear();
+            localStorage.clear();
+        });
+
+        // 1. Register US Fire & HVAC company via real /signup UI selecting United States (US)
+        await page.goto("/signup");
+        await expect(page.getByRole("heading", { name: /Start with FieldZenPro/i })).toBeVisible();
+        await page.locator("#signup-fullname").fill("Marcus Vance");
+        await page.locator("#signup-company").fill("Lone Star Fire & HVAC LLC");
+        await page.getByTestId("signup-country-select").selectOption("US");
+        await page.locator("#signup-email").fill("ceo.lonestar@fieldzenpro.test");
+        await page.locator("#signup-password").fill(TEST_PASS);
+        await page.getByRole("button", { name: /Create Workspace/i }).click();
+
+        await page.waitForURL("**/login", { timeout: 15_000 });
+        await page.locator("#login-email").fill("ceo.lonestar@fieldzenpro.test");
+        await page.locator("#login-password").fill(TEST_PASS);
+        await page.getByRole("button", { name: /Sign In/i }).click();
+
+        await page.waitForURL("**/dashboard", { timeout: 20_000 });
+        await expect(page.locator("body")).toContainText("Lone Star Fire & HVAC LLC");
+
+        const usToken = (await page.evaluate(() => sessionStorage.getItem("token"))) || "";
+        expect(usToken.length).toBeGreaterThan(20);
+        const usHeaders = { Authorization: `Bearer ${usToken}` };
+
+        // Verify /api/company/me returns US + USD + America/Chicago
+        const meRes = await request.get(`${API_URL}/company/me`, { headers: usHeaders });
+        expect(meRes.ok()).toBeTruthy();
+        const meJson = await meRes.json();
+        expect(meJson.company.countryCode).toBe("US");
+        expect(meJson.company.currency).toBe("USD");
+
+        // 2. Seed US Client, NFPA Category, Catalog Product ($450) & USD Quotation (8.25% Sales Tax)
+        const usCustRes = await request.post(`${API_URL}/Customers`, {
+            headers: usHeaders,
+            data: {
+                name: "Dallas Logistics Park",
+                companyName: "Dallas Logistics Park",
+                email: "facilities@dallaslogistics.test",
+                phone: "+1 214 555 0199",
+                address: "1400 Stemmons Fwy, Dallas, TX",
+                isProspect: false,
+            },
+        });
+        expect(usCustRes.ok()).toBeTruthy();
+        const usCust = await usCustRes.json();
+
+        const usCatRes = await request.post(`${API_URL}/Categories`, {
+            headers: usHeaders,
+            data: { name: "NFPA 13 Fire Sprinkler", description: "UL/FM Riser & Valve Assemblies" },
+        });
+        expect(usCatRes.ok()).toBeTruthy();
+        const usCat = await usCatRes.json();
+
+        const usProdRes = await request.post(`${API_URL}/Product/create-manual`, {
+            headers: usHeaders,
+            multipart: {
+                name: "UL/FM OS&Y Gate Valve 6-inch",
+                categoryId: String(usCat.id),
+                price: "450",
+                brand: "Victaulic",
+                itemCode: "VIC-OSY-6",
+                description: "UL Listed / FM Approved 300 PSI Flanged OS&Y Gate Valve",
+            },
+        });
+        expect(usProdRes.ok()).toBeTruthy();
+        const usProd = await usProdRes.json();
+
+        const usQuoteRes = await request.post(`${API_URL}/Quotation`, {
+            headers: usHeaders,
+            data: {
+                customerId: usCust.id,
+                currency: "USD",
+                exchangeRate: 1,
+                gstPercentage: 8.25,
+                quoteMode: "Local",
+                supplyColumnMode: "Both",
+                projectCode: "NFPA",
+                quoteHeadline: "Dallas Logistics Park Riser Upgrade",
+                items: [
+                    {
+                        productId: usProd.id,
+                        quantity: 4,
+                        itemType: "Local",
+                        finalPriceOverride: 450,
+                        unit: "Nos",
+                        referenceNumber: "1.1",
+                    },
+                ],
+            },
+        });
+        expect(usQuoteRes.ok()).toBeTruthy();
+        const usQuote = await usQuoteRes.json();
+
+        // Verify live Excel & PDF export endpoints return valid binaries for US company
+        const usExcelRes = await request.get(`${API_URL}/Quotation/${usQuote.id}/excel`, { headers: usHeaders });
+        expect(usExcelRes.status()).toBe(200);
+        const usExcelBuf = await usExcelRes.body();
+        expect(usExcelBuf.subarray(0, 2).toString("ascii")).toBe("PK"); // XLSX ZIP magic header
+
+        const usPdfRes = await request.get(`${API_URL}/Quotation/${usQuote.id}/pdf`, { headers: usHeaders });
+        expect(usPdfRes.status()).toBe(200);
+        const usPdfBuf = await usPdfRes.body();
+        expect(usPdfBuf.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+
+        // 3. Visit ERP modules as US company & assert zero Pakistan-only currency/tax/ID leaks
+        const pkOnlyTerms = ["CNIC", "PRA (Punjab)", "SRB (Sindh)", "BRA (Balochistan)", "NTN Number", "STRN Number", "EX-Pakistan"];
+
+        for (const route of ["/dashboard", "/products", "/quotations", "/invoices", "/expenses", "/work-orders", "/project-documents"]) {
+            await page.goto(route);
+            await expect(page.locator("main")).toBeVisible();
+            const text = await page.locator("main").innerText();
+            for (const forbidden of [...pkOnlyTerms, "PKR"]) {
+                expect(text, `Route ${route} leaked "${forbidden}" for US company`).not.toContain(forbidden);
+            }
+        }
+
+        // Verify /products and /quotations display USD formatting
+        await page.goto("/products");
+        await expect(page.locator("main")).toContainText("UL/FM OS&Y Gate Valve 6-inch");
+        await expect(page.locator("main")).toContainText("450");
+
+        await page.goto("/quotations");
+        await expect(page.locator("main")).toContainText("Dallas Logistics Park");
+
+        // Verify /quotations/new displays USD on Setup tab, zero legacy MTQ prefix, and Sales Tax & US state jurisdictions (Texas (TX)) on "3. Taxes & Terms" tab
+        await page.goto("/quotations/new");
+        await expect(page.locator("main")).toContainText("1. Client & Setup");
+        await expect(page.locator("main")).toContainText("Exchange Rate (Foreign / List → USD)");
+        expect(await page.locator("main").innerHTML()).not.toContain("MTQ-");
+
+        await page.getByRole("button", { name: /3\. Taxes & Terms/i }).click();
+        const quoteTaxesHtml = await page.locator("main").innerHTML();
+        expect(quoteTaxesHtml).toContain("Sales Tax");
+        expect(quoteTaxesHtml).toContain("Texas (TX)");
+        for (const forbidden of pkOnlyTerms) {
+            expect(quoteTaxesHtml).not.toContain(forbidden);
+        }
+
+        // Verify /hr/employees/new displays "Gov ID / SSN" instead of "CNIC"
+        await page.goto("/hr/employees/new");
+        await page.getByRole("button", { name: /Permanent Employee/i }).click();
+        await expect(page.locator("main")).toContainText("Gov ID / SSN");
+        const empFormText = await page.locator("main").innerText();
+        expect(empFormText).not.toContain("CNIC");
+
+        // Verify /settings/company displays EIN & United States
+        await page.goto("/settings/company");
+        await expect(page.locator("main")).toContainText("EIN");
+        await expect(page.locator("main")).toContainText("Lone Star Fire & HVAC LLC");
+
+        // 4. Verify Orderful /subscription/plans USD pricing ($199 / $399 / $799), zero legacy gradients, and Assisted Plan Activation modal
+        await page.goto("/subscription/plans");
+        await expect(page.getByTestId("plan-card-starter")).toContainText("$199");
+        await expect(page.getByTestId("plan-card-growth")).toContainText("$399");
+        await expect(page.getByTestId("plan-card-enterprise")).toContainText("$799");
+
+        const plansHtml = await page.locator("main").innerHTML();
+        expect(plansHtml).not.toContain("from-blue");
+        expect(plansHtml).not.toContain("rounded-3xl");
+        expect(plansHtml).not.toContain("PKR");
+
+        await page.getByTestId("plan-activate-growth").click();
+        const modal = page.getByTestId("activation-modal");
+        await expect(modal).toBeVisible({ timeout: 10_000 });
+        await expect(modal).toContainText("Assisted Plan Activation");
+        await expect(modal).toContainText("ACH / Wire / Card");
+        await expect(page.getByTestId("activation-reference")).toContainText("FZP-US-GROWTH");
+        await page.getByTestId("activation-close").click();
+        await expect(modal).toBeHidden();
+
+        // 5. Open Zen* AI Copilot and verify US city starter prompt ("Dallas TX", zero "Lahore")
+        await page.getByRole("button", { name: /Ask Zen/i }).first().click();
+        await expect(page.locator("body")).toContainText("COMPANY COPILOT");
+        await expect(page.locator("body")).toContainText("Dallas TX");
+        expect(await page.locator("body").innerText()).not.toContain("Lahore");
+
+        expect(pageErrors).toEqual([]);
+        expect(server500s).toEqual([]);
     });
 });

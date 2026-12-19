@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import {
     Loader2, Search, DollarSign, Calculator, Send, UserPlus,
     FileText, UserCircle, Briefcase, ChevronRight, X, TrendingUp,
@@ -9,8 +10,10 @@ import { authService } from "../services/authService";
 import { PayslipDto, EmployeePayrollProfileDto } from "../types/hr";
 import { toast } from "react-hot-toast";
 import { ConfirmModal } from "../components/common/ConfirmModal";
+import { useAuth } from "../auth/AuthContext";
 
 export const PayrollPage = () => {
+    const { formatMoney, companyCurrency } = useAuth();
     // ---- Tabs & General State ----
     const [activeTab, setActiveTab] = useState<"payslips" | "profiles">("payslips");
     const [loading, setLoading] = useState(true);
@@ -168,162 +171,145 @@ export const PayrollPage = () => {
     };
 
     const formatCurrency = (amount: number) => {
-        return `$${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        return formatMoney(amount, { decimals: 2 });
     };
 
     // Users not yet profiled
     const unprofiledUsers = systemUsers.filter(u => !profiles.some(p => p.userId === u.id));
 
     return (
-        <div className="p-4 sm:p-8 animate-in fade-in duration-700 pb-20">
+        <div className="p-4 sm:p-8 pb-20">
+            <Link to="/hr/enterprise-hrm" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-5 py-4 hover:border-primary/40 transition-colors shadow-xs">
+                <span className="text-sm text-foreground"><strong>Enterprise HRM &amp; Finance</strong> — full statutory payroll, loans and advances, posted straight into your books with one click.</span>
+                <span className="text-sm font-semibold text-primary">Open the hub →</span>
+            </Link>
             {/* Header section */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 relative z-10">
                 <div>
-                    <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-primary via-indigo-400 to-accent flex items-center gap-3">
-                        <div className="p-2.5 bg-primary/10 rounded-2xl border border-primary/20 backdrop-blur-md">
-                            <DollarSign className="h-8 w-8 text-primary shadow-primary/50" />
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3">
+                        <div className="p-2 bg-secondary rounded-lg border border-border">
+                            <DollarSign className="h-6 w-6 text-primary" />
                         </div>
-                        Payroll & Compensation
+                        Payroll &amp; Compensation
                     </h1>
                     <p className="text-muted-foreground mt-2 text-sm max-w-xl leading-relaxed">
-                        A centralized command center for employee salaries, dynamic payslip generation, bonus distributions, and operational cost analytics.
+                        Centralized command deck for employee salaries, payslip generation, bonus distributions, and compensation tracking in {companyCurrency}.
                     </p>
                 </div>
 
-                <div className="flex gap-3">
+                <div className="flex gap-2.5">
                     <button
                         onClick={() => setShowEntryModal(true)}
-                        className="bg-secondary/80 text-foreground px-4 py-2.5 rounded-xl flex items-center gap-2 hover:bg-secondary transition-all font-medium border border-border/50 hover:border-emerald-500/50 hover:shadow-lg backdrop-blur-md"
+                        className="bg-card text-foreground px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-secondary transition-colors font-medium border border-border text-sm"
                     >
-                        <PlusCircle className="h-4 w-4 text-emerald-500" />
+                        <PlusCircle className="h-4 w-4 text-emerald-600" />
                         <span className="hidden sm:inline">Add Entry</span>
                     </button>
                     <button
                         onClick={() => setShowProfileModal(true)}
-                        className="bg-secondary/80 text-foreground px-4 py-2.5 rounded-xl flex items-center gap-2 hover:bg-secondary transition-all font-medium border border-border/50 hover:border-blue-500/50 hover:shadow-lg backdrop-blur-md"
+                        className="bg-card text-foreground px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-secondary transition-colors font-medium border border-border text-sm"
                     >
-                        <UserPlus className="h-4 w-4 text-blue-500" />
+                        <UserPlus className="h-4 w-4 text-foreground" />
                         <span className="hidden sm:inline">Add Profile</span>
                     </button>
                     <button
                         onClick={() => setShowGenerateModal(true)}
-                        className="bg-gradient-to-r from-primary to-accent text-white px-5 py-2.5 rounded-xl flex items-center gap-2 hover:shadow-[0_0_20px_rgba(var(--color-primary),0.4)] transition-all font-semibold hover:-translate-y-0.5 active:scale-95"
+                        className="bg-[#e42b0c] hover:bg-[#cf2609] text-white px-5 py-2 rounded-lg flex items-center gap-2 transition-colors font-semibold text-sm"
                     >
-                        <Calculator className="h-5 w-5" />
+                        <Calculator className="h-4 w-4" />
                         <span>Run Payroll</span>
                     </button>
                 </div>
             </div>
 
-            {/* Premium Stat Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8 relative z-10">
-                {/* Stat Card 1 */}
-                <div className="bg-gradient-to-br from-secondary/50 to-background/50 border border-border/50 rounded-3xl p-6 relative overflow-hidden group shadow-xl backdrop-blur-xl">
-                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity group-hover:scale-110 duration-500">
-                        <DollarSign className="h-24 w-24 text-primary" />
-                    </div>
-                    <div className="relative z-10 space-y-2">
-                        <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                            Total Payroll Volume <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+            {/* Orderful Stat Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div className="bg-card border border-border rounded-lg p-5 shadow-xs">
+                    <div className="space-y-1.5">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                            <span>Total Payroll Volume</span>
+                            <TrendingUp className="h-4 w-4 text-emerald-600" />
                         </p>
-                        <p className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground ">
+                        <p className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground tabular-nums">
                             {formatCurrency(totalPayrollRun)}
                         </p>
-                        <p className="text-xs text-emerald-400/80 font-medium pt-1">+12.5% from last period</p>
+                        <p className="text-xs text-muted-foreground">Disbursed &amp; scheduled runs</p>
                     </div>
                 </div>
 
-                {/* Stat Card 2 */}
-                <div className="bg-gradient-to-br from-secondary/50 to-background/50 border border-border/50 rounded-3xl p-6 relative overflow-hidden group shadow-xl backdrop-blur-xl">
-                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity group-hover:scale-110 duration-500">
-                        <UserCircle className="h-24 w-24 text-accent" />
-                    </div>
-                    <div className="relative z-10 space-y-2">
-                        <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                            Enrolled Profiles <Briefcase className="h-3.5 w-3.5 text-blue-400" />
+                <div className="bg-card border border-border rounded-lg p-5 shadow-xs">
+                    <div className="space-y-1.5">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                            <span>Enrolled Profiles</span>
+                            <Briefcase className="h-4 w-4 text-foreground" />
                         </p>
-                        <p className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground ">
+                        <p className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground tabular-nums">
                             {activeProfilesCount}
                         </p>
-                        <div className="flex items-center gap-2 pt-1">
-                            <div className="h-1.5 flex-1 bg-white/10 rounded-full overflow-hidden">
-                                <div className="h-full bg-blue-500 rounded-full" style={{ width: `${(activeProfilesCount / (systemUsers.length || 1)) * 100}%` }} />
-                            </div>
-                            <span className="text-xs text-muted-foreground">{systemUsers.length} total staff</span>
-                        </div>
+                        <p className="text-xs text-muted-foreground">{systemUsers.length} total staff</p>
                     </div>
                 </div>
 
-                {/* Stat Card 3 */}
-                <div className="bg-gradient-to-br from-secondary/50 to-background/50 border border-border/50 rounded-3xl p-6 relative overflow-hidden group shadow-xl backdrop-blur-xl">
-                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity group-hover:scale-110 duration-500">
-                        <AlertCircle className="h-24 w-24 text-amber-500" />
-                    </div>
-                    <div className="relative z-10 space-y-2">
-                        <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                            Pending Clearances <RefreshCw className="h-3.5 w-3.5 text-amber-400" />
+                <div className="bg-card border border-border rounded-lg p-5 shadow-xs">
+                    <div className="space-y-1.5">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                            <span>Pending Clearances</span>
+                            <RefreshCw className="h-4 w-4 text-amber-600" />
                         </p>
-                        <p className="text-3xl sm:text-4xl font-bold tracking-tight text-amber-400 ">
+                        <p className="text-2xl sm:text-3xl font-bold tracking-tight text-amber-600 tabular-nums">
                             {pendingPayments}
                         </p>
-                        <p className="text-xs text-amber-400/60 font-medium pt-1">Awaiting approval & disbursal</p>
+                        <p className="text-xs text-muted-foreground">Awaiting approval &amp; disbursal</p>
                     </div>
                 </div>
 
-                {/* Stat Card 4 */}
-                <div className="bg-gradient-to-br from-secondary/50 to-background/50 border border-border/50 rounded-3xl p-6 relative overflow-hidden group shadow-xl backdrop-blur-xl">
-                    <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity group-hover:scale-110 duration-500">
-                        <FileText className="h-24 w-24 text-emerald-500" />
-                    </div>
-                    <div className="relative z-10 space-y-2">
-                        <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                            Bonuses Distributed <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+                <div className="bg-card border border-border rounded-lg p-5 shadow-xs">
+                    <div className="space-y-1.5">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                            <span>Bonuses Distributed</span>
+                            <FileText className="h-4 w-4 text-emerald-600" />
                         </p>
-                        <p className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground ">
+                        <p className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground tabular-nums">
                             {formatCurrency(totalBonuses)}
                         </p>
-                        <p className="text-xs text-emerald-400/80 font-medium pt-1">Performance rewards payout</p>
+                        <p className="text-xs text-muted-foreground">Performance rewards payout</p>
                     </div>
                 </div>
             </div>
 
             {/* Tab Navigation & Search */}
-            <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
-                <div className="inline-flex bg-secondary p-1.5 rounded-full border border-border/50 backdrop-blur-md">
+            <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-5">
+                <div className="inline-flex bg-secondary p-1 rounded-lg border border-border">
                     <button
                         onClick={() => setActiveTab("payslips")}
-                        className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 flex items-center gap-2 ${activeTab === "payslips" ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"}`}
+                        className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 ${activeTab === "payslips" ? "bg-[#1f1f1f] text-white" : "text-muted-foreground hover:text-foreground"}`}
                     >
                         <FileText className="h-4 w-4" /> Payslips Record
                     </button>
                     <button
                         onClick={() => setActiveTab("profiles")}
-                        className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 flex items-center gap-2 ${activeTab === "profiles" ? "bg-accent text-accent-foreground shadow-lg shadow-accent/25" : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"}`}
+                        className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 ${activeTab === "profiles" ? "bg-[#1f1f1f] text-white" : "text-muted-foreground hover:text-foreground"}`}
                     >
                         <UserCircle className="h-4 w-4" /> Salary Profiles
                     </button>
                 </div>
 
-                <div className="relative w-full md:w-80 group">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Search className="h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                <div className="relative w-full md:w-80">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                        <Search className="h-4 w-4 text-muted-foreground" />
                     </div>
                     <input
                         type="text"
                         placeholder={activeTab === "payslips" ? "Search payslips..." : "Search profiles..."}
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full bg-secondary border border-border rounded-full pl-11 pr-4 py-2.5 text-sm outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/50 transition-all backdrop-blur-md shadow-inner"
+                        className="w-full bg-card border border-border rounded-lg pl-10 pr-4 py-2 text-sm outline-none focus:border-foreground transition-colors"
                     />
                 </div>
             </div>
 
             {/* Main Content Area */}
-            <div className="bg-card border border-border/50 rounded-3xl overflow-hidden backdrop-blur-2xl shadow-2xl relative">
-
-                {/* Decorative background gradients */}
-                <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[100px] pointer-events-none" />
-                <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-[100px] pointer-events-none" />
+            <div className="bg-card border border-border rounded-lg overflow-hidden shadow-xs relative">
 
                 <div className="relative z-10 w-full overflow-x-auto min-h-[400px]">
                     {loading ? (
@@ -365,7 +351,7 @@ export const PayrollPage = () => {
                                         <tr key={ps.id} className="hover:bg-secondary/50 transition-colors group">
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 border border-border flex items-center justify-center shrink-0">
+                                                    <div className="h-9 w-9 rounded-lg bg-secondary border border-border flex items-center justify-center shrink-0">
                                                         <span className="font-bold text-foreground shadow-sm">{ps.employeeName?.charAt(0) || ps.userId.charAt(0)}</span>
                                                     </div>
                                                     <div className="flex flex-col">
@@ -464,7 +450,7 @@ export const PayrollPage = () => {
                                         <tr key={p.id} className="hover:bg-secondary/50 transition-colors">
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-border flex items-center justify-center shrink-0">
+                                                    <div className="h-9 w-9 rounded-lg bg-secondary border border-border flex items-center justify-center shrink-0">
                                                         <span className="font-bold text-foreground tracking-widest">{p.employeeName?.charAt(0) || p.userId.charAt(0)}</span>
                                                     </div>
                                                     <span className="font-semibold text-foreground tracking-wide">{p.employeeName || "Unnamed Employee"}</span>
@@ -501,11 +487,11 @@ export const PayrollPage = () => {
                 </div>
             </div>
 
-            {/* Glassmorphic Generate Payslip Modal */}
+            {/* Generate Payslip Modal */}
             {showGenerateModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 backdrop-blur-xl animate-in fade-in duration-200">
-                    <div className="bg-card border border-border rounded-3xl w-[90%] max-w-lg overflow-hidden shadow-2xl relative">
-                        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary to-accent" />
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="bg-card border border-border rounded-lg w-full max-w-lg overflow-hidden shadow-xl relative">
+                        <div className="h-1 bg-[#e42b0c]" />
 
                         <div className="p-8">
                             <div className="flex justify-between items-center mb-8">
@@ -559,17 +545,17 @@ export const PayrollPage = () => {
                                     </div>
                                 </div>
 
-                                <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 flex gap-3 items-start">
-                                    <AlertCircle className="h-5 w-5 text-blue-400 shrink-0 mt-0.5" />
-                                    <p className="text-xs text-blue-200/80 leading-relaxed">
-                                        Running the cycle will instantly lock in their <strong className="text-blue-300">Base Salary</strong>, aggregate pending <strong className="text-emerald-400">Bonuses</strong>, and subtract <strong className="text-rose-400">Penalties</strong> incurred between these dates.
+                                <div className="bg-secondary border border-border rounded-lg p-4 flex gap-3 items-start">
+                                    <AlertCircle className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+                                    <p className="text-xs text-muted-foreground leading-relaxed">
+                                        Running the cycle locks in their <strong className="text-foreground">Base Salary</strong>, aggregates pending <strong className="text-emerald-600">Bonuses</strong>, and subtracts <strong className="text-rose-600">Penalties</strong> incurred between these dates.
                                     </p>
                                 </div>
 
                                 <button
                                     type="submit"
                                     disabled={processingId === -1}
-                                    className="w-full bg-gradient-to-r from-primary to-accent text-white py-4 rounded-xl font-bold text-lg hover:shadow-[0_0_20px_rgba(var(--color-primary),0.3)] transition-all flex justify-center items-center gap-2 group disabled:opacity-50 disabled:grayscale"
+                                    className="w-full bg-[#e42b0c] hover:bg-[#cf2609] text-white py-3 rounded-lg font-semibold text-sm transition-colors flex justify-center items-center gap-2 disabled:opacity-50"
                                 >
                                     {processingId === -1 ? (
                                         <><Loader2 className="animate-spin h-5 w-5" /> Processing Engine...</>
@@ -583,11 +569,11 @@ export const PayrollPage = () => {
                 </div>
             )}
 
-            {/* Glassmorphic Create Profile Modal */}
+            {/* Create Profile Modal */}
             {showProfileModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 backdrop-blur-xl animate-in fade-in duration-200">
-                    <div className="bg-card border border-border rounded-3xl w-[90%] max-w-lg overflow-hidden shadow-2xl relative">
-                        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-accent to-purple-500" />
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="bg-card border border-border rounded-lg w-full max-w-lg overflow-hidden shadow-xl relative">
+                        <div className="h-1 bg-[#1f1f1f]" />
 
                         <div className="p-8">
                             <div className="flex justify-between items-center mb-8">
@@ -631,7 +617,7 @@ export const PayrollPage = () => {
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-muted-foreground mb-2">Fixed Monthly Base Salary ($)</label>
+                                    <label className="block text-sm font-semibold text-muted-foreground mb-2">Fixed Monthly Base Salary ({companyCurrency})</label>
                                     <div className="relative">
                                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                             <DollarSign className="h-5 w-5 text-gray-500" />
@@ -687,11 +673,11 @@ export const PayrollPage = () => {
                 </div>
             )}
 
-            {/* Glassmorphic Add Entry Modal */}
+            {/* Add Entry Modal */}
             {showEntryModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 backdrop-blur-xl animate-in fade-in duration-200">
-                    <div className="bg-card border border-border rounded-3xl w-[90%] max-w-lg overflow-hidden shadow-2xl relative">
-                        <div className={`absolute top-0 inset-x-0 h-1 bg-gradient-to-r ${entryForm.type === 1 ? 'from-emerald-400 to-green-600' : 'from-rose-400 to-red-600'}`} />
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="bg-card border border-border rounded-lg w-full max-w-lg overflow-hidden shadow-xl relative">
+                        <div className={`h-1 ${entryForm.type === 1 ? 'bg-emerald-600' : 'bg-[#dc2626]'}`} />
 
                         <div className="p-8">
                             <div className="flex justify-between items-center mb-8">
@@ -739,7 +725,7 @@ export const PayrollPage = () => {
                                     </div>
 
                                     <div>
-                                        <label className="block text-sm font-semibold text-muted-foreground mb-2">Amount ($)</label>
+                                        <label className="block text-sm font-semibold text-muted-foreground mb-2">Amount ({companyCurrency})</label>
                                         <div className="relative">
                                             <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                                 <DollarSign className="h-4 w-4 text-gray-500" />

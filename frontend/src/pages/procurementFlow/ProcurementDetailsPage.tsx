@@ -4,8 +4,11 @@ import { procurementFlowService } from '../../services/procurementFlowService';
 import { ProcurementRequestDto, ProcurementQuoteDto } from '../../types/procurementFlow';
 import { format } from 'date-fns';
 import { ArrowLeft, XCircle } from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import { useAuth } from '../../auth/AuthContext';
 
 const ProcurementDetailsPage: React.FC = () => {
+    const { formatMoney } = useAuth();
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const [request, setRequest] = useState<ProcurementRequestDto | null>(null);
@@ -128,7 +131,7 @@ const ProcurementDetailsPage: React.FC = () => {
                                         </span>
                                     )}
                                     <h4 className="font-semibold text-base mb-1 pr-24">{quote.vendorName}</h4>
-                                    <p className="text-sm text-muted-foreground mb-4">Total Amount: <strong className="text-foreground">Rs {quote.totalAmount.toLocaleString()}</strong></p>
+                                    <p className="text-sm text-muted-foreground mb-4">Total Amount: <strong className="text-foreground">{formatMoney(quote.totalAmount)}</strong></p>
                                     
                                     <div className="space-y-2 text-sm">
                                         <div className="flex justify-between">
@@ -245,8 +248,8 @@ const ProcurementDetailsPage: React.FC = () => {
                                             <tr key={qi.id} className="hover:bg-muted/50">
                                                 <td className="px-4 py-3">{reqItem?.itemName || 'Unknown Item'}</td>
                                                 <td className="px-4 py-3 text-right">{reqItem?.quantity || 0}</td>
-                                                <td className="px-4 py-3 text-right">Rs {qi.unitRate.toLocaleString()}</td>
-                                                <td className="px-4 py-3 text-right font-medium">Rs {qi.lineTotal.toLocaleString()}</td>
+                                                <td className="px-4 py-3 text-right">{formatMoney(qi.unitRate)}</td>
+                                                <td className="px-4 py-3 text-right font-medium">{formatMoney(qi.lineTotal)}</td>
                                             </tr>
                                         );
                                     })}
@@ -259,7 +262,7 @@ const ProcurementDetailsPage: React.FC = () => {
                                 <tfoot>
                                     <tr>
                                         <td colSpan={3} className="px-4 py-3 text-right font-bold border-t border-border">Total Amount</td>
-                                        <td className="px-4 py-3 text-right font-bold border-t border-border text-primary">Rs {selectedQuoteDetail.totalAmount.toLocaleString()}</td>
+                                        <td className="px-4 py-3 text-right font-bold border-t border-border text-primary">{formatMoney(selectedQuoteDetail.totalAmount)}</td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -282,7 +285,7 @@ const AcceptanceForm: React.FC<{ procurementId: number, onComplete: () => void }
             onComplete();
         } catch (error) {
             console.error(error);
-            alert('Failed to submit acceptance.');
+            toast.error('Failed to submit acceptance.');
         } finally {
             setLoading(false);
         }

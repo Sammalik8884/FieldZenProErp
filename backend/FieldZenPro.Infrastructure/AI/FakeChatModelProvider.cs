@@ -41,6 +41,22 @@ namespace FieldZenPro.Infrastructure.AI
             var result = new AiChatCompletionResult();
             var reply = new StringBuilder();
 
+            string tenantCurrency = "PKR";
+            string defaultCity = "Lahore";
+            try
+            {
+                var metaJson = await toolExecutor.ExecuteToolAsync("get_company_overview", "{}", ct);
+                using var metaDoc = JsonDocument.Parse(metaJson);
+                if (metaDoc.RootElement.TryGetProperty("currency", out var curEl) && !string.IsNullOrWhiteSpace(curEl.GetString()))
+                    tenantCurrency = curEl.GetString()!.Trim().ToUpperInvariant();
+                if (metaDoc.RootElement.TryGetProperty("defaultCity", out var cityEl) && !string.IsNullOrWhiteSpace(cityEl.GetString()))
+                    defaultCity = cityEl.GetString()!.Trim();
+            }
+            catch
+            {
+                // Keep PKR / Lahore defaults if unauthenticated or unavailable
+            }
+
             async Task<JsonElement> CallToolAsync(string name, object args)
             {
                 var argsJson = JsonSerializer.Serialize(args);
@@ -78,7 +94,7 @@ namespace FieldZenPro.Infrastructure.AI
                 {
                     companyName,
                     contactPerson = "Primary Contact",
-                    city = "Lahore"
+                    city = defaultCity
                 });
                 AppendProposalSummary(reply, toolRes);
             }
@@ -135,28 +151,28 @@ namespace FieldZenPro.Infrastructure.AI
                 {
                     matchedAnyRead = true;
                     var arfRes = await CallToolAsync("query_arfs", new { query = "", status = "", limit = 15 });
-                    FormatArfsSection(reply, arfRes);
+                    FormatArfsSection(reply, arfRes, tenantCurrency);
                 }
 
                 if (ContainsAny(lower, "sales invoice", "salesinvoice", "invoice", "invoices"))
                 {
                     matchedAnyRead = true;
                     var invRes = await CallToolAsync("query_sales_invoices", new { query = "", limit = 15 });
-                    FormatSalesInvoicesSection(reply, invRes);
+                    FormatSalesInvoicesSection(reply, invRes, tenantCurrency);
                 }
 
                 if (ContainsAny(lower, "quote", "quotation", "quotations", "price", "pricing"))
                 {
                     matchedAnyRead = true;
                     var quoteRes = await CallToolAsync("search_quotations_and_history", new { query = "", customerName = "", status = "", limit = 15 });
-                    FormatQuotationsSection(reply, quoteRes);
+                    FormatQuotationsSection(reply, quoteRes, tenantCurrency);
                 }
 
                 if (ContainsAny(lower, "expense", "expenses"))
                 {
                     matchedAnyRead = true;
                     var expRes = await CallToolAsync("query_expenses", new { status = "", limit = 15 });
-                    FormatExpensesSection(reply, expRes);
+                    FormatExpensesSection(reply, expRes, tenantCurrency);
                 }
 
                 if (ContainsAny(lower, "product", "catalog", "stock", "inventory", "warehouse", "tool"))
@@ -164,7 +180,7 @@ namespace FieldZenPro.Infrastructure.AI
                     matchedAnyRead = true;
                     var prodRes = await CallToolAsync("search_products_catalog", new { query = "", limit = 15 });
                     var invRes = await CallToolAsync("query_inventory_and_store", new { query = "", lowStockOnly = lower.Contains("low stock") });
-                    FormatProductsAndInventorySection(reply, prodRes, invRes);
+                    FormatProductsAndInventorySection(reply, prodRes, invRes, tenantCurrency);
                 }
 
                 if (ContainsAny(lower, "customer", "customers", "client", "clients", "site", "sites"))
@@ -255,7 +271,7 @@ namespace FieldZenPro.Infrastructure.AI
             sb.AppendLine("- **Status:** Pending your explicit confirmation. Click **Confirm** on the proposal card below to execute.");
         }
 
-        private static void FormatArfsSection(StringBuilder sb, JsonElement res)
+        private static void FormatArfsSection(StringBuilder sb, JsonElement res, string currency)
         {
             sb.AppendLine("### Amount Request Forms (ARFs)");
             if (res.TryGetProperty("error", out var err))
@@ -277,12 +293,12 @@ namespace FieldZenPro.Infrastructure.AI
                 var status = GetStr(item, "status");
                 var purpose = GetStr(item, "purposeOfAdvance");
                 var amt = GetDec(item, "advanceRequested");
-                sb.AppendLine($"- **{num}** — {emp} | Status: **{status}** | Amount: **PKR {amt:N2}** | Purpose: {purpose}");
+                sb.AppendLine($"- **{num}** — {emp} | Status: **{status}** | Amount: **{currency} {amt:N2}** | Purpose: {purpose}");
             }
             sb.AppendLine();
         }
 
-        private static void FormatQuotationsSection(StringBuilder sb, JsonElement res)
+        private static void FormatQuotationsSection(StringBuilder sb, JsonElement res, string currency)
         {
             sb.AppendLine("### Quotations & Historical Pricing");
             if (res.TryGetProperty("quotations", out var quotes) && quotes.ValueKind == JsonValueKind.Array && quotes.GetArrayLength() > 0)
@@ -292,7 +308,7 @@ namespace FieldZenPro.Infrastructure.AI
                     var qn = GetStr(q, "quoteNumber");
                     var cust = GetStr(q, "customerName");
                     var st = GetStr(q, "status");
-                    var cur = GetStr(q, "currency", "PKR");
+                    var cur = GetStr(q, "currency", currency);
                     var total = GetDec(q, "grandTotal");
                     sb.AppendLine($"- **{qn}** — {cust} | Status: **{st}** | Total: **{cur} {total:N2}**");
                 }
@@ -311,13 +327,13 @@ namespace FieldZenPro.Infrastructure.AI
                     var qn = GetStr(i, "quoteNumber");
                     var cust = GetStr(i, "customerName");
                     var price = GetDec(i, "unitPrice");
-                    sb.AppendLine($"- {desc} — **PKR {price:N2}** (Ref: {qn}, {cust})");
+                    sb.AppendLine($"- {desc} — **{currency} {price:N2}** (Ref: {qn}, {cust})");
                 }
             }
             sb.AppendLine();
         }
 
-        private static void FormatSalesInvoicesSection(StringBuilder sb, JsonElement res)
+        private static void FormatSalesInvoicesSection(StringBuilder sb, JsonElement res, string currency)
         {
             sb.AppendLine("### Sales Invoices");
             if (res.TryGetProperty("error", out var err))
@@ -339,12 +355,12 @@ namespace FieldZenPro.Infrastructure.AI
                 var num = GetStr(inv, "invoiceNumber");
                 var cust = GetStr(inv, "customerName");
                 var total = GetDec(inv, "grandTotal");
-                sb.AppendLine($"- **{num}** — {cust} | Grand Total: **PKR {total:N2}**");
+                sb.AppendLine($"- **{num}** — {cust} | Grand Total: **{currency} {total:N2}**");
             }
             sb.AppendLine();
         }
 
-        private static void FormatExpensesSection(StringBuilder sb, JsonElement res)
+        private static void FormatExpensesSection(StringBuilder sb, JsonElement res, string currency)
         {
             sb.AppendLine("### Expenses");
             if (!res.TryGetProperty("expenses", out var arr) || arr.ValueKind != JsonValueKind.Array || arr.GetArrayLength() == 0)
@@ -360,12 +376,12 @@ namespace FieldZenPro.Infrastructure.AI
                 var by = GetStr(e, "createdByEmail");
                 var st = GetStr(e, "status");
                 var amt = GetDec(e, "totalAmount");
-                sb.AppendLine($"- **EXP-{id}** — {by} | Status: **{st}** | Total: **PKR {amt:N2}**");
+                sb.AppendLine($"- **EXP-{id}** — {by} | Status: **{st}** | Total: **{currency} {amt:N2}**");
             }
             sb.AppendLine();
         }
 
-        private static void FormatProductsAndInventorySection(StringBuilder sb, JsonElement prodRes, JsonElement invRes)
+        private static void FormatProductsAndInventorySection(StringBuilder sb, JsonElement prodRes, JsonElement invRes, string currency)
         {
             sb.AppendLine("### Product Catalog & Store Inventory");
             if (prodRes.TryGetProperty("products", out var prods) && prods.ValueKind == JsonValueKind.Array && prods.GetArrayLength() > 0)
@@ -375,7 +391,7 @@ namespace FieldZenPro.Infrastructure.AI
                     var code = GetStr(p, "itemCode", "N/A");
                     var name = GetStr(p, "name");
                     var price = GetDec(p, "price");
-                    sb.AppendLine($"- **[{code}] {name}** — PKR {price:N2}");
+                    sb.AppendLine($"- **[{code}] {name}** — {currency} {price:N2}");
                 }
             }
             else

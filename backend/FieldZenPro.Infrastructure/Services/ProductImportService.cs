@@ -177,9 +177,16 @@ namespace FieldZenPro.Infrastructure.Services
         {
             if (string.IsNullOrWhiteSpace(raw)) return 0;
             string s = raw.Replace("$", "")
+                          .Replace("£", "")
+                          .Replace("€", "")
                           .Replace("USD", "", StringComparison.OrdinalIgnoreCase)
                           .Replace("AED", "", StringComparison.OrdinalIgnoreCase)
+                          .Replace("SAR", "", StringComparison.OrdinalIgnoreCase)
+                          .Replace("GBP", "", StringComparison.OrdinalIgnoreCase)
+                          .Replace("EUR", "", StringComparison.OrdinalIgnoreCase)
                           .Replace("PKR", "", StringComparison.OrdinalIgnoreCase)
+                          .Replace("Rs.", "", StringComparison.OrdinalIgnoreCase)
+                          .Replace("Rs", "", StringComparison.OrdinalIgnoreCase)
                           .Replace(",", "")
                           .Replace(" ", "")
                           .Replace("\n", "")

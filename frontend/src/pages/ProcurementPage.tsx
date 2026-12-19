@@ -8,8 +8,10 @@ import { warehouseService } from "../services/warehouseService";
 import { WarehouseDto } from "../types/inventory";
 import { ConfirmModal } from "../components/common/ConfirmModal";
 import { toast } from "react-hot-toast";
+import { useAuth } from "../auth/AuthContext";
 
 export const ProcurementPage = () => {
+    const { formatMoney, companyCurrency } = useAuth();
     const [activeTab, setActiveTab] = useState<"POs" | "Vendors">("POs");
 
     const [confirmModal, setConfirmModal] = useState<{ isOpen: boolean; title: string; message: string; type: 'info'|'warning'|'danger'; confirmText: string; onConfirm: () => void }>({ isOpen: false, title: "", message: "", type: "info", confirmText: "Confirm", onConfirm: () => {} });
@@ -371,7 +373,7 @@ export const ProcurementPage = () => {
                                                 {new Date(po.expectedDeliveryDate).toLocaleDateString()}
                                             </td>
                                             <td className="px-6 py-4 font-bold">
-                                                ${po.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                                {formatMoney(po.totalAmount, { decimals: 2 })}
                                             </td>
                                             <td className="px-6 py-4">
                                                 <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium border ${getStatusStyles(po.status)}`}>
@@ -733,7 +735,7 @@ export const ProcurementPage = () => {
                                         />
                                         <input
                                             type="number" min="0" step="0.01" required
-                                            placeholder="Unit Cost"
+                                            placeholder={`Unit Cost (${companyCurrency})`}
                                             className="w-32 bg-background/50 border border-border rounded-lg px-3 py-2 text-sm text-right"
                                             value={item.unitCost}
                                             onChange={(e) => {
@@ -758,7 +760,7 @@ export const ProcurementPage = () => {
 
                                 {poForm.items.length > 0 && (
                                     <div className="text-right mt-4 font-bold text-lg">
-                                        Total: ${poForm.items.reduce((sum, item) => sum + (item.quantity * item.unitCost), 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                        Total: {formatMoney(poForm.items.reduce((sum, item) => sum + (item.quantity * item.unitCost), 0), { decimals: 2 })}
                                     </div>
                                 )}
                             </div>                            <button

@@ -2,8 +2,10 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { apiClient as api } from "../../services/apiClient";
 import { Plus, Edit, Download, Trash2 } from "lucide-react";
+import { useAuth } from "../../auth/AuthContext";
 
 export function SalesInvoiceList() {
+    const { formatMoney } = useAuth();
     const [invoices, setInvoices] = useState<any[]>([]);
 
     useEffect(() => {
@@ -85,7 +87,7 @@ export function SalesInvoiceList() {
                                 </td>
                                 <td className="px-6 py-4">{inv.customerName}</td>
                                 <td className="px-6 py-4">{inv.projectName}</td>
-                                <td className="px-6 py-4 font-bold">Rs {inv.grandTotal?.toLocaleString()}</td>
+                                <td className="px-6 py-4 font-bold">{formatMoney(inv.grandTotal)}</td>
                                 <td className="px-6 py-4">
                                     <div className="flex items-center space-x-3">
                                         <Link to={`/sales-invoices/edit/${inv.id}`} className="text-primary hover:text-primary/80" title="Edit">

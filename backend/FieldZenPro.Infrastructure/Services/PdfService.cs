@@ -44,6 +44,7 @@ namespace FieldZenPro.Infrastructure.Services
 
             var tenantId = payslip.TenantId > 0 ? payslip.TenantId : (_currentUserService.TenantId ?? 0);
             var settings = await _branding.GetForTenantAsync(tenantId);
+            var currency = string.IsNullOrWhiteSpace(settings.Currency) ? "PKR" : settings.Currency.Trim().ToUpperInvariant();
             var companyTitle = !string.IsNullOrWhiteSpace(settings.DisplayName)
                 ? settings.DisplayName
                 : (!string.IsNullOrWhiteSpace(settings.LegalName) ? settings.LegalName : "FieldZenPro");
@@ -89,11 +90,11 @@ namespace FieldZenPro.Infrastructure.Services
                             table.Header(header =>
                             {
                                 header.Cell().Text("Description").SemiBold();
-                                header.Cell().AlignRight().Text("Amount (USD)").SemiBold();
+                                header.Cell().AlignRight().Text($"Amount ({currency})").SemiBold();
                             });
 
                             table.Cell().Text("Monthly Base Salary");
-                            table.Cell().AlignRight().Text($"${payslip.BaseSalaryAmount:N2}");
+                            table.Cell().AlignRight().Text($"{currency} {payslip.BaseSalaryAmount:N2}");
 
                             foreach (var entry in payslip.Entries)
                             {
@@ -101,13 +102,13 @@ namespace FieldZenPro.Infrastructure.Services
                                 var color = entry.Type == PayrollEntryType.Bonus ? Colors.Green.Medium : Colors.Red.Medium;
 
                                 table.Cell().Text($"{entry.Description} {typeLabel}");
-                                table.Cell().AlignRight().Text($"${entry.Amount:N2}").FontColor(color);
+                                table.Cell().AlignRight().Text($"{currency} {entry.Amount:N2}").FontColor(color);
                             }
                         });
 
                         column.Item().PaddingVertical(10).LineHorizontal(1).LineColor(Colors.Grey.Lighten2);
 
-                        column.Item().AlignRight().Text($"Net Pay: ${payslip.NetPay:N2}")
+                        column.Item().AlignRight().Text($"Net Pay: {currency} {payslip.NetPay:N2}")
                             .FontSize(16).SemiBold().FontColor(Colors.Black);
                     });
 
