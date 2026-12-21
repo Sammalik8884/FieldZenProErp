@@ -206,7 +206,7 @@ export const PlatformLoginPage: React.FC = () => {
             <header className="bg-[#1f1f1f] text-white border-b border-black/30 px-6 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <div className="text-lg font-extrabold tracking-tight">
-                        FieldZenPro<span className="text-[#e42b0c]">*</span>
+                        FzpERP<span className="text-[#e42b0c]">*</span>
                     </div>
                     <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded-md bg-white/10 text-white/90 border border-white/15">
                         PLATFORM CONTROL
@@ -577,7 +577,7 @@ export const PlatformLoginPage: React.FC = () => {
             </main>
 
             <footer className="py-4 text-center text-xs text-[#676767]">
-                FieldZenPro Multi-Tenant Platform Control · Restricted Super Admin Surface
+                FzpERP Multi-Tenant Platform Control · Restricted Super Admin Surface
             </footer>
         </div>
     );

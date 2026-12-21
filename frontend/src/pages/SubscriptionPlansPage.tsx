@@ -152,9 +152,9 @@ export const SubscriptionPlansPage: React.FC = () => {
         if (!activation) return;
         const { tier, reference } = activation;
         const company = user?.companyName || "My Company";
-        const subject = `FieldZenPro plan activation request - ${tier.name} (${reference})`;
+        const subject = `FzpERP plan activation request - ${tier.name} (${reference})`;
         const body = [
-            "Hello FieldZenPro Billing,",
+            "Hello FzpERP Billing,",
             "",
             "Please activate the following plan for our workspace:",
             "",
@@ -169,7 +169,7 @@ export const SubscriptionPlansPage: React.FC = () => {
             "Thank you.",
         ].join("\n");
         window.location.href = `mailto:${BILLING_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        toast.success("Activation request prepared for FieldZenPro Billing.");
+        toast.success("Activation request prepared for FzpERP Billing.");
     };
 
     const currentPlanLabel = useMemo(

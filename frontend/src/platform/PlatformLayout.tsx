@@ -86,7 +86,7 @@ export const PlatformLayout: React.FC = () => {
                     <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between">
                         <div>
                             <div className="text-xl font-extrabold tracking-tight text-white flex items-baseline">
-                                FieldZenPro<span className="text-[#e42b0c] ml-0.5">*</span>
+                                FzpERP<span className="text-[#e42b0c] ml-0.5">*</span>
                             </div>
                             <div className="mt-1.5 inline-flex items-center px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-widest text-white/90">
                                 PLATFORM CONTROL

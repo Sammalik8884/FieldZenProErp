@@ -417,7 +417,7 @@ export const ProjectDocumentsPage = () => {
                         [
                             "Letters/Communication",
                             "Letters/Communication By Mytech",
-                            "Letters/Communication By FieldZenPro",
+                            "Letters/Communication By FzpERP",
                         ].includes(d.documentType)
                     )
                 )

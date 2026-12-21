@@ -18,7 +18,7 @@ export const CustomerPortalLayout = () => {
                     </div>
                     <div>
                         <div className="text-sm font-bold text-foreground tracking-tight flex items-baseline">
-                            FieldZenPro<span className="text-primary font-bold text-sm ml-0.5">*</span>
+                            FzpERP<span className="text-primary font-bold text-sm ml-0.5">*</span>
                         </div>
                         <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Customer Portal</div>
                     </div>
@@ -100,7 +100,7 @@ export const CustomerPortalLayout = () => {
 
             {/* Footer */}
             <footer className="border-t border-border py-4 text-center text-xs text-muted-foreground">
-                &copy; {new Date().getFullYear()} FieldZenPro — Secure Customer Portal
+                &copy; {new Date().getFullYear()} FzpERP — Secure Customer Portal
             </footer>
         </div>
     );

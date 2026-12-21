@@ -68,10 +68,10 @@ export const LoginPage = () => {
             {/* Orderful Minimal Command Bar */}
             <header className="h-16 bg-white dark:bg-[#1f1f1f] border-b border-[#e5e7eb] dark:border-[#2a2a2a] px-6 flex items-center justify-between">
                 <a href="/landing" className="text-xl font-semibold tracking-tight text-black dark:text-white">
-                    FieldZenPro<span className="text-[#e42b0c]">*</span>
+                    FzpERP<span className="text-[#e42b0c]">*</span>
                 </a>
                 <div className="flex items-center gap-3 text-xs font-medium uppercase tracking-[0.025em] text-[#4a5565] dark:text-[#99a1af]">
-                    <span className="hidden sm:inline">New to FieldZenPro?</span>
+                    <span className="hidden sm:inline">New to FzpERP?</span>
                     <Link
                         to="/signup"
                         className="px-3.5 py-2 rounded-lg border border-[#d4d4d4] dark:border-[#3a3a3a] text-[#101828] dark:text-[#f5f5f5] hover:bg-[#f5f5f5] dark:hover:bg-[#262626] transition-colors"
@@ -97,7 +97,7 @@ export const LoginPage = () => {
                                         WORKSPACE ACCESS
                                     </span>
                                     <h1 className="text-[30px] leading-[1.2] font-normal tracking-[-0.025em] text-[#101828] dark:text-white">
-                                        Sign in to FieldZenPro<span className="text-[#e42b0c]">*</span>
+                                        Sign in to FzpERP<span className="text-[#e42b0c]">*</span>
                                     </h1>
                                     <p className="text-sm text-[#4a5565] dark:text-[#99a1af] mt-1.5">
                                         Enter your company credentials to open your command deck.

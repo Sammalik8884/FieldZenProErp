@@ -88,7 +88,7 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         [hasRole, hasCapability, hasFeature, isModuleEnabled]
     );
 
-    const brandName = user?.companyName?.trim() || "FieldZenPro";
+    const brandName = user?.companyName?.trim() || "FzpERP";
     const brandInitials = user?.companyName?.trim()
         ? user.companyName
               .trim()

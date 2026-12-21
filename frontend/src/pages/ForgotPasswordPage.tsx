@@ -36,7 +36,7 @@ export const ForgotPasswordPage = () => {
         <div className="min-h-[100dvh] bg-[#f5f5f5] dark:bg-[#141414] text-[#101828] dark:text-[#f5f5f5] flex flex-col">
             <header className="h-16 bg-white dark:bg-[#1f1f1f] border-b border-[#e5e7eb] dark:border-[#2a2a2a] px-6 flex items-center justify-between">
                 <a href="/landing" className="text-xl font-semibold tracking-tight text-black dark:text-white">
-                    FieldZenPro<span className="text-[#e42b0c]">*</span>
+                    FzpERP<span className="text-[#e42b0c]">*</span>
                 </a>
                 <Link
                     to="/login"
