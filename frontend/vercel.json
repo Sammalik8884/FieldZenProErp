@@ -2,6 +2,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "routes": [
+    { "src": "/(.*)", "headers": { "X-Robots-Tag": "noindex, nofollow" }, "continue": true },
     { "src": "/landing",   "dest": "/landing.html" },
     { "src": "/privacy",   "dest": "/privacy.html" },
     { "src": "/terms",     "dest": "/terms.html" },

@@ -40,7 +40,7 @@ if (!string.IsNullOrEmpty(extraFrontendUrlStr) && frontendUrls.Length <= 3)
     if (parsed.Length > 0) frontendUrls = parsed;
 }
 // FieldZenPro production domains are always allowed alongside configured/legacy origins.
-frontendUrls = frontendUrls.Concat(isTesting ? new[] { "https://fieldzenpro.com", "https://www.fieldzenpro.com", "http://localhost:4173", "http://127.0.0.1:4173", "http://localhost:5173", "http://127.0.0.1:5173" } : new[] { "https://fieldzenpro.com", "https://www.fieldzenpro.com" })
+frontendUrls = frontendUrls.Concat(isTesting ? new[] { "https://fieldzenpro.com", "https://www.fieldzenpro.com", "https://erp.fieldzenpro.com", "http://localhost:4173", "http://127.0.0.1:4173", "http://localhost:5173", "http://127.0.0.1:5173" } : new[] { "https://fieldzenpro.com", "https://www.fieldzenpro.com", "https://erp.fieldzenpro.com" })
                            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
 builder.Services.AddCors(options =>
