@@ -10,29 +10,14 @@ namespace FieldZenPro.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "AccountName",
-                table: "Cheques",
-                type: "nvarchar(150)",
-                maxLength: 150,
-                nullable: false,
-                defaultValue: "");
-
-            migrationBuilder.AddColumn<string>(
-                name: "AccountNumber",
-                table: "Cheques",
-                type: "nvarchar(50)",
-                maxLength: 50,
-                nullable: false,
-                defaultValue: "");
-
-            migrationBuilder.AddColumn<string>(
-                name: "BankName",
-                table: "Cheques",
-                type: "nvarchar(150)",
-                maxLength: 150,
-                nullable: false,
-                defaultValue: "");
+            migrationBuilder.Sql(@"
+IF COL_LENGTH(N'Cheques', N'AccountName') IS NULL
+    ALTER TABLE [Cheques] ADD [AccountName] nvarchar(150) NOT NULL DEFAULT N'';
+IF COL_LENGTH(N'Cheques', N'AccountNumber') IS NULL
+    ALTER TABLE [Cheques] ADD [AccountNumber] nvarchar(50) NOT NULL DEFAULT N'';
+IF COL_LENGTH(N'Cheques', N'BankName') IS NULL
+    ALTER TABLE [Cheques] ADD [BankName] nvarchar(150) NOT NULL DEFAULT N'';
+");
         }
 
         /// <inheritdoc />

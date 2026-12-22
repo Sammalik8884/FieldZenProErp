@@ -10,537 +10,81 @@ namespace FieldZenPro.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "WorkOrders",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "WorkOrderChecklistResults",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Warehouses",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "VisitPhotos",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Vendors",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "VehicleTravelForms",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "VehicleTravelFormAttachments",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "TimeLogs",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "TermsAndConditionsTemplates",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<int>(
-                name: "MaxSessionsPerUser",
-                table: "Tenants",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "MaxUsers",
-                table: "Tenants",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "SystemRegions",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "SystemFailures",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "SupplyQuotations",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "SupplyQuotationItems",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "stockTransfers",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "stockTransferItems",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "StockAdjustments",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "SiteVisits",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Sites",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "SiteDocuments",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "SalesLeads",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "SalesInvoices",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "SalesInvoiceItems",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Rooms",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "QuotationsItem",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "QuotationSettings",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Quotations",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "PurchaseOrders",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "PurchaseOrderItems",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ProjectSpotCheckSites",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ProjectSpotCheckSiteItems",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ProcurementVendors",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ProcurementRequests",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ProcurementRequestItems",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ProcurementQuotes",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ProcurementQuoteItems",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Payslips",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "PayrollEntries",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "PaymentTransactions",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Offices",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "JobEvidences",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Invoices",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "InvoiceItem",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "InventoryStocks",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "InspectionQuestions",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Floors",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Expenses",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ExpenseItems",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "EmployeeProfiles",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "EmployeeInfos",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "DocumentSignatures",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Customers",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Contracts",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ContractItems",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Cheques",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Buildings",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "BankAccounts",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "AuditLogs",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "Assets",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ArfReturns",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ApplicationForms",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "ApplicationFormAttachments",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "AmountRequestPayments",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "RowVersion",
-                table: "AmountRequestForms",
-                type: "rowversion",
-                rowVersion: true,
-                nullable: false,
-                defaultValue: new byte[0]);
-
-            migrationBuilder.CreateTable(
-                name: "DocumentSequences",
-                columns: table => new
-                {
-                    TenantId = table.Column<int>(type: "int", nullable: false),
-                    DocType = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
-                    Period = table.Column<string>(type: "nvarchar(16)", maxLength: 16, nullable: false),
-                    NextValue = table.Column<long>(type: "bigint", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_DocumentSequences", x => new { x.TenantId, x.DocType, x.Period });
-                });
+            migrationBuilder.Sql(@"
+IF COL_LENGTH(N'WorkOrders', N'RowVersion') IS NULL ALTER TABLE [WorkOrders] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'WorkOrderChecklistResults', N'RowVersion') IS NULL ALTER TABLE [WorkOrderChecklistResults] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Warehouses', N'RowVersion') IS NULL ALTER TABLE [Warehouses] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'VisitPhotos', N'RowVersion') IS NULL ALTER TABLE [VisitPhotos] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Vendors', N'RowVersion') IS NULL ALTER TABLE [Vendors] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'VehicleTravelForms', N'RowVersion') IS NULL ALTER TABLE [VehicleTravelForms] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'VehicleTravelFormAttachments', N'RowVersion') IS NULL ALTER TABLE [VehicleTravelFormAttachments] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'TimeLogs', N'RowVersion') IS NULL ALTER TABLE [TimeLogs] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'TermsAndConditionsTemplates', N'RowVersion') IS NULL ALTER TABLE [TermsAndConditionsTemplates] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Tenants', N'MaxSessionsPerUser') IS NULL ALTER TABLE [Tenants] ADD [MaxSessionsPerUser] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'Tenants', N'MaxUsers') IS NULL ALTER TABLE [Tenants] ADD [MaxUsers] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'SystemRegions', N'RowVersion') IS NULL ALTER TABLE [SystemRegions] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'SystemFailures', N'RowVersion') IS NULL ALTER TABLE [SystemFailures] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'SupplyQuotations', N'RowVersion') IS NULL ALTER TABLE [SupplyQuotations] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'SupplyQuotationItems', N'RowVersion') IS NULL ALTER TABLE [SupplyQuotationItems] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'stockTransfers', N'RowVersion') IS NULL ALTER TABLE [stockTransfers] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'stockTransferItems', N'RowVersion') IS NULL ALTER TABLE [stockTransferItems] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'StockAdjustments', N'RowVersion') IS NULL ALTER TABLE [StockAdjustments] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'SiteVisits', N'RowVersion') IS NULL ALTER TABLE [SiteVisits] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Sites', N'RowVersion') IS NULL ALTER TABLE [Sites] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'SiteDocuments', N'RowVersion') IS NULL ALTER TABLE [SiteDocuments] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'SalesLeads', N'RowVersion') IS NULL ALTER TABLE [SalesLeads] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'SalesInvoices', N'RowVersion') IS NULL ALTER TABLE [SalesInvoices] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'SalesInvoiceItems', N'RowVersion') IS NULL ALTER TABLE [SalesInvoiceItems] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Rooms', N'RowVersion') IS NULL ALTER TABLE [Rooms] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'QuotationsItem', N'RowVersion') IS NULL ALTER TABLE [QuotationsItem] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'QuotationSettings', N'RowVersion') IS NULL ALTER TABLE [QuotationSettings] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Quotations', N'RowVersion') IS NULL ALTER TABLE [Quotations] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'PurchaseOrders', N'RowVersion') IS NULL ALTER TABLE [PurchaseOrders] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'PurchaseOrderItems', N'RowVersion') IS NULL ALTER TABLE [PurchaseOrderItems] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ProjectSpotCheckSites', N'RowVersion') IS NULL ALTER TABLE [ProjectSpotCheckSites] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ProjectSpotCheckSiteItems', N'RowVersion') IS NULL ALTER TABLE [ProjectSpotCheckSiteItems] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ProcurementVendors', N'RowVersion') IS NULL ALTER TABLE [ProcurementVendors] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ProcurementRequests', N'RowVersion') IS NULL ALTER TABLE [ProcurementRequests] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ProcurementRequestItems', N'RowVersion') IS NULL ALTER TABLE [ProcurementRequestItems] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ProcurementQuotes', N'RowVersion') IS NULL ALTER TABLE [ProcurementQuotes] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ProcurementQuoteItems', N'RowVersion') IS NULL ALTER TABLE [ProcurementQuoteItems] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Payslips', N'RowVersion') IS NULL ALTER TABLE [Payslips] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'PayrollEntries', N'RowVersion') IS NULL ALTER TABLE [PayrollEntries] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'PaymentTransactions', N'RowVersion') IS NULL ALTER TABLE [PaymentTransactions] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Offices', N'RowVersion') IS NULL ALTER TABLE [Offices] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'JobEvidences', N'RowVersion') IS NULL ALTER TABLE [JobEvidences] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Invoices', N'RowVersion') IS NULL ALTER TABLE [Invoices] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'InvoiceItem', N'RowVersion') IS NULL ALTER TABLE [InvoiceItem] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'InventoryStocks', N'RowVersion') IS NULL ALTER TABLE [InventoryStocks] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'InspectionQuestions', N'RowVersion') IS NULL ALTER TABLE [InspectionQuestions] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Floors', N'RowVersion') IS NULL ALTER TABLE [Floors] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Expenses', N'RowVersion') IS NULL ALTER TABLE [Expenses] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ExpenseItems', N'RowVersion') IS NULL ALTER TABLE [ExpenseItems] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'EmployeeProfiles', N'RowVersion') IS NULL ALTER TABLE [EmployeeProfiles] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'EmployeeInfos', N'RowVersion') IS NULL ALTER TABLE [EmployeeInfos] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'DocumentSignatures', N'RowVersion') IS NULL ALTER TABLE [DocumentSignatures] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Customers', N'RowVersion') IS NULL ALTER TABLE [Customers] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Contracts', N'RowVersion') IS NULL ALTER TABLE [Contracts] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ContractItems', N'RowVersion') IS NULL ALTER TABLE [ContractItems] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Cheques', N'RowVersion') IS NULL ALTER TABLE [Cheques] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Buildings', N'RowVersion') IS NULL ALTER TABLE [Buildings] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'BankAccounts', N'RowVersion') IS NULL ALTER TABLE [BankAccounts] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'AuditLogs', N'RowVersion') IS NULL ALTER TABLE [AuditLogs] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'Assets', N'RowVersion') IS NULL ALTER TABLE [Assets] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ArfReturns', N'RowVersion') IS NULL ALTER TABLE [ArfReturns] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ApplicationForms', N'RowVersion') IS NULL ALTER TABLE [ApplicationForms] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'ApplicationFormAttachments', N'RowVersion') IS NULL ALTER TABLE [ApplicationFormAttachments] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'AmountRequestPayments', N'RowVersion') IS NULL ALTER TABLE [AmountRequestPayments] ADD [RowVersion] rowversion NOT NULL;
+IF COL_LENGTH(N'AmountRequestForms', N'RowVersion') IS NULL ALTER TABLE [AmountRequestForms] ADD [RowVersion] rowversion NOT NULL;
+IF OBJECT_ID(N'DocumentSequences', N'U') IS NULL
+CREATE TABLE [DocumentSequences] (
+    [TenantId] int NOT NULL,
+    [DocType] nvarchar(32) NOT NULL,
+    [Period] nvarchar(16) NOT NULL,
+    [NextValue] bigint NOT NULL,
+    CONSTRAINT [PK_DocumentSequences] PRIMARY KEY ([TenantId], [DocType], [Period])
+);
+");
 
             // MyTech (tenant 3) must never be constrained by the new seat/session limits.
             migrationBuilder.Sql(@"

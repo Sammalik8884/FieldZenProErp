@@ -10,89 +10,20 @@ namespace FieldZenPro.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "SiteToolStocks",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "SalesMeetingReminders",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "ProjectTechnicalHandoverAttachments",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "Notifications",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "MomAttendees",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "MomAttachments",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "MeetingMinutesExecutionAttendees",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "MeetingMinutesExecutionAttachments",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "MaterialReceivingItems",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "IncidentRecordItems",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "ChecklistQuestions",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
-
-            migrationBuilder.AddColumn<int>(
-                name: "TenantId",
-                table: "ArfExceptionRequests",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
+            migrationBuilder.Sql(@"
+IF COL_LENGTH(N'SiteToolStocks', N'TenantId') IS NULL ALTER TABLE [SiteToolStocks] ADD [TenantId] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'SalesMeetingReminders', N'TenantId') IS NULL ALTER TABLE [SalesMeetingReminders] ADD [TenantId] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'ProjectTechnicalHandoverAttachments', N'TenantId') IS NULL ALTER TABLE [ProjectTechnicalHandoverAttachments] ADD [TenantId] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'Notifications', N'TenantId') IS NULL ALTER TABLE [Notifications] ADD [TenantId] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'MomAttendees', N'TenantId') IS NULL ALTER TABLE [MomAttendees] ADD [TenantId] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'MomAttachments', N'TenantId') IS NULL ALTER TABLE [MomAttachments] ADD [TenantId] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'MeetingMinutesExecutionAttendees', N'TenantId') IS NULL ALTER TABLE [MeetingMinutesExecutionAttendees] ADD [TenantId] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'MeetingMinutesExecutionAttachments', N'TenantId') IS NULL ALTER TABLE [MeetingMinutesExecutionAttachments] ADD [TenantId] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'MaterialReceivingItems', N'TenantId') IS NULL ALTER TABLE [MaterialReceivingItems] ADD [TenantId] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'IncidentRecordItems', N'TenantId') IS NULL ALTER TABLE [IncidentRecordItems] ADD [TenantId] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'ChecklistQuestions', N'TenantId') IS NULL ALTER TABLE [ChecklistQuestions] ADD [TenantId] int NOT NULL DEFAULT 0;
+IF COL_LENGTH(N'ArfExceptionRequests', N'TenantId') IS NULL ALTER TABLE [ArfExceptionRequests] ADD [TenantId] int NOT NULL DEFAULT 0;
+");
 
             // Store* sync columns: 20260622180000_AddSyncFieldsToStoreEntities has no [Migration] metadata, so fresh databases never got
             // them (production got them from the old startup script). Idempotent, and in its OWN batch so the backfill below compiles.
@@ -144,10 +75,10 @@ BEGIN
     UPDATE StoreDailyLogs SET TenantId = 3 WHERE TenantId = 0;
     UPDATE StoreDailyLogItems SET TenantId = 3 WHERE TenantId = 0;
 END");
-            migrationBuilder.CreateIndex(
-                name: "IX_SiteToolStocks_TenantId",
-                table: "SiteToolStocks",
-                column: "TenantId");
+            migrationBuilder.Sql(@"
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SiteToolStocks_TenantId' AND object_id = OBJECT_ID(N'SiteToolStocks'))
+    CREATE INDEX [IX_SiteToolStocks_TenantId] ON [SiteToolStocks] ([TenantId]);
+");
         }
 
         /// <inheritdoc />

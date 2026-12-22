@@ -11,43 +11,34 @@ namespace FieldZenPro.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateTable(
-                name: "UserSessions",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    UserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false),
-                    TenantId = table.Column<int>(type: "int", nullable: false),
-                    RefreshTokenHash = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: false),
-                    PreviousTokenHash = table.Column<string>(type: "nvarchar(128)", maxLength: 128, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    LastUsedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    ExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    RevokedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    RevokeReason = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Ip = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
-                    UserAgent = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    IsImpersonation = table.Column<bool>(type: "bit", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_UserSessions", x => x.Id);
-                });
+            migrationBuilder.Sql(@"
+IF OBJECT_ID(N'UserSessions', N'U') IS NULL
+CREATE TABLE [UserSessions] (
+    [Id] uniqueidentifier NOT NULL,
+    [UserId] nvarchar(450) NOT NULL,
+    [TenantId] int NOT NULL,
+    [RefreshTokenHash] nvarchar(128) NOT NULL,
+    [PreviousTokenHash] nvarchar(128) NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [LastUsedAt] datetime2 NOT NULL,
+    [ExpiresAt] datetime2 NOT NULL,
+    [RevokedAt] datetime2 NULL,
+    [RevokeReason] nvarchar(100) NULL,
+    [Ip] nvarchar(64) NULL,
+    [UserAgent] nvarchar(256) NULL,
+    [IsImpersonation] bit NOT NULL,
+    CONSTRAINT [PK_UserSessions] PRIMARY KEY ([Id])
+);
+");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_UserSessions_PreviousTokenHash",
-                table: "UserSessions",
-                column: "PreviousTokenHash");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UserSessions_RefreshTokenHash",
-                table: "UserSessions",
-                column: "RefreshTokenHash");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UserSessions_UserId_RevokedAt",
-                table: "UserSessions",
-                columns: new[] { "UserId", "RevokedAt" });
+            migrationBuilder.Sql(@"
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_UserSessions_PreviousTokenHash' AND object_id = OBJECT_ID(N'UserSessions'))
+    CREATE INDEX [IX_UserSessions_PreviousTokenHash] ON [UserSessions] ([PreviousTokenHash]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_UserSessions_RefreshTokenHash' AND object_id = OBJECT_ID(N'UserSessions'))
+    CREATE INDEX [IX_UserSessions_RefreshTokenHash] ON [UserSessions] ([RefreshTokenHash]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_UserSessions_UserId_RevokedAt' AND object_id = OBJECT_ID(N'UserSessions'))
+    CREATE INDEX [IX_UserSessions_UserId_RevokedAt] ON [UserSessions] ([UserId], [RevokedAt]);
+");
 
             // Security lockdown: the old seeded default administrator (admin@mytecherp.com / Password@123) must
             // never be usable. Idempotent - does nothing when the account does not exist.
