@@ -10,12 +10,19 @@ namespace FieldZenPro.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(@"
-IF COL_LENGTH(N'SalesInvoices', N'InvoiceType') IS NULL
-    ALTER TABLE [SalesInvoices] ADD [InvoiceType] nvarchar(max) NOT NULL DEFAULT N'';
-IF COL_LENGTH(N'SalesInvoiceItems', N'ItemReferenceNumber') IS NULL
-    ALTER TABLE [SalesInvoiceItems] ADD [ItemReferenceNumber] nvarchar(max) NOT NULL DEFAULT N'';
-");
+            migrationBuilder.AddColumn<string>(
+                name: "InvoiceType",
+                table: "SalesInvoices",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "ItemReferenceNumber",
+                table: "SalesInvoiceItems",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
         }
 
         /// <inheritdoc />

@@ -10,89 +10,116 @@ namespace FieldZenPro.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(@"
-IF OBJECT_ID(N'TenantRolePermissions', N'U') IS NULL
-CREATE TABLE [TenantRolePermissions] (
-    [Id] int NOT NULL IDENTITY,
-    [RoleName] nvarchar(64) NOT NULL,
-    [Capability] nvarchar(64) NOT NULL,
-    [IsGranted] bit NOT NULL,
-    [TenantId] int NOT NULL,
-    [RowVersion] rowversion NOT NULL,
-    CONSTRAINT [PK_TenantRolePermissions] PRIMARY KEY ([Id])
-);
-IF OBJECT_ID(N'TenantSettings', N'U') IS NULL
-CREATE TABLE [TenantSettings] (
-    [Id] int NOT NULL IDENTITY,
-    [LegalName] nvarchar(max) NOT NULL,
-    [DisplayName] nvarchar(max) NOT NULL,
-    [Tagline] nvarchar(max) NOT NULL,
-    [NtnNumber] nvarchar(max) NOT NULL,
-    [StrnNumber] nvarchar(max) NOT NULL,
-    [Phone] nvarchar(max) NOT NULL,
-    [SecondaryPhone] nvarchar(max) NOT NULL,
-    [SupportEmail] nvarchar(max) NOT NULL,
-    [Website] nvarchar(max) NOT NULL,
-    [HeadOfficeAddress] nvarchar(max) NOT NULL,
-    [RegionalOfficesJson] nvarchar(max) NOT NULL,
-    [LogoUrl] nvarchar(max) NULL,
-    [HeaderImageUrl] nvarchar(max) NULL,
-    [FooterImageUrl] nvarchar(max) NULL,
-    [StampUrl] nvarchar(max) NULL,
-    [UseLegacyStaticLetterhead] bit NOT NULL,
-    [SignatoryName] nvarchar(max) NOT NULL,
-    [SignatoryTitle] nvarchar(max) NOT NULL,
-    [SignatoryPhone] nvarchar(max) NOT NULL,
-    [SignatoryEmail] nvarchar(max) NOT NULL,
-    [EstimationSignatoryName] nvarchar(max) NOT NULL,
-    [EstimationSignatoryTitle] nvarchar(max) NOT NULL,
-    [EstimationSignatoryPhone] nvarchar(max) NOT NULL,
-    [EstimationSignatoryEmail] nvarchar(max) NOT NULL,
-    [InvoiceIssuerName] nvarchar(max) NOT NULL,
-    [InvoiceIssuerEmail] nvarchar(max) NOT NULL,
-    [PrimaryBankName] nvarchar(max) NOT NULL,
-    [PrimaryBankAccountTitle] nvarchar(max) NOT NULL,
-    [PrimaryBankIban] nvarchar(max) NOT NULL,
-    [SecondaryBankName] nvarchar(max) NOT NULL,
-    [SecondaryBankAccountTitle] nvarchar(max) NOT NULL,
-    [SecondaryBankIban] nvarchar(max) NOT NULL,
-    [MonthlyReportEmails] nvarchar(max) NOT NULL,
-    [Currency] nvarchar(max) NOT NULL,
-    [TimeZone] nvarchar(max) NOT NULL,
-    [DefaultGstPercent] decimal(18,2) NOT NULL,
-    [DefaultProvincialTaxPercent] decimal(18,2) NOT NULL,
-    [DefaultIncomeTaxPercent] decimal(18,2) NOT NULL,
-    [QuotationPrefix] nvarchar(max) NOT NULL,
-    [InvoicePrefix] nvarchar(max) NOT NULL,
-    [EmployeePrefix] nvarchar(max) NOT NULL,
-    [ArfPrefix] nvarchar(max) NOT NULL,
-    [PoPrefix] nvarchar(max) NOT NULL,
-    [WorkOrderPrefix] nvarchar(max) NOT NULL,
-    [WorkflowRulesJson] nvarchar(max) NOT NULL,
-    [TenantId] int NOT NULL,
-    [RowVersion] rowversion NOT NULL,
-    CONSTRAINT [PK_TenantSettings] PRIMARY KEY ([Id])
-);
-IF OBJECT_ID(N'UserPermissions', N'U') IS NULL
-CREATE TABLE [UserPermissions] (
-    [Id] int NOT NULL IDENTITY,
-    [UserId] nvarchar(450) NOT NULL,
-    [Capability] nvarchar(64) NOT NULL,
-    [IsGranted] bit NOT NULL,
-    [TenantId] int NOT NULL,
-    [RowVersion] rowversion NOT NULL,
-    CONSTRAINT [PK_UserPermissions] PRIMARY KEY ([Id])
-);
-");
+            migrationBuilder.CreateTable(
+                name: "TenantRolePermissions",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    RoleName = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    Capability = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    IsGranted = table.Column<bool>(type: "bit", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    RowVersion = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TenantRolePermissions", x => x.Id);
+                });
 
-            migrationBuilder.Sql(@"
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_TenantRolePermissions_TenantId_RoleName_Capability' AND object_id = OBJECT_ID(N'TenantRolePermissions'))
-    CREATE UNIQUE INDEX [IX_TenantRolePermissions_TenantId_RoleName_Capability] ON [TenantRolePermissions] ([TenantId], [RoleName], [Capability]);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_TenantSettings_TenantId' AND object_id = OBJECT_ID(N'TenantSettings'))
-    CREATE UNIQUE INDEX [IX_TenantSettings_TenantId] ON [TenantSettings] ([TenantId]);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_UserPermissions_TenantId_UserId_Capability' AND object_id = OBJECT_ID(N'UserPermissions'))
-    CREATE UNIQUE INDEX [IX_UserPermissions_TenantId_UserId_Capability] ON [UserPermissions] ([TenantId], [UserId], [Capability]);
-");
+            migrationBuilder.CreateTable(
+                name: "TenantSettings",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    LegalName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    DisplayName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Tagline = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    NtnNumber = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    StrnNumber = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Phone = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SecondaryPhone = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SupportEmail = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Website = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    HeadOfficeAddress = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    RegionalOfficesJson = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    LogoUrl = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    HeaderImageUrl = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    FooterImageUrl = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    StampUrl = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    UseLegacyStaticLetterhead = table.Column<bool>(type: "bit", nullable: false),
+                    SignatoryName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SignatoryTitle = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SignatoryPhone = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SignatoryEmail = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    EstimationSignatoryName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    EstimationSignatoryTitle = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    EstimationSignatoryPhone = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    EstimationSignatoryEmail = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    InvoiceIssuerName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    InvoiceIssuerEmail = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    PrimaryBankName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    PrimaryBankAccountTitle = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    PrimaryBankIban = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SecondaryBankName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SecondaryBankAccountTitle = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SecondaryBankIban = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    MonthlyReportEmails = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Currency = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    TimeZone = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    DefaultGstPercent = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    DefaultProvincialTaxPercent = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    DefaultIncomeTaxPercent = table.Column<decimal>(type: "decimal(18,2)", precision: 18, scale: 2, nullable: false),
+                    QuotationPrefix = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    InvoicePrefix = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    EmployeePrefix = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ArfPrefix = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    PoPrefix = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    WorkOrderPrefix = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    WorkflowRulesJson = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    RowVersion = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TenantSettings", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "UserPermissions",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UserId = table.Column<string>(type: "nvarchar(450)", maxLength: 450, nullable: false),
+                    Capability = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    IsGranted = table.Column<bool>(type: "bit", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    RowVersion = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_UserPermissions", x => x.Id);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TenantRolePermissions_TenantId_RoleName_Capability",
+                table: "TenantRolePermissions",
+                columns: new[] { "TenantId", "RoleName", "Capability" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TenantSettings_TenantId",
+                table: "TenantSettings",
+                column: "TenantId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_UserPermissions_TenantId_UserId_Capability",
+                table: "UserPermissions",
+                columns: new[] { "TenantId", "UserId", "Capability" },
+                unique: true);
 
             // 1. Normalize legacy SiteDocuments category names
             migrationBuilder.Sql(@"

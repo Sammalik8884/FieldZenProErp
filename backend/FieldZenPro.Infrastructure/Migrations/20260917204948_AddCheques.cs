@@ -11,43 +11,44 @@ namespace FieldZenPro.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(@"
-IF COL_LENGTH(N'AmountRequestPayments', N'ChequeId') IS NULL
-    ALTER TABLE [AmountRequestPayments] ADD [ChequeId] int NULL;
-");
+            migrationBuilder.AddColumn<int>(
+                name: "ChequeId",
+                table: "AmountRequestPayments",
+                type: "int",
+                nullable: true);
 
-            migrationBuilder.Sql(@"
-IF OBJECT_ID(N'Cheques', N'U') IS NULL
-CREATE TABLE [Cheques] (
-    [Id] int NOT NULL IDENTITY,
-    [CreatedAt] datetime2 NOT NULL,
-    [UpdatedAt] datetime2 NOT NULL,
-    [IsDeleted] bit NOT NULL,
-    [ChequeNumber] nvarchar(100) NOT NULL,
-    [InitialAmount] decimal(18,2) NOT NULL,
-    [PictureUrl] nvarchar(max) NOT NULL,
-    [IsActive] bit NOT NULL,
-    [TenantId] int NOT NULL,
-    CONSTRAINT [PK_Cheques] PRIMARY KEY ([Id])
-);
-");
+            migrationBuilder.CreateTable(
+                name: "Cheques",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    IsDeleted = table.Column<bool>(type: "bit", nullable: false),
+                    ChequeNumber = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    InitialAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    PictureUrl = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    TenantId = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Cheques", x => x.Id);
+                });
 
-            migrationBuilder.Sql(@"
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_AmountRequestPayments_ChequeId' AND object_id = OBJECT_ID(N'AmountRequestPayments'))
-    CREATE INDEX [IX_AmountRequestPayments_ChequeId] ON [AmountRequestPayments] ([ChequeId]);
-");
+            migrationBuilder.CreateIndex(
+                name: "IX_AmountRequestPayments_ChequeId",
+                table: "AmountRequestPayments",
+                column: "ChequeId");
 
-            migrationBuilder.Sql(@"
-IF OBJECT_ID(N'FK_AmountRequestPayments_Cheques_ChequeId', N'F') IS NULL
-AND NOT EXISTS (
-    SELECT 1
-    FROM sys.foreign_keys fk
-    INNER JOIN sys.foreign_key_columns fkc ON fk.object_id = fkc.constraint_object_id
-    WHERE fk.parent_object_id = OBJECT_ID(N'AmountRequestPayments')
-      AND COL_NAME(fk.parent_object_id, fkc.parent_column_id) = N'ChequeId'
-)
-    ALTER TABLE [AmountRequestPayments] ADD CONSTRAINT [FK_AmountRequestPayments_Cheques_ChequeId] FOREIGN KEY ([ChequeId]) REFERENCES [Cheques] ([Id]) ON DELETE SET NULL;
-");
+            migrationBuilder.AddForeignKey(
+                name: "FK_AmountRequestPayments_Cheques_ChequeId",
+                table: "AmountRequestPayments",
+                column: "ChequeId",
+                principalTable: "Cheques",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.SetNull);
         }
 
         /// <inheritdoc />

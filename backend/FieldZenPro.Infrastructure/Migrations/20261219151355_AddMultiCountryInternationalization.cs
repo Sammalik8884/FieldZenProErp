@@ -10,12 +10,37 @@ namespace FieldZenPro.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(@"
-IF COL_LENGTH(N'TenantSettings', N'CountryCode') IS NULL ALTER TABLE [TenantSettings] ADD [CountryCode] nvarchar(8) NOT NULL DEFAULT N'PK';
-IF COL_LENGTH(N'Tenants', N'BillingCurrency') IS NULL ALTER TABLE [Tenants] ADD [BillingCurrency] nvarchar(8) NOT NULL DEFAULT N'PKR';
-IF COL_LENGTH(N'Tenants', N'CountryCode') IS NULL ALTER TABLE [Tenants] ADD [CountryCode] nvarchar(8) NOT NULL DEFAULT N'PK';
-IF COL_LENGTH(N'PlatformInvoices', N'Currency') IS NULL ALTER TABLE [PlatformInvoices] ADD [Currency] nvarchar(8) NOT NULL DEFAULT N'PKR';
-");
+            migrationBuilder.AddColumn<string>(
+                name: "CountryCode",
+                table: "TenantSettings",
+                type: "nvarchar(8)",
+                maxLength: 8,
+                nullable: false,
+                defaultValue: "PK");
+
+            migrationBuilder.AddColumn<string>(
+                name: "BillingCurrency",
+                table: "Tenants",
+                type: "nvarchar(8)",
+                maxLength: 8,
+                nullable: false,
+                defaultValue: "PKR");
+
+            migrationBuilder.AddColumn<string>(
+                name: "CountryCode",
+                table: "Tenants",
+                type: "nvarchar(8)",
+                maxLength: 8,
+                nullable: false,
+                defaultValue: "PK");
+
+            migrationBuilder.AddColumn<string>(
+                name: "Currency",
+                table: "PlatformInvoices",
+                type: "nvarchar(8)",
+                maxLength: 8,
+                nullable: false,
+                defaultValue: "PKR");
         }
 
         /// <inheritdoc />

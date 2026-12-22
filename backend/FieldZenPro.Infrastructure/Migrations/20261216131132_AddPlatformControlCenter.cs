@@ -11,93 +11,233 @@ namespace FieldZenPro.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql(@"
-IF COL_LENGTH(N'Tenants', N'AiMonthlyQuota') IS NULL ALTER TABLE [Tenants] ADD [AiMonthlyQuota] int NOT NULL DEFAULT 0;
-IF COL_LENGTH(N'Tenants', N'AutoSuspendOnOverdue') IS NULL ALTER TABLE [Tenants] ADD [AutoSuspendOnOverdue] bit NOT NULL DEFAULT CAST(0 AS bit);
-IF COL_LENGTH(N'Tenants', N'BillingCycle') IS NULL ALTER TABLE [Tenants] ADD [BillingCycle] nvarchar(24) NOT NULL DEFAULT N'';
-IF COL_LENGTH(N'Tenants', N'City') IS NULL ALTER TABLE [Tenants] ADD [City] nvarchar(120) NOT NULL DEFAULT N'';
-IF COL_LENGTH(N'Tenants', N'ContactEmail') IS NULL ALTER TABLE [Tenants] ADD [ContactEmail] nvarchar(256) NOT NULL DEFAULT N'';
-IF COL_LENGTH(N'Tenants', N'ContactPhone') IS NULL ALTER TABLE [Tenants] ADD [ContactPhone] nvarchar(64) NOT NULL DEFAULT N'';
-IF COL_LENGTH(N'Tenants', N'DeletedAt') IS NULL ALTER TABLE [Tenants] ADD [DeletedAt] datetime2 NULL;
-IF COL_LENGTH(N'Tenants', N'EnabledModulesJson') IS NULL ALTER TABLE [Tenants] ADD [EnabledModulesJson] nvarchar(max) NOT NULL DEFAULT N'';
-IF COL_LENGTH(N'Tenants', N'MonthlyFeePkr') IS NULL ALTER TABLE [Tenants] ADD [MonthlyFeePkr] decimal(18,2) NOT NULL DEFAULT 0.0;
-IF COL_LENGTH(N'Tenants', N'Notes') IS NULL ALTER TABLE [Tenants] ADD [Notes] nvarchar(max) NOT NULL DEFAULT N'';
-IF COL_LENGTH(N'Tenants', N'NtnNumber') IS NULL ALTER TABLE [Tenants] ADD [NtnNumber] nvarchar(64) NOT NULL DEFAULT N'';
-IF COL_LENGTH(N'Tenants', N'PlanTier') IS NULL ALTER TABLE [Tenants] ADD [PlanTier] nvarchar(40) NOT NULL DEFAULT N'';
-IF COL_LENGTH(N'Tenants', N'Slug') IS NULL ALTER TABLE [Tenants] ADD [Slug] nvarchar(120) NOT NULL DEFAULT N'';
-IF COL_LENGTH(N'Tenants', N'SuspendedAt') IS NULL ALTER TABLE [Tenants] ADD [SuspendedAt] datetime2 NULL;
-IF COL_LENGTH(N'Tenants', N'SuspensionReason') IS NULL ALTER TABLE [Tenants] ADD [SuspensionReason] nvarchar(max) NULL;
+            migrationBuilder.AddColumn<int>(
+                name: "AiMonthlyQuota",
+                table: "Tenants",
+                type: "int",
+                nullable: false,
+                defaultValue: 0);
 
-IF OBJECT_ID(N'PlatformAdminSecurities', N'U') IS NULL
-CREATE TABLE [PlatformAdminSecurities] (
-    [Id] int NOT NULL IDENTITY,
-    [Email] nvarchar(256) NOT NULL,
-    [ProtectedTotpSecret] nvarchar(max) NOT NULL,
-    [TotpConfirmedAt] datetime2 NULL,
-    [RecoveryCodeHashesJson] nvarchar(max) NOT NULL,
-    [FailedAttempts] int NOT NULL,
-    [LockoutUntil] datetime2 NULL,
-    [LastLoginAt] datetime2 NULL,
-    [CreatedAt] datetime2 NOT NULL,
-    CONSTRAINT [PK_PlatformAdminSecurities] PRIMARY KEY ([Id])
-);
-IF OBJECT_ID(N'PlatformAnnouncements', N'U') IS NULL
-CREATE TABLE [PlatformAnnouncements] (
-    [Id] int NOT NULL IDENTITY,
-    [Title] nvarchar(200) NOT NULL,
-    [Message] nvarchar(max) NOT NULL,
-    [Severity] nvarchar(24) NOT NULL,
-    [IsActive] bit NOT NULL,
-    [ExpiresAt] datetime2 NULL,
-    [CreatedAt] datetime2 NOT NULL,
-    CONSTRAINT [PK_PlatformAnnouncements] PRIMARY KEY ([Id])
-);
-IF OBJECT_ID(N'PlatformAuditLogs', N'U') IS NULL
-CREATE TABLE [PlatformAuditLogs] (
-    [Id] int NOT NULL IDENTITY,
-    [ActorEmail] nvarchar(256) NOT NULL,
-    [Action] nvarchar(100) NOT NULL,
-    [TargetTenantId] int NULL,
-    [TargetCompanyName] nvarchar(200) NOT NULL,
-    [DetailsJson] nvarchar(max) NOT NULL,
-    [IpAddress] nvarchar(64) NULL,
-    [CreatedAt] datetime2 NOT NULL,
-    CONSTRAINT [PK_PlatformAuditLogs] PRIMARY KEY ([Id])
-);
-IF OBJECT_ID(N'PlatformInvoices', N'U') IS NULL
-CREATE TABLE [PlatformInvoices] (
-    [Id] int NOT NULL IDENTITY,
-    [TenantId] int NOT NULL,
-    [InvoiceNumber] nvarchar(40) NOT NULL,
-    [PeriodLabel] nvarchar(64) NOT NULL,
-    [AmountPkr] decimal(18,2) NOT NULL,
-    [Status] nvarchar(24) NOT NULL,
-    [DueDate] datetime2 NOT NULL,
-    [PaidAt] datetime2 NULL,
-    [PaymentMethod] nvarchar(40) NULL,
-    [PaymentReference] nvarchar(120) NULL,
-    [Notes] nvarchar(max) NULL,
-    [CreatedAt] datetime2 NOT NULL,
-    CONSTRAINT [PK_PlatformInvoices] PRIMARY KEY ([Id])
-);
-");
+            migrationBuilder.AddColumn<bool>(
+                name: "AutoSuspendOnOverdue",
+                table: "Tenants",
+                type: "bit",
+                nullable: false,
+                defaultValue: false);
 
-            migrationBuilder.Sql(@"
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PlatformAdminSecurities_Email' AND object_id = OBJECT_ID(N'PlatformAdminSecurities'))
-    CREATE UNIQUE INDEX [IX_PlatformAdminSecurities_Email] ON [PlatformAdminSecurities] ([Email]);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PlatformAnnouncements_IsActive_ExpiresAt' AND object_id = OBJECT_ID(N'PlatformAnnouncements'))
-    CREATE INDEX [IX_PlatformAnnouncements_IsActive_ExpiresAt] ON [PlatformAnnouncements] ([IsActive], [ExpiresAt]);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PlatformAuditLogs_CreatedAt' AND object_id = OBJECT_ID(N'PlatformAuditLogs'))
-    CREATE INDEX [IX_PlatformAuditLogs_CreatedAt] ON [PlatformAuditLogs] ([CreatedAt]);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PlatformAuditLogs_TargetTenantId' AND object_id = OBJECT_ID(N'PlatformAuditLogs'))
-    CREATE INDEX [IX_PlatformAuditLogs_TargetTenantId] ON [PlatformAuditLogs] ([TargetTenantId]);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PlatformInvoices_InvoiceNumber' AND object_id = OBJECT_ID(N'PlatformInvoices'))
-    CREATE UNIQUE INDEX [IX_PlatformInvoices_InvoiceNumber] ON [PlatformInvoices] ([InvoiceNumber]);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PlatformInvoices_Status_DueDate' AND object_id = OBJECT_ID(N'PlatformInvoices'))
-    CREATE INDEX [IX_PlatformInvoices_Status_DueDate] ON [PlatformInvoices] ([Status], [DueDate]);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PlatformInvoices_TenantId' AND object_id = OBJECT_ID(N'PlatformInvoices'))
-    CREATE INDEX [IX_PlatformInvoices_TenantId] ON [PlatformInvoices] ([TenantId]);
-");
+            migrationBuilder.AddColumn<string>(
+                name: "BillingCycle",
+                table: "Tenants",
+                type: "nvarchar(24)",
+                maxLength: 24,
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "City",
+                table: "Tenants",
+                type: "nvarchar(120)",
+                maxLength: 120,
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "ContactEmail",
+                table: "Tenants",
+                type: "nvarchar(256)",
+                maxLength: 256,
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "ContactPhone",
+                table: "Tenants",
+                type: "nvarchar(64)",
+                maxLength: 64,
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "DeletedAt",
+                table: "Tenants",
+                type: "datetime2",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "EnabledModulesJson",
+                table: "Tenants",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<decimal>(
+                name: "MonthlyFeePkr",
+                table: "Tenants",
+                type: "decimal(18,2)",
+                precision: 18,
+                scale: 2,
+                nullable: false,
+                defaultValue: 0m);
+
+            migrationBuilder.AddColumn<string>(
+                name: "Notes",
+                table: "Tenants",
+                type: "nvarchar(max)",
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "NtnNumber",
+                table: "Tenants",
+                type: "nvarchar(64)",
+                maxLength: 64,
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "PlanTier",
+                table: "Tenants",
+                type: "nvarchar(40)",
+                maxLength: 40,
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<string>(
+                name: "Slug",
+                table: "Tenants",
+                type: "nvarchar(120)",
+                maxLength: 120,
+                nullable: false,
+                defaultValue: "");
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "SuspendedAt",
+                table: "Tenants",
+                type: "datetime2",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "SuspensionReason",
+                table: "Tenants",
+                type: "nvarchar(max)",
+                nullable: true);
+
+            migrationBuilder.CreateTable(
+                name: "PlatformAdminSecurities",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Email = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
+                    ProtectedTotpSecret = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    TotpConfirmedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    RecoveryCodeHashesJson = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    FailedAttempts = table.Column<int>(type: "int", nullable: false),
+                    LockoutUntil = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    LastLoginAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PlatformAdminSecurities", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PlatformAnnouncements",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Title = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    Message = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Severity = table.Column<string>(type: "nvarchar(24)", maxLength: 24, nullable: false),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    ExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PlatformAnnouncements", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PlatformAuditLogs",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    ActorEmail = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: false),
+                    Action = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    TargetTenantId = table.Column<int>(type: "int", nullable: true),
+                    TargetCompanyName = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    DetailsJson = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    IpAddress = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PlatformAuditLogs", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PlatformInvoices",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    TenantId = table.Column<int>(type: "int", nullable: false),
+                    InvoiceNumber = table.Column<string>(type: "nvarchar(40)", maxLength: 40, nullable: false),
+                    PeriodLabel = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    AmountPkr = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(24)", maxLength: 24, nullable: false),
+                    DueDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    PaidAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PaymentMethod = table.Column<string>(type: "nvarchar(40)", maxLength: 40, nullable: true),
+                    PaymentReference = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: true),
+                    Notes = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PlatformInvoices", x => x.Id);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PlatformAdminSecurities_Email",
+                table: "PlatformAdminSecurities",
+                column: "Email",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PlatformAnnouncements_IsActive_ExpiresAt",
+                table: "PlatformAnnouncements",
+                columns: new[] { "IsActive", "ExpiresAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PlatformAuditLogs_CreatedAt",
+                table: "PlatformAuditLogs",
+                column: "CreatedAt");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PlatformAuditLogs_TargetTenantId",
+                table: "PlatformAuditLogs",
+                column: "TargetTenantId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PlatformInvoices_InvoiceNumber",
+                table: "PlatformInvoices",
+                column: "InvoiceNumber",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PlatformInvoices_Status_DueDate",
+                table: "PlatformInvoices",
+                columns: new[] { "Status", "DueDate" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PlatformInvoices_TenantId",
+                table: "PlatformInvoices",
+                column: "TenantId");
 
             migrationBuilder.Sql(@"
 UPDATE [Tenants]
