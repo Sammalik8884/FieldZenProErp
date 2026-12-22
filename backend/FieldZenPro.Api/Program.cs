@@ -413,7 +413,10 @@ if (!isTesting) using (var scope = app.Services.CreateScope())
         if (!string.IsNullOrEmpty(dbConnection) && dbConnection != "CONFIGURE_IN_AZURE_APP_SERVICE")
         {
             // The schema is owned by EF migrations only (no ad-hoc DDL / data fixes at startup).
+            // Give multi-table migrations (e.g., adding RowVersion across 63 tables on Basic Azure SQL) plenty of time.
+            context.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
             await context.Database.MigrateAsync();
+            context.Database.SetCommandTimeout(TimeSpan.FromSeconds(30));
 
             var userManager = services.GetRequiredService<UserManager<AppUser>>();
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
