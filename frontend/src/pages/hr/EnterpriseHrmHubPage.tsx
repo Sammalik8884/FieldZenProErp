@@ -198,11 +198,11 @@ export default function EnterpriseHrmHubPage() {
                     <div className="grid gap-3 sm:grid-cols-3">
                         <label className="text-xs font-semibold space-y-1">
                             <span>HRM Backend API URL</span>
-                            <input value={remoteApiUrl} onChange={(e) => setRemoteApiUrl(e.target.value)} placeholder="https://your-hrm-api.azurewebsites.net" className="w-full h-9 px-3 rounded-lg border border-border bg-background text-sm font-normal" />
+                            <input value={remoteApiUrl} onChange={(e) => setRemoteApiUrl(e.target.value)} placeholder="https://enterprise-hrm-60450.azurewebsites.net" className="w-full h-9 px-3 rounded-lg border border-border bg-background text-sm font-normal" />
                         </label>
                         <label className="text-xs font-semibold space-y-1">
                             <span>HRM Frontend Portal URL</span>
-                            <input value={remoteFrontUrl} onChange={(e) => setRemoteFrontUrl(e.target.value)} placeholder="https://your-hrm-portal.com" className="w-full h-9 px-3 rounded-lg border border-border bg-background text-sm font-normal" />
+                            <input value={remoteFrontUrl} onChange={(e) => setRemoteFrontUrl(e.target.value)} placeholder="https://hrm.fieldzenpro.com" className="w-full h-9 px-3 rounded-lg border border-border bg-background text-sm font-normal" />
                         </label>
                         <label className="text-xs font-semibold space-y-1">
                             <span>Server Bootstrap Key {status?.serverDefaultsConfigured ? "(optional override)" : ""}</span>
