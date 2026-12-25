@@ -285,3 +285,11 @@
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+/* Prevent legacy dark-theme gradient headings (from-primary to-accent) from fading into light canvas */
+h1.bg-clip-text.text-transparent,
+h2.bg-clip-text.text-transparent {
+  background-image: none !important;
+  -webkit-text-fill-color: #0F172A !important;
+  color: #0F172A !important;
+}

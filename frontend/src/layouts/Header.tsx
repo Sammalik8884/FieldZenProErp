@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Bell, Search, Menu, ChevronRight, Check, Sparkles } from "lucide-react";
+import { Bell, Search, Menu, ChevronRight, Check, Sparkles, Wifi, WifiOff, RefreshCw } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { notificationService, NotificationDto } from "../services/notificationService";
 import { useAuth } from "../auth/AuthContext";
+import { useSync } from "../contexts/SyncContext";
 import { findNavContextByPath } from "../components/navigation/navRegistry";
 import toast from "react-hot-toast";
 
@@ -14,6 +15,7 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
     const navigate = useNavigate();
     const location = useLocation();
     const { hasRole, hasCapability, isModuleEnabled } = useAuth();
+    const { isOnline, pendingCount, isSyncing, toggleOfflineMode, forceSync } = useSync();
 
     // Notification State
     const [notifications, setNotifications] = useState<NotificationDto[]>([]);
@@ -159,8 +161,52 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                 </button>
             </div>
 
-            {/* Right: Zen AI Copilot & Notifications */}
+            {/* Right: Offline Mode Control, Zen AI Copilot & Notifications */}
             <div className="flex items-center gap-2 shrink-0">
+                <button
+                    type="button"
+                    onClick={() => {
+                        if (!isOnline) {
+                            toggleOfflineMode(false);
+                        } else if (pendingCount > 0) {
+                            forceSync();
+                        } else {
+                            toggleOfflineMode(true);
+                        }
+                    }}
+                    className={`inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border text-xs font-bold transition-colors whitespace-nowrap ${
+                        !isOnline
+                            ? "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
+                            : pendingCount > 0
+                            ? "bg-[#EFF6FF] border-[#BFDBFE] text-[#1E3A8A] hover:bg-blue-100"
+                            : "bg-card border-border text-slate-700 hover:bg-secondary"
+                    }`}
+                    title={
+                        !isOnline
+                            ? "Working Offline — click to reconnect and sync saved updates"
+                            : pendingCount > 0
+                            ? "Click to sync saved offline updates now"
+                            : "Online & synced — click to switch into Offline Mode"
+                    }
+                >
+                    {isSyncing ? (
+                        <RefreshCw className="h-3.5 w-3.5 text-primary animate-spin shrink-0" />
+                    ) : !isOnline ? (
+                        <WifiOff className="h-3.5 w-3.5 text-amber-700 shrink-0" />
+                    ) : (
+                        <Wifi className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                    )}
+                    <span className="hidden sm:inline">
+                        {isSyncing
+                            ? "Syncing..."
+                            : !isOnline
+                            ? `Offline Mode${pendingCount > 0 ? ` (${pendingCount} saved)` : ""}`
+                            : pendingCount > 0
+                            ? `Sync Now (${pendingCount})`
+                            : "Offline Ready"}
+                    </span>
+                </button>
+
                 {aiCopilotEnabled && (
                     <button
                         type="button"

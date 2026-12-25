@@ -696,16 +696,26 @@ namespace FieldZenPro.Infrastructure.Persistence
                 if (entry.Entity is AuditLog || entry.Entity is UserSession || entry.Entity is FieldZenPro.Domain.Entities.System.DocumentSequence || entry.Entity is PlatformAdminSecurity || entry.Entity is PlatformAuditLog || entry.Entity is AiMessage || entry.Entity is TenantAiUsage || entry.State == EntityState.Detached || entry.State == EntityState.Unchanged)
                     continue;
 
-                // Only audit syncable entities or entities we care about, but to be exhaustive we audit all non-audit entities.
+                var isSoftDelete = entry.State == EntityState.Modified
+                    && entry.Properties.Any(p => p.Metadata.Name == "IsDeleted" && p.IsModified && p.CurrentValue is bool b && b);
+
+                var normalizedAction = isSoftDelete
+                    ? "Deleted"
+                    : entry.State switch
+                    {
+                        EntityState.Added => "Created",
+                        EntityState.Modified => "Updated",
+                        EntityState.Deleted => "Deleted",
+                        _ => entry.State.ToString()
+                    };
+
                 var auditEntry = new AuditEntry(entry)
                 {
                     EntityName = entry.Entity.GetType().Name,
                     UserId = userId,
-                    Action = entry.State.ToString(),
+                    Action = normalizedAction,
                     TenantId = tenantId
                 };
-                
-                auditEntries.Add(auditEntry);
 
                 foreach (var property in entry.Properties)
                 {
@@ -716,6 +726,8 @@ namespace FieldZenPro.Infrastructure.Persistence
                     }
 
                     string propertyName = property.Metadata.Name;
+                    if (AuditEntry.IgnoredProperties.Contains(propertyName))
+                        continue;
 
                     switch (entry.State)
                     {
@@ -734,6 +746,12 @@ namespace FieldZenPro.Infrastructure.Persistence
                             break;
                     }
                 }
+
+                // Skip empty noise modifications where only UpdatedAt/RowVersion changed
+                if (entry.State == EntityState.Modified && !isSoftDelete && auditEntry.NewValues.Count == 0 && auditEntry.OldValues.Count == 0)
+                    continue;
+
+                auditEntries.Add(auditEntry);
             }
 
             var result = await base.SaveChangesAsync(cancellationToken);
@@ -744,11 +762,7 @@ namespace FieldZenPro.Infrastructure.Persistence
                 {
                     foreach (var prop in auditEntry.TemporaryProperties)
                     {
-                        if (prop.Metadata.IsPrimaryKey())
-                        {
-                            auditEntry.NewValues[prop.Metadata.Name] = prop.CurrentValue;
-                        }
-                        else
+                        if (!AuditEntry.IgnoredProperties.Contains(prop.Metadata.Name))
                         {
                             auditEntry.NewValues[prop.Metadata.Name] = prop.CurrentValue;
                         }
@@ -756,19 +770,53 @@ namespace FieldZenPro.Infrastructure.Persistence
 
                     AuditLogs.Add(auditEntry.ToAuditLog());
                 }
-                
+
                 await base.SaveChangesAsync(cancellationToken);
             }
 
             return result;
         }
-
-
-
     }
 
     public class AuditEntry
     {
+        public static readonly HashSet<string> IgnoredProperties = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "PasswordHash",
+            "SecurityStamp",
+            "ConcurrencyStamp",
+            "NormalizedEmail",
+            "NormalizedUserName",
+            "TwoFactorEnabled",
+            "AccessFailedCount",
+            "LockoutEnd",
+            "LockoutEnabled",
+            "TenantId",
+            "RowVersion",
+            "UpdatedAt",
+            "CreatedAt",
+            "LocalMobileId",
+            "MobileUpdatedAt"
+        };
+
+        private static readonly string[] LabelKeys =
+        {
+            "QuoteNumber",
+            "InvoiceNumber",
+            "ProcurementNumber",
+            "ChequeNumber",
+            "ArfNumber",
+            "LeadNumber",
+            "EmployeeNumber",
+            "EmployeeName",
+            "FullName",
+            "CompanyName",
+            "CustomerName",
+            "Name",
+            "Title",
+            "Subject"
+        };
+
         public Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry Entry { get; }
         public string EntityName { get; set; } = string.Empty;
         public string Action { get; set; } = string.Empty;
@@ -785,28 +833,83 @@ namespace FieldZenPro.Infrastructure.Persistence
             Entry = entry;
         }
 
+        private string ResolveRecordLabel(int entityId)
+        {
+            foreach (var key in LabelKeys)
+            {
+                var prop = Entry.Properties.FirstOrDefault(p => string.Equals(p.Metadata.Name, key, StringComparison.OrdinalIgnoreCase));
+                var val = prop?.CurrentValue?.ToString() ?? prop?.OriginalValue?.ToString();
+                if (!string.IsNullOrWhiteSpace(val))
+                    return val.Trim();
+            }
+            return entityId > 0 ? $"#{entityId}" : string.Empty;
+        }
+
+        public static string FriendlyEntityName(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return "Record";
+            return raw switch
+            {
+                "ApplicationUser" => "User Account",
+                "AmountRequestForm" => "Amount Request (ARF)",
+                "SupplyQuotation" => "Supply Quotation",
+                "SalesInvoice" => "Sales Invoice",
+                "ProcurementRequest" => "Procurement Requisition",
+                "WorkOrder" => "Work Order",
+                "SalesLead" => "Sales Lead",
+                "EmployeeInfo" => "Employee Record",
+                _ => System.Text.RegularExpressions.Regex.Replace(raw, "([a-z])([A-Z])", "$1 $2")
+            };
+        }
+
         public AuditLog ToAuditLog()
         {
-            var audit = new AuditLog
+            var idProp = Entry.Properties.FirstOrDefault(p => p.Metadata.IsPrimaryKey());
+            int entityId = (idProp?.CurrentValue is int intId) ? intId : 0;
+
+            var friendlyEntity = FriendlyEntityName(EntityName);
+            var label = ResolveRecordLabel(entityId);
+            var targetText = string.IsNullOrWhiteSpace(label) ? friendlyEntity : $"{friendlyEntity} ({label})";
+
+            string details;
+            if (Action == "Updated" && NewValues.TryGetValue("Status", out var newStatus))
+            {
+                OldValues.TryGetValue("Status", out var oldStatus);
+                details = oldStatus != null
+                    ? $"Updated {targetText} — Status changed from {oldStatus} to {newStatus}"
+                    : $"Updated {targetText} — Status set to {newStatus}";
+            }
+            else if (Action == "Updated" && NewValues.Count > 0)
+            {
+                var changedCols = NewValues.Keys
+                    .Where(k => !string.Equals(k, "Id", StringComparison.OrdinalIgnoreCase))
+                    .Take(4)
+                    .ToList();
+                details = changedCols.Count > 0
+                    ? $"Updated {targetText} ({string.Join(", ", changedCols)})"
+                    : $"Updated {targetText}";
+            }
+            else if (Action == "Deleted")
+            {
+                details = $"Deleted {targetText}";
+            }
+            else
+            {
+                details = $"{Action} {targetText}";
+            }
+
+            return new AuditLog
             {
                 EntityName = EntityName,
                 Action = Action,
                 UserId = UserId,
                 TenantId = TenantId,
                 Timestamp = DateTime.UtcNow,
-                EntityId = 0
+                EntityId = entityId,
+                Details = details,
+                OldValue = OldValues.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(OldValues),
+                NewValue = NewValues.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(NewValues)
             };
-            
-            var idProp = Entry.Properties.FirstOrDefault(p => p.Metadata.IsPrimaryKey());
-            if (idProp != null && idProp.CurrentValue is int intId) 
-            {
-                audit.EntityId = intId;
-            }
-
-            audit.OldValue = OldValues.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(OldValues);
-            audit.NewValue = NewValues.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(NewValues);
-            
-            return audit;
         }
     }
 }

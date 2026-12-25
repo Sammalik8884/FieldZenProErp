@@ -1,62 +1,60 @@
-import { useState, useEffect } from "react";
-import { Loader2, Activity, User, Calendar } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { User, Calendar, Eye, X } from "lucide-react";
 import { activityService, ActivityDto, ActivityStatsDto } from "../services/activityService";
 import { authService } from "../services/authService";
-
-interface UserDto {
-    id: string;
-    fullName: string;
-}
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { format, startOfWeek, startOfMonth, startOfYear } from "date-fns";
 import { toast } from "react-hot-toast";
+import { PageHeader } from "../components/ui/PageHeader";
+import { DataTable, type DataTableColumnDef } from "../components/ui/DataTable";
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#a855f7', '#ec4899'];
+interface UserOption {
+    id: string;
+    fullName: string;
+}
+
+const CHART_COLORS = ["#1E3A8A", "#15803D", "#F97316", "#2563EB", "#D97706", "#475569"];
 
 export const ActivityMonitoringPage = () => {
     const [activities, setActivities] = useState<ActivityDto[]>([]);
+    const [totalCount, setTotalCount] = useState(0);
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(25);
     const [stats, setStats] = useState<ActivityStatsDto | null>(null);
-    const [users, setUsers] = useState<UserDto[]>([]);
+    const [users, setUsers] = useState<UserOption[]>([]);
     const [loading, setLoading] = useState(true);
-    
-    // Filters
+    const [inspectItem, setInspectItem] = useState<ActivityDto | null>(null);
+
+    // Filters (default to This Month so rich real activity renders immediately)
     const [selectedUserId, setSelectedUserId] = useState<string>("");
-    const [period, setPeriod] = useState<string>("today"); // today, week, month, year, custom
-    const [startDate, setStartDate] = useState<string>(format(new Date(), 'yyyy-MM-dd'));
-    const [endDate, setEndDate] = useState<string>(format(new Date(), 'yyyy-MM-dd'));
+    const [period, setPeriod] = useState<string>("month");
+    const [startDate, setStartDate] = useState<string>(format(startOfMonth(new Date()), "yyyy-MM-dd"));
+    const [endDate, setEndDate] = useState<string>(format(new Date(), "yyyy-MM-dd"));
 
     useEffect(() => {
-        loadUsers();
+        authService
+            .getUsers()
+            .then((d) => setUsers(Array.isArray(d) ? d : []))
+            .catch(() => undefined);
     }, []);
-
-    useEffect(() => {
-        handlePeriodChange(period);
-    }, [period]);
 
     useEffect(() => {
         if (startDate && endDate) {
             loadData();
         }
-    }, [selectedUserId, startDate, endDate]);
-
-    const loadUsers = async () => {
-        try {
-            const data = await authService.getUsers();
-            setUsers(data);
-        } catch (error) {
-            console.error(error);
-        }
-    };
+    }, [selectedUserId, startDate, endDate, page, pageSize]);
 
     const loadData = async () => {
         setLoading(true);
         try {
-            const dataRes = await activityService.getActivities(selectedUserId, startDate, endDate, 1, 5000);
-            setActivities(dataRes.data);
-            
-            const statsRes = await activityService.getActivityStats(selectedUserId, startDate, endDate);
+            const [dataRes, statsRes] = await Promise.all([
+                activityService.getActivities(selectedUserId, startDate, endDate, page, pageSize),
+                activityService.getActivityStats(selectedUserId, startDate, endDate),
+            ]);
+            setActivities(Array.isArray(dataRes.data) ? dataRes.data : []);
+            setTotalCount(dataRes.totalCount || 0);
             setStats(statsRes);
-        } catch (error) {
+        } catch {
             toast.error("Failed to load activity logs");
         } finally {
             setLoading(false);
@@ -65,227 +63,319 @@ export const ActivityMonitoringPage = () => {
 
     const handlePeriodChange = (val: string) => {
         setPeriod(val);
+        setPage(1);
         const today = new Date();
         let start = today;
-        let end = today;
+        const end = today;
 
-        if (val === 'today') {
-            // keep today
-        } else if (val === 'week') {
-            start = startOfWeek(today);
-        } else if (val === 'month') {
-            start = startOfMonth(today);
-        } else if (val === 'year') {
-            start = startOfYear(today);
-        } else if (val === 'custom') {
-            return;
-        }
-        
-        setStartDate(format(start, 'yyyy-MM-dd'));
-        setEndDate(format(end, 'yyyy-MM-dd'));
+        if (val === "week") start = startOfWeek(today);
+        else if (val === "month") start = startOfMonth(today);
+        else if (val === "year") start = startOfYear(today);
+        else if (val === "custom") return;
+
+        setStartDate(format(start, "yyyy-MM-dd"));
+        setEndDate(format(end, "yyyy-MM-dd"));
     };
 
-    const formatDataForBarChart = () => {
-        if (!stats) return [];
-        return Object.keys(stats.activitiesByDate).map(date => ({
+    const barData = useMemo(() => {
+        if (!stats?.activitiesByDate) return [];
+        return Object.keys(stats.activitiesByDate).map((date) => ({
             date,
-            count: stats.activitiesByDate[date]
+            count: stats.activitiesByDate[date],
         }));
-    };
+    }, [stats]);
 
-    const formatDataForPieChart = () => {
-        if (!stats) return [];
-        return Object.keys(stats.activitiesByAction).map(action => ({
+    const pieData = useMemo(() => {
+        if (!stats?.activitiesByAction) return [];
+        return Object.keys(stats.activitiesByAction).map((action) => ({
             name: action,
-            value: stats.activitiesByAction[action]
+            value: stats.activitiesByAction[action],
         }));
-    };
+    }, [stats]);
+
+    const columns = useMemo<DataTableColumnDef<ActivityDto>[]>(
+        () => [
+            {
+                id: "userName",
+                header: "User",
+                accessorFn: (row) => row.userName || "",
+                meta: { label: "User", csvHeader: "User" },
+                cell: ({ row }) => (
+                    <div className="flex items-center gap-2.5 whitespace-nowrap">
+                        <div className="h-8 w-8 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#1E3A8A] text-xs font-extrabold">
+                            {(row.original.userName || "U").charAt(0).toUpperCase()}
+                        </div>
+                        <span className="font-semibold text-foreground">{row.original.userName}</span>
+                    </div>
+                ),
+            },
+            {
+                id: "action",
+                header: "Action",
+                accessorFn: (row) => row.action || "",
+                meta: { label: "Action", csvHeader: "Action" },
+                cell: ({ row }) => {
+                    const a = (row.original.action || "").toLowerCase();
+                    const cls =
+                        a.includes("add") || a.includes("create")
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : a.includes("del")
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            : "bg-amber-50 text-amber-800 border-amber-200";
+                    return (
+                        <span className={`px-2.5 py-0.5 rounded-md text-xs font-bold border whitespace-nowrap ${cls}`}>
+                            {row.original.action}
+                        </span>
+                    );
+                },
+            },
+            {
+                id: "entityName",
+                header: "Module / Record",
+                accessorFn: (row) => `${row.entityName || ""} ${row.details || ""}`,
+                meta: { label: "Module / Record", csvHeader: "Entity" },
+                cell: ({ row }) => (
+                    <div>
+                        <div className="font-semibold text-foreground">
+                            {row.original.entityName}{" "}
+                            {row.original.entityId ? (
+                                <span className="font-mono text-xs text-primary">#{row.original.entityId}</span>
+                            ) : null}
+                        </div>
+                        {row.original.details && (
+                            <div className="text-xs text-muted-foreground truncate max-w-[340px]">
+                                {row.original.details}
+                            </div>
+                        )}
+                    </div>
+                ),
+            },
+            {
+                id: "timestamp",
+                header: "Timestamp",
+                accessorFn: (row) => row.timestamp || "",
+                meta: { label: "Timestamp", csvHeader: "Time" },
+                cell: ({ row }) => (
+                    <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
+                        {format(new Date(row.original.timestamp), "dd MMM yyyy, HH:mm:ss")}
+                    </span>
+                ),
+            },
+            {
+                id: "changes",
+                header: "Details",
+                enableSorting: false,
+                meta: { align: "right", label: "Details", hideFromCsv: true },
+                cell: ({ row }) => (
+                    <div className="flex justify-end">
+                        <button
+                            type="button"
+                            disabled={!row.original.oldValue && !row.original.newValue && !row.original.details}
+                            onClick={() => setInspectItem(row.original)}
+                            className="h-8 px-2.5 rounded-lg border border-border bg-card hover:bg-secondary text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-40"
+                        >
+                            <Eye className="h-3.5 w-3.5 text-primary" />
+                            <span>View</span>
+                        </button>
+                    </div>
+                ),
+            },
+        ],
+        []
+    );
 
     return (
-        <div className="p-6 space-y-6 max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
-                        <Activity className="h-8 w-8 text-primary" />
-                        Activity Monitoring
-                    </h1>
-                    <p className="text-muted-foreground mt-1">Track and monitor all user actions across the system</p>
-                </div>
-                
-                {/* Filters */}
-                <div className="flex flex-wrap items-center gap-3 bg-card p-3 rounded-xl border border-border shadow-sm">
-                    <div className="flex items-center gap-2 border-r border-border pr-3">
-                        <User className="h-4 w-4 text-muted-foreground" />
-                        <select 
-                            className="bg-transparent text-sm font-medium focus:outline-none"
-                            value={selectedUserId}
-                            onChange={e => setSelectedUserId(e.target.value)}
-                        >
-                            <option value="">All Employees</option>
-                            {users.map(u => (
-                                <option key={u.id} value={u.id}>{u.fullName}</option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <div className="flex items-center gap-2 border-r border-border pr-3">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <select 
-                            className="bg-transparent text-sm font-medium focus:outline-none"
-                            value={period}
-                            onChange={e => handlePeriodChange(e.target.value)}
-                        >
-                            <option value="today">Today</option>
-                            <option value="week">This Week</option>
-                            <option value="month">This Month</option>
-                            <option value="year">This Year</option>
-                            <option value="custom">Custom Date</option>
-                        </select>
-                    </div>
-
-                    {period === 'custom' && (
-                        <div className="flex items-center gap-2">
-                            <input 
-                                type="date" 
-                                className="bg-transparent text-sm font-medium focus:outline-none"
-                                value={startDate}
-                                onChange={e => setStartDate(e.target.value)}
-                            />
-                            <span className="text-muted-foreground">to</span>
-                            <input 
-                                type="date" 
-                                className="bg-transparent text-sm font-medium focus:outline-none"
-                                value={endDate}
-                                onChange={e => setEndDate(e.target.value)}
-                            />
+        <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto animate-in fade-in duration-300">
+            <PageHeader
+                eyebrow="Overview"
+                title="Activity Monitoring"
+                count={totalCount}
+                subtitle="Track live user activity volume and detailed operational events across your organization."
+                actions={
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-2 h-10 px-3 rounded-lg bg-card border border-input">
+                            <User className="h-4 w-4 text-primary shrink-0" />
+                            <select
+                                className="bg-transparent text-xs sm:text-sm font-semibold focus:outline-none"
+                                value={selectedUserId}
+                                onChange={(e) => {
+                                    setSelectedUserId(e.target.value);
+                                    setPage(1);
+                                }}
+                            >
+                                <option value="">All Team Members</option>
+                                {users.map((u) => (
+                                    <option key={u.id} value={u.id}>
+                                        {u.fullName}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
-                    )}
+
+                        <div className="flex items-center gap-2 h-10 px-3 rounded-lg bg-card border border-input">
+                            <Calendar className="h-4 w-4 text-primary shrink-0" />
+                            <select
+                                className="bg-transparent text-xs sm:text-sm font-semibold focus:outline-none"
+                                value={period}
+                                onChange={(e) => handlePeriodChange(e.target.value)}
+                            >
+                                <option value="today">Today</option>
+                                <option value="week">This Week</option>
+                                <option value="month">This Month</option>
+                                <option value="year">This Year</option>
+                                <option value="custom">Custom Dates</option>
+                            </select>
+                        </div>
+
+                        {period === "custom" && (
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="date"
+                                    className="h-10 rounded-lg border border-input bg-card px-2.5 text-xs font-medium"
+                                    value={startDate}
+                                    onChange={(e) => {
+                                        setStartDate(e.target.value);
+                                        setPage(1);
+                                    }}
+                                />
+                                <span className="text-xs text-muted-foreground">to</span>
+                                <input
+                                    type="date"
+                                    className="h-10 rounded-lg border border-input bg-card px-2.5 text-xs font-medium"
+                                    value={endDate}
+                                    onChange={(e) => {
+                                        setEndDate(e.target.value);
+                                        setPage(1);
+                                    }}
+                                />
+                            </div>
+                        )}
+                    </div>
+                }
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="md:col-span-2 orderful-card p-5">
+                    <h3 className="text-xs font-bold text-muted-foreground mb-4 uppercase tracking-wider">
+                        Daily Activity Volume
+                    </h3>
+                    <div className="h-60">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={barData}>
+                                <XAxis dataKey="date" stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} />
+                                <YAxis stroke="#64748B" fontSize={11} tickLine={false} axisLine={false} />
+                                <Tooltip
+                                    cursor={{ fill: "rgba(30,58,138,0.06)" }}
+                                    contentStyle={{
+                                        borderRadius: "10px",
+                                        border: "1px solid #CBD5E1",
+                                        backgroundColor: "#FFFFFF",
+                                    }}
+                                />
+                                <Bar dataKey="count" fill="#1E3A8A" radius={[6, 6, 0, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+
+                <div className="orderful-card p-5">
+                    <h3 className="text-xs font-bold text-muted-foreground mb-4 uppercase tracking-wider">
+                        Actions Breakdown
+                    </h3>
+                    <div className="h-60 flex flex-col items-center justify-center relative">
+                        {pieData.length > 0 ? (
+                            <>
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <PieChart>
+                                        <Pie
+                                            data={pieData}
+                                            innerRadius={56}
+                                            outerRadius={78}
+                                            paddingAngle={4}
+                                            dataKey="value"
+                                        >
+                                            {pieData.map((_, index) => (
+                                                <Cell
+                                                    key={`cell-${index}`}
+                                                    fill={CHART_COLORS[index % CHART_COLORS.length]}
+                                                />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                    <span className="text-2xl font-extrabold text-foreground">
+                                        {stats?.totalActivities || 0}
+                                    </span>
+                                    <span className="text-[11px] font-bold text-muted-foreground uppercase">Events</span>
+                                </div>
+                            </>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">No activities in selected range.</p>
+                        )}
+                    </div>
                 </div>
             </div>
 
-            {loading ? (
-                <div className="flex justify-center items-center h-64">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <DataTable
+                data={activities}
+                columns={columns}
+                loading={loading}
+                searchPlaceholder="Filter current page events... (Press /)"
+                exportFilename="activity-monitoring"
+                serverPagination={{
+                    page,
+                    pageSize,
+                    hasNextPage: page * pageSize < totalCount,
+                    totalCount,
+                    onPageChange: setPage,
+                    onPageSizeChange: (s) => {
+                        setPageSize(s);
+                        setPage(1);
+                    },
+                }}
+            />
+
+            {inspectItem && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
+                    onMouseDown={(e) => {
+                        if (e.target === e.currentTarget) setInspectItem(null);
+                    }}
+                >
+                    <div className="bg-card border border-border rounded-xl w-full max-w-lg p-6 space-y-4 elevation-2">
+                        <div className="flex items-center justify-between border-b border-border pb-3">
+                            <h3 className="text-base font-bold text-foreground">
+                                {inspectItem.userName} · {inspectItem.action} {inspectItem.entityName}
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setInspectItem(null)}
+                                className="p-1 rounded-lg hover:bg-secondary"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                        {inspectItem.details && (
+                            <p className="text-sm font-medium text-foreground">{inspectItem.details}</p>
+                        )}
+                        <div className="grid grid-cols-1 gap-3 text-xs font-mono">
+                            {inspectItem.oldValue && (
+                                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 break-all max-h-40 overflow-y-auto">
+                                    <strong className="block mb-1 font-sans">Previous:</strong>
+                                    {inspectItem.oldValue}
+                                </div>
+                            )}
+                            {inspectItem.newValue && (
+                                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 break-all max-h-40 overflow-y-auto">
+                                    <strong className="block mb-1 font-sans">Updated:</strong>
+                                    {inspectItem.newValue}
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
-            ) : (
-                <>
-                    {/* Stats & Charts */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="md:col-span-2 bg-card border border-border rounded-2xl p-5 shadow-sm">
-                            <h3 className="text-sm font-semibold text-muted-foreground mb-4 uppercase tracking-wider">Activity Volume</h3>
-                            <div className="h-64">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={formatDataForBarChart()}>
-                                        <XAxis dataKey="date" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                                        <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={val => `${val}`} />
-                                        <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                                        <Bar dataKey="count" fill="currentColor" className="fill-primary" radius={[4, 4, 0, 0]} />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-
-                        <div className="bg-card border border-border rounded-2xl p-5 shadow-sm">
-                            <h3 className="text-sm font-semibold text-muted-foreground mb-4 uppercase tracking-wider">Actions Breakdown</h3>
-                            <div className="h-64 flex flex-col items-center justify-center relative">
-                                {formatDataForPieChart().length > 0 ? (
-                                    <>
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <PieChart>
-                                                <Pie
-                                                    data={formatDataForPieChart()}
-                                                    innerRadius={60}
-                                                    outerRadius={80}
-                                                    paddingAngle={5}
-                                                    dataKey="value"
-                                                >
-                                                    {formatDataForPieChart().map((_, index) => (
-                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                                    ))}
-                                                </Pie>
-                                                <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                                            </PieChart>
-                                        </ResponsiveContainer>
-                                        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                            <span className="text-3xl font-bold">{stats?.totalActivities || 0}</span>
-                                            <span className="text-xs text-muted-foreground uppercase">Total</span>
-                                        </div>
-                                    </>
-                                ) : (
-                                    <p className="text-muted-foreground">No activities found.</p>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Timeline / Table */}
-                    <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
-                        <div className="p-5 border-b border-border">
-                            <h3 className="text-lg font-semibold">Detailed Activity Log</h3>
-                        </div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm text-left">
-                                <thead className="text-xs uppercase bg-muted/50 text-muted-foreground border-b border-border">
-                                    <tr>
-                                        <th className="px-6 py-4 font-semibold">User</th>
-                                        <th className="px-6 py-4 font-semibold">Action</th>
-                                        <th className="px-6 py-4 font-semibold">Module / Entity</th>
-                                        <th className="px-6 py-4 font-semibold">Time</th>
-                                        <th className="px-6 py-4 font-semibold text-right">Changes</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {activities.map(activity => (
-                                        <tr key={activity.id} className="border-b border-border hover:bg-muted/30 transition-colors">
-                                            <td className="px-6 py-4">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
-                                                        {activity.userName.charAt(0)}
-                                                    </div>
-                                                    <span className="font-medium text-foreground">{activity.userName}</span>
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                                                    activity.action === 'Added' ? 'bg-emerald-500/10 text-emerald-600' :
-                                                    activity.action === 'Modified' ? 'bg-amber-500/10 text-amber-600' :
-                                                    'bg-rose-500/10 text-rose-600'
-                                                }`}>
-                                                    {activity.action}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <div className="font-medium">{activity.entityName}</div>
-                                                <div className="text-xs text-muted-foreground">ID: {activity.entityId}</div>
-                                            </td>
-                                            <td className="px-6 py-4 text-muted-foreground">
-                                                {format(new Date(activity.timestamp), 'MMM dd, yyyy HH:mm:ss')}
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <button 
-                                                    className="text-xs font-semibold text-primary hover:underline disabled:opacity-50"
-                                                    disabled={!activity.oldValue && !activity.newValue}
-                                                    onClick={() => {
-                                                        toast(`Old: ${activity.oldValue || "—"} | New: ${activity.newValue || "—"}`, { duration: 5000 });
-                                                    }}
-                                                >
-                                                    View Details
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {activities.length === 0 && (
-                                        <tr>
-                                            <td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">
-                                                No activities recorded for this period.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </>
             )}
         </div>
     );

@@ -1,16 +1,38 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { apiClient as api } from "../../services/apiClient";
-import { Save, Plus, Trash2, ArrowLeft, Loader2 } from "lucide-react";
+import { Save, Plus, Trash2, ArrowLeft, Loader2, Building2, Receipt, FileCheck2 } from "lucide-react";
 import { AutoResizeTextarea } from "../../components/common/AutoResizeTextarea";
+import { PageHeader } from "../../components/ui/PageHeader";
 import { useAuth } from "../../auth/AuthContext";
 import { toast } from "react-hot-toast";
 
 function numberToWords(num: number): string {
     if (num === 0) return "Zero";
-    const a = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+    const a = [
+        "",
+        "One",
+        "Two",
+        "Three",
+        "Four",
+        "Five",
+        "Six",
+        "Seven",
+        "Eight",
+        "Nine",
+        "Ten",
+        "Eleven",
+        "Twelve",
+        "Thirteen",
+        "Fourteen",
+        "Fifteen",
+        "Sixteen",
+        "Seventeen",
+        "Eighteen",
+        "Nineteen",
+    ];
     const b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
-    
+
     function convert(n: number): string {
         if (n < 20) return a[n];
         if (n < 100) return b[Math.floor(n / 10)] + (n % 10 !== 0 ? " " + a[n % 10] : "");
@@ -19,15 +41,15 @@ function numberToWords(num: number): string {
         if (n < 10000000) return convert(Math.floor(n / 100000)) + " Lakh" + (n % 100000 !== 0 ? " " + convert(n % 100000) : "");
         return convert(Math.floor(n / 10000000)) + " Crore" + (n % 10000000 !== 0 ? " " + convert(n % 10000000) : "");
     }
-    
+
     return convert(Math.floor(num)) + " Only";
 }
 
 export function SalesInvoiceForm() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { countryProfile } = useAuth();
-    
+    const { countryProfile, formatMoney } = useAuth();
+
     const [invoiceNumber, setInvoiceNumber] = useState("");
     const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().substring(0, 10));
     const [invoiceType, setInvoiceType] = useState("Sales Tax Invoice");
@@ -40,15 +62,16 @@ export function SalesInvoiceForm() {
     const [poRef, setPoRef] = useState("");
     const [sesRef, setSesRef] = useState("");
     const [companyNtnRef, setCompanyNtnRef] = useState("");
-    
-    const [items, setItems] = useState<any[]>([{ sNo: 1, description: "", itemReferenceNumber: "", quantity: 1, unit: "", rate: 0, amount: 0 }]);
+
+    const [items, setItems] = useState<any[]>([
+        { sNo: 1, description: "", itemReferenceNumber: "", quantity: 1, unit: "", rate: 0, amount: 0 },
+    ]);
 
     const [subTotal, setSubTotal] = useState(0);
     const [gstPercentage, setGstPercentage] = useState(18);
     const [gstAmount, setGstAmount] = useState(0);
     const [grandTotal, setGrandTotal] = useState(0);
     const [amountInWords, setAmountInWords] = useState("");
-
     const [isSaving, setIsSaving] = useState(false);
 
     useEffect(() => {
@@ -90,7 +113,11 @@ export function SalesInvoiceForm() {
             const res = await api.get(`/salesinvoice/${id}`);
             const d = res.data;
             setInvoiceNumber(d.invoiceNumber || "");
-            setInvoiceDate(d.invoiceDate ? new Date(d.invoiceDate).toISOString().substring(0, 10) : new Date().toISOString().substring(0, 10));
+            setInvoiceDate(
+                d.invoiceDate
+                    ? new Date(d.invoiceDate).toISOString().substring(0, 10)
+                    : new Date().toISOString().substring(0, 10)
+            );
             setInvoiceType(d.invoiceType || "Sales Tax Invoice");
             setCustomerName(d.customerName || "");
             setContactPerson(d.contactPerson || "");
@@ -101,49 +128,50 @@ export function SalesInvoiceForm() {
             setPoRef(d.poRef || "");
             setSesRef(d.sesRef || "");
             setCompanyNtnRef(d.companyNtnRef || "");
-            
+
             if (d.items && d.items.length > 0) {
                 setItems(d.items);
             }
             setGstPercentage(d.gstPercentage || 0);
-            
-            // Allow recalculation via effect
         } catch (error) {
             console.error("Failed to fetch invoice", error);
+            toast.error("Failed to load sales invoice");
         }
     };
 
     useEffect(() => {
-        // Auto calculate totals
         const currentSubTotal = items.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
         const computedGstAmount = currentSubTotal * (gstPercentage / 100);
         const computedGrandTotal = currentSubTotal + computedGstAmount;
-        
+
         setSubTotal(currentSubTotal);
         setGstAmount(computedGstAmount);
         setGrandTotal(computedGrandTotal);
-        
         setAmountInWords(numberToWords(computedGrandTotal));
     }, [items, gstPercentage]);
 
     const addItem = () => {
-        setItems([...items, { sNo: items.length + 1, description: "", itemReferenceNumber: "", quantity: 1, unit: "", rate: 0, amount: 0 }]);
+        setItems([
+            ...items,
+            { sNo: items.length + 1, description: "", itemReferenceNumber: "", quantity: 1, unit: "", rate: 0, amount: 0 },
+        ]);
     };
 
     const removeItem = (idx: number) => {
+        if (items.length <= 1) return;
         setItems(items.filter((_, i) => i !== idx).map((item, i) => ({ ...item, sNo: i + 1 })));
     };
 
     const updateItem = (idx: number, field: string, val: any) => {
         const newItems = [...items];
         newItems[idx][field] = val;
-        
-        if (field === 'quantity' || field === 'rate') {
+
+        if (field === "quantity" || field === "rate") {
             const q = parseFloat(newItems[idx].quantity) || 0;
             const r = parseFloat(newItems[idx].rate) || 0;
             newItems[idx].amount = q * r;
         }
-        
+
         setItems(newItems);
     };
 
@@ -167,14 +195,16 @@ export function SalesInvoiceForm() {
             gstAmount,
             grandTotal,
             amountInWords,
-            items
+            items,
         };
 
         try {
             if (id) {
                 await api.put(`/salesinvoice/${id}`, payload);
+                toast.success("Sales invoice updated");
             } else {
                 await api.post("/salesinvoice", payload);
+                toast.success("Sales invoice created");
             }
             navigate("/sales-invoices");
         } catch (error) {
@@ -185,181 +215,384 @@ export function SalesInvoiceForm() {
         }
     };
 
-    return (
-        <div className="p-6 max-w-7xl mx-auto space-y-6">
-            <div className="flex justify-between items-center mb-6">
-                <div className="flex items-center space-x-4">
-                    <button onClick={() => navigate("/sales-invoices")} className="text-gray-500 hover:text-gray-900 transition-colors">
-                        <ArrowLeft className="w-6 h-6" />
-                    </button>
-                    <h1 className="text-2xl font-bold">{id ? "Edit" : "New"} Sales Invoice</h1>
-                </div>
-            </div>
+    const inputClass =
+        "w-full h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-colors";
 
-            <div className="bg-white p-6 rounded-lg shadow space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-4 border-r pr-6">
-                        <h3 className="font-bold text-gray-700">Client Details</h3>
-                        <div>
-                            <label className="block text-sm font-medium mb-1">Customer Name</label>
-                            <input type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} className="w-full border rounded p-2" />
+    return (
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
+            <PageHeader
+                eyebrow="Estimations & Billing"
+                title={id ? "Edit Sales Invoice" : "New Sales Invoice"}
+                subtitle="Configure client tax identifiers, PO/SES references, line items, and automated tax totals."
+                actions={
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => navigate("/sales-invoices")}
+                            className="h-10 px-3.5 rounded-lg border border-border bg-card hover:bg-secondary text-foreground text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                            <span>Back</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={save}
+                            disabled={isSaving}
+                            className="h-10 px-5 btn-vermillion text-sm inline-flex items-center gap-2 disabled:opacity-60"
+                        >
+                            {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                            <span>{isSaving ? "Saving..." : "Save Invoice"}</span>
+                        </button>
+                    </div>
+                }
+            />
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="orderful-card p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center gap-2.5 pb-3 border-b border-border">
+                        <div className="h-8 w-8 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] flex items-center justify-center">
+                            <Building2 className="h-4 w-4" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Contact Person</label>
-                            <input type="text" value={contactPerson} onChange={e => setContactPerson(e.target.value)} className="w-full border rounded p-2" />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium mb-1">Site Name</label>
-                            <input type="text" value={siteName} onChange={e => setSiteName(e.target.value)} className="w-full border rounded p-2" />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium mb-1">Site {countryProfile.primaryTaxIdShort}</label>
-                            <input type="text" value={siteNtn} onChange={e => setSiteNtn(e.target.value)} className="w-full border rounded p-2" />
+                            <h2 className="text-sm font-bold text-foreground">Client &amp; Site Tax Details</h2>
+                            <p className="text-xs text-muted-foreground">Customer billing entity and site tax registration</p>
                         </div>
                     </div>
-                    
-                    <div className="space-y-4">
-                        <h3 className="font-bold text-gray-700">Invoice Meta</h3>
-                        <div>
-                            <label className="block text-sm font-medium mb-1">Invoice Number</label>
-                            <input type="text" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} className="w-full border rounded p-2" />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="sm:col-span-2">
+                            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Customer Name</label>
+                            <input
+                                type="text"
+                                placeholder="e.g. Engro Polymer & Chemicals Ltd."
+                                value={customerName}
+                                onChange={(e) => setCustomerName(e.target.value)}
+                                className={inputClass}
+                            />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Invoice Date</label>
-                            <input type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} className="w-full border rounded p-2" />
+                            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Contact Person</label>
+                            <input
+                                type="text"
+                                placeholder="Attention / Finance Manager"
+                                value={contactPerson}
+                                onChange={(e) => setContactPerson(e.target.value)}
+                                className={inputClass}
+                            />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Invoice Type</label>
-                            <select value={invoiceType} onChange={e => {
-                                setInvoiceType(e.target.value);
-                                if (e.target.value === "Sales Tax Invoice") {
-                                    setGstPercentage(countryProfile.defaultPrimaryTaxPercent || 18);
-                                } else if (e.target.value === "Service Tax Invoice") {
-                                    setGstPercentage(countryProfile.defaultSecondaryTaxPercent || 15);
-                                }
-                            }} className="w-full border rounded p-2">
-                                <option value="Sales Tax Invoice">Sales Tax Invoice ({countryProfile.defaultPrimaryTaxPercent || 18}% {countryProfile.primaryTaxName})</option>
-                                <option value="Service Tax Invoice">Service Tax Invoice ({countryProfile.defaultSecondaryTaxPercent || 15}% {countryProfile.secondaryTaxName})</option>
+                            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
+                                Site {countryProfile.primaryTaxIdShort}
+                            </label>
+                            <input
+                                type="text"
+                                placeholder={`Client ${countryProfile.primaryTaxIdShort} number`}
+                                value={siteNtn}
+                                onChange={(e) => setSiteNtn(e.target.value)}
+                                className={inputClass}
+                            />
+                        </div>
+                        <div className="sm:col-span-2">
+                            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Site Name / Location</label>
+                            <input
+                                type="text"
+                                placeholder="Delivery or installation site"
+                                value={siteName}
+                                onChange={(e) => setSiteName(e.target.value)}
+                                className={inputClass}
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="orderful-card p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center gap-2.5 pb-3 border-b border-border">
+                        <div className="h-8 w-8 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] flex items-center justify-center">
+                            <Receipt className="h-4 w-4" />
+                        </div>
+                        <div>
+                            <h2 className="text-sm font-bold text-foreground">Invoice &amp; Project Metadata</h2>
+                            <p className="text-xs text-muted-foreground">Tax regime, invoice numbering, and project scope</p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Invoice Number</label>
+                            <input
+                                type="text"
+                                value={invoiceNumber}
+                                onChange={(e) => setInvoiceNumber(e.target.value)}
+                                placeholder="Auto or custom prefix"
+                                className={`${inputClass} font-mono`}
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Invoice Date</label>
+                            <input
+                                type="date"
+                                value={invoiceDate}
+                                onChange={(e) => setInvoiceDate(e.target.value)}
+                                className={inputClass}
+                            />
+                        </div>
+                        <div className="sm:col-span-2">
+                            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Invoice Tax Category</label>
+                            <select
+                                value={invoiceType}
+                                onChange={(e) => {
+                                    setInvoiceType(e.target.value);
+                                    if (e.target.value === "Sales Tax Invoice") {
+                                        setGstPercentage(countryProfile.defaultPrimaryTaxPercent || 18);
+                                    } else if (e.target.value === "Service Tax Invoice") {
+                                        setGstPercentage(countryProfile.defaultSecondaryTaxPercent || 15);
+                                    }
+                                }}
+                                className={inputClass}
+                            >
+                                <option value="Sales Tax Invoice">
+                                    Sales Tax Invoice ({countryProfile.defaultPrimaryTaxPercent || 18}% {countryProfile.primaryTaxName})
+                                </option>
+                                <option value="Service Tax Invoice">
+                                    Service Tax Invoice ({countryProfile.defaultSecondaryTaxPercent || 15}% {countryProfile.secondaryTaxName})
+                                </option>
                             </select>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Project Name</label>
-                            <input type="text" value={projectName} onChange={e => setProjectName(e.target.value)} className="w-full border rounded p-2" />
+                            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Project Name</label>
+                            <input
+                                type="text"
+                                value={projectName}
+                                onChange={(e) => setProjectName(e.target.value)}
+                                placeholder="Project reference"
+                                className={inputClass}
+                            />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Scope of Work</label>
-                            <input type="text" value={scopeOfWork} onChange={e => setScopeOfWork(e.target.value)} className="w-full border rounded p-2" />
+                            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Scope of Work</label>
+                            <input
+                                type="text"
+                                value={scopeOfWork}
+                                onChange={(e) => setScopeOfWork(e.target.value)}
+                                placeholder="Supply / installation summary"
+                                className={inputClass}
+                            />
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t">
+            {/* Commercial References Card */}
+            <div className="orderful-card p-5 sm:p-6">
+                <div className="flex items-center gap-2 mb-4">
+                    <FileCheck2 className="h-4 w-4 text-primary" />
+                    <h2 className="text-sm font-bold text-foreground">Purchase Order, SES &amp; Tax Registration References</h2>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                        <label className="block text-sm font-medium mb-1">PO Ref.</label>
-                        <input type="text" value={poRef} onChange={e => setPoRef(e.target.value)} className="w-full border rounded p-2" />
+                        <label className="block text-xs font-semibold text-muted-foreground mb-1.5">PO Reference</label>
+                        <input
+                            type="text"
+                            placeholder="e.g. PO-450019283"
+                            value={poRef}
+                            onChange={(e) => setPoRef(e.target.value)}
+                            className={inputClass}
+                        />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1">SES Ref.</label>
-                        <input type="text" value={sesRef} onChange={e => setSesRef(e.target.value)} className="w-full border rounded p-2" />
+                        <label className="block text-xs font-semibold text-muted-foreground mb-1.5">SES / GRN Reference</label>
+                        <input
+                            type="text"
+                            placeholder="e.g. SES-100284"
+                            value={sesRef}
+                            onChange={(e) => setSesRef(e.target.value)}
+                            className={inputClass}
+                        />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium mb-1">Company {countryProfile.primaryTaxIdShort} Ref.</label>
-                        <input type="text" value={companyNtnRef} onChange={e => setCompanyNtnRef(e.target.value)} className="w-full border rounded p-2" />
+                        <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
+                            Company {countryProfile.primaryTaxIdShort} Reference
+                        </label>
+                        <input
+                            type="text"
+                            value={companyNtnRef}
+                            onChange={(e) => setCompanyNtnRef(e.target.value)}
+                            className={inputClass}
+                        />
                     </div>
                 </div>
+            </div>
 
-                <div className="mt-8">
-                    <h3 className="text-lg font-bold mb-4">Items</h3>
-                    <div className="overflow-x-auto">
-                        <table className="w-full border text-sm">
-                            <thead className="bg-gray-100 border-b">
-                                <tr>
-                                    <th className="p-2 border-r text-center w-12">S.NO</th>
-                                    <th className="p-2 border-r text-left">DESCRIPTION</th>
-                                    <th className="p-2 border-r text-center w-32">ITEM REF NUMBER</th>
-                                    <th className="p-2 border-r text-center w-24">QTY</th>
-                                    <th className="p-2 border-r text-center w-24">UNIT</th>
-                                    <th className="p-2 border-r text-center w-32">RATE</th>
-                                    <th className="p-2 border-r text-center w-32">AMOUNT</th>
-                                    <th className="p-2 w-12"></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {items.map((item, idx) => (
-                                    <tr key={idx} className="border-b hover:bg-gray-50">
-                                        <td className="p-2 border-r text-center align-top">{item.sNo}</td>
-                                        <td className="p-2 border-r align-top">
-                                            <AutoResizeTextarea 
-                                                rows={1}
-                                                value={item.description} 
-                                                onChange={e => updateItem(idx, 'description', e.target.value)} 
-                                                className="w-full bg-transparent outline-none resize-y min-h-[38px] p-1 border border-transparent hover:border-gray-200 focus:border-primary focus:ring-1 focus:ring-primary rounded" 
-                                                placeholder="Description" 
-                                            />
-                                        </td>
-                                        <td className="p-2 border-r align-top">
-                                            <input type="text" value={item.itemReferenceNumber || ''} onChange={e => updateItem(idx, 'itemReferenceNumber', e.target.value)} className="w-full text-center bg-transparent outline-none p-1" placeholder="Ref" />
-                                        </td>
-                                        <td className="p-2 border-r align-top">
-                                            <input type="number" value={item.quantity} onChange={e => updateItem(idx, 'quantity', parseFloat(e.target.value) || 0)} className="w-full text-center bg-transparent outline-none p-1" />
-                                        </td>
-                                        <td className="p-2 border-r align-top">
-                                            <input type="text" value={item.unit} onChange={e => updateItem(idx, 'unit', e.target.value)} className="w-full text-center bg-transparent outline-none p-1" placeholder="Nos" />
-                                        </td>
-                                        <td className="p-2 border-r align-top">
-                                            <input type="number" value={item.rate} onChange={e => updateItem(idx, 'rate', parseFloat(e.target.value) || 0)} className="w-full text-center bg-transparent outline-none p-1" />
-                                        </td>
-                                        <td className="p-2 border-r align-top">
-                                            <input type="number" value={item.amount} readOnly className="w-full text-center bg-transparent outline-none font-bold text-primary p-1" />
-                                        </td>
-                                        <td className="p-2 text-center align-top">
-                                            <button onClick={() => removeItem(idx)} className="text-red-500 hover:text-red-700 p-1">
-                                                <Trash2 className="w-4 h-4 mx-auto" />
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+            {/* Line Items Table Card */}
+            <div className="orderful-card overflow-hidden">
+                <div className="px-5 py-4 border-b border-border bg-muted/30 flex items-center justify-between gap-3">
+                    <div>
+                        <h2 className="text-sm font-bold text-foreground">Invoice Line Items ({items.length})</h2>
+                        <p className="text-xs text-muted-foreground">Quantities and unit rates automatically compute line totals and tax</p>
                     </div>
-                    <button onClick={addItem} className="mt-4 text-primary font-medium flex items-center hover:underline">
-                        <Plus className="w-4 h-4 mr-1" /> Add Row
-                    </button>
-                    
-                    <div className="mt-6 border-t pt-4 max-w-sm ml-auto space-y-3">
-                        <div className="flex justify-between items-center text-sm">
-                            <span className="font-medium text-gray-600">Sub Total</span>
-                            <span className="font-bold">{subTotal.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-sm">
-                            <div className="flex items-center space-x-2">
-                                <span className="font-medium text-gray-600">{invoiceType === "Service Tax Invoice" ? "SST" : "GST"} (%)</span>
-                                <input type="number" value={gstPercentage} onChange={e => setGstPercentage(parseFloat(e.target.value) || 0)} className="w-16 border rounded p-1 text-center" />
-                            </div>
-                            <span className="font-bold">{gstAmount.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-lg border-t pt-2">
-                            <span className="font-bold text-gray-800">Grand Total</span>
-                            <span className="font-bold text-primary">{grandTotal.toFixed(2)}</span>
-                        </div>
-                    </div>
-                    
-                    <div className="mt-4 pt-4 border-t">
-                        <label className="block text-sm font-medium mb-1">Amount In Words</label>
-                        <input type="text" value={amountInWords} onChange={e => setAmountInWords(e.target.value)} className="w-full border rounded p-2 font-medium" />
-                    </div>
-                </div>
-
-                <div className="mt-8 flex justify-end">
-                    <button 
-                        onClick={save} 
-                        disabled={isSaving}
-                        className="bg-primary text-primary-foreground px-8 py-3 rounded-lg font-medium flex items-center hover:-translate-y-0.5 transition-all shadow-lg hover:shadow-primary/25 space-x-2 disabled:opacity-70 disabled:hover:translate-y-0"
+                    <button
+                        type="button"
+                        onClick={addItem}
+                        className="h-9 px-3.5 btn-vermillion text-xs inline-flex items-center gap-1.5"
                     >
-                        {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-                        <span>{isSaving ? "Saving..." : "Save"}</span>
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add Line Item</span>
                     </button>
                 </div>
+
+                <div className="overflow-x-auto">
+                    <table className="w-full text-sm border-collapse">
+                        <thead className="bg-secondary/60 border-b border-border text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            <tr>
+                                <th className="px-3 py-3 border-r border-border text-center w-14">#</th>
+                                <th className="px-3 py-3 border-r border-border text-left min-w-[260px]">Description</th>
+                                <th className="px-3 py-3 border-r border-border text-center w-36">Item Ref #</th>
+                                <th className="px-3 py-3 border-r border-border text-center w-24">Qty</th>
+                                <th className="px-3 py-3 border-r border-border text-center w-24">Unit</th>
+                                <th className="px-3 py-3 border-r border-border text-right w-36">Unit Rate</th>
+                                <th className="px-3 py-3 border-r border-border text-right w-36">Amount</th>
+                                <th className="px-3 py-3 text-center w-12"></th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                            {items.map((item, idx) => (
+                                <tr key={idx} className="hover:bg-muted/20 transition-colors">
+                                    <td className="px-3 py-2.5 border-r border-border text-center font-mono text-xs text-muted-foreground align-top pt-3.5">
+                                        {item.sNo}
+                                    </td>
+                                    <td className="px-2.5 py-2 border-r border-border align-top">
+                                        <AutoResizeTextarea
+                                            rows={1}
+                                            value={item.description}
+                                            onChange={(e) => updateItem(idx, "description", e.target.value)}
+                                            className="w-full bg-background outline-none resize-y min-h-[38px] px-2.5 py-1.5 border border-input focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-lg text-sm"
+                                            placeholder="Item or service description"
+                                        />
+                                    </td>
+                                    <td className="px-2.5 py-2 border-r border-border align-top">
+                                        <input
+                                            type="text"
+                                            value={item.itemReferenceNumber || ""}
+                                            onChange={(e) => updateItem(idx, "itemReferenceNumber", e.target.value)}
+                                            className="w-full h-[38px] text-center bg-background border border-input focus:border-primary rounded-lg px-2 font-mono text-xs"
+                                            placeholder="BOQ / PO Line"
+                                        />
+                                    </td>
+                                    <td className="px-2.5 py-2 border-r border-border align-top">
+                                        <input
+                                            type="number"
+                                            value={item.quantity}
+                                            onChange={(e) => updateItem(idx, "quantity", parseFloat(e.target.value) || 0)}
+                                            className="w-full h-[38px] text-center bg-background border border-input focus:border-primary rounded-lg px-2 tabular-nums"
+                                        />
+                                    </td>
+                                    <td className="px-2.5 py-2 border-r border-border align-top">
+                                        <input
+                                            type="text"
+                                            value={item.unit}
+                                            onChange={(e) => updateItem(idx, "unit", e.target.value)}
+                                            className="w-full h-[38px] text-center bg-background border border-input focus:border-primary rounded-lg px-2"
+                                            placeholder="Nos / Job"
+                                        />
+                                    </td>
+                                    <td className="px-2.5 py-2 border-r border-border align-top">
+                                        <input
+                                            type="number"
+                                            value={item.rate}
+                                            onChange={(e) => updateItem(idx, "rate", parseFloat(e.target.value) || 0)}
+                                            className="w-full h-[38px] text-right bg-background border border-input focus:border-primary rounded-lg px-2.5 tabular-nums"
+                                        />
+                                    </td>
+                                    <td className="px-3 py-2 border-r border-border align-top">
+                                        <input
+                                            type="number"
+                                            value={item.amount}
+                                            readOnly
+                                            className="w-full h-[38px] text-right bg-[#EFF6FF]/60 border border-[#BFDBFE] rounded-lg px-2.5 font-bold text-[#1E3A8A] tabular-nums"
+                                        />
+                                    </td>
+                                    <td className="px-2 py-2 text-center align-top pt-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => removeItem(idx)}
+                                            disabled={items.length <= 1}
+                                            className="p-1.5 rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-50 disabled:opacity-30 transition-colors"
+                                            title="Remove row"
+                                        >
+                                            <Trash2 className="h-4 w-4 mx-auto" />
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div className="p-5 border-t border-border bg-muted/20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div className="lg:col-span-7 space-y-3">
+                        <button
+                            type="button"
+                            onClick={addItem}
+                            className="h-9 px-3.5 rounded-lg border border-border bg-card hover:bg-secondary text-foreground text-xs font-semibold inline-flex items-center gap-1.5"
+                        >
+                            <Plus className="h-3.5 w-3.5 text-primary" />
+                            <span>Add Another Row</span>
+                        </button>
+                        <div>
+                            <label className="block text-xs font-semibold text-muted-foreground mb-1.5">Amount in Words</label>
+                            <input
+                                type="text"
+                                value={amountInWords}
+                                onChange={(e) => setAmountInWords(e.target.value)}
+                                className={`${inputClass} font-medium`}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="lg:col-span-5 bg-card border border-border rounded-xl p-4 space-y-3">
+                        <div className="flex justify-between items-center text-sm">
+                            <span className="font-medium text-muted-foreground">Subtotal (Excl. Tax)</span>
+                            <span className="font-bold tabular-nums">{formatMoney(subTotal)}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-sm">
+                            <div className="flex items-center gap-2">
+                                <span className="font-medium text-muted-foreground">
+                                    {invoiceType === "Service Tax Invoice" ? countryProfile.secondaryTaxName : countryProfile.primaryTaxName} (%)
+                                </span>
+                                <input
+                                    type="number"
+                                    value={gstPercentage}
+                                    onChange={(e) => setGstPercentage(parseFloat(e.target.value) || 0)}
+                                    className="w-20 h-8 border border-input bg-background rounded-lg px-2 text-center text-sm font-semibold tabular-nums"
+                                />
+                            </div>
+                            <span className="font-semibold tabular-nums">{formatMoney(gstAmount)}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-base border-t border-border pt-2.5">
+                            <span className="font-extrabold text-foreground">Grand Total</span>
+                            <span className="font-extrabold text-[#1E3A8A] tabular-nums">{formatMoney(grandTotal)}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+                <button
+                    type="button"
+                    onClick={() => navigate("/sales-invoices")}
+                    className="h-11 px-5 rounded-lg border border-border bg-card hover:bg-secondary text-sm font-semibold text-foreground"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    onClick={save}
+                    disabled={isSaving}
+                    className="h-11 px-7 btn-vermillion text-sm inline-flex items-center gap-2 disabled:opacity-60"
+                >
+                    {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                    <span>{isSaving ? "Saving..." : "Save Sales Invoice"}</span>
+                </button>
             </div>
         </div>
     );

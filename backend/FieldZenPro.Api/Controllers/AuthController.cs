@@ -49,14 +49,45 @@ namespace FieldZenPro.Api.Controllers
         }
 
 
+        private static async Task TryLogSignInAsync(FieldZenPro.Infrastructure.Persistence.ApplicationDbContext? db, AuthResponse? result)
+        {
+            if (db == null || result == null || result.RequiresTenantSelection || string.IsNullOrWhiteSpace(result.Token))
+                return;
+            try
+            {
+                var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(result.Token);
+                var uid = jwt.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier || c.Type == "sub" || c.Type == "nameid")?.Value;
+                var tidStr = jwt.Claims.FirstOrDefault(c => c.Type == "TenantId")?.Value;
+                if (!string.IsNullOrWhiteSpace(uid) && int.TryParse(tidStr, out int tid) && tid > 0)
+                {
+                    db.AuditLogs.Add(new FieldZenPro.Domain.Entities.AuditLog
+                    {
+                        TenantId = tid,
+                        UserId = uid,
+                        EntityName = "Authentication",
+                        EntityId = 0,
+                        Action = "Signed In",
+                        Details = $"Signed in to workspace ({result.Email})",
+                        Timestamp = DateTime.UtcNow
+                    });
+                    await db.SaveChangesAsync();
+                }
+            }
+            catch
+            {
+                // Non-blocking audit hook
+            }
+        }
+
         [HttpPost("login")]
         [AllowAnonymous]
         [EnableRateLimiting("auth")]
-        public async Task<IActionResult> Login([FromBody] LoginRequest request)
+        public async Task<IActionResult> Login([FromBody] LoginRequest request, [FromServices] FieldZenPro.Infrastructure.Persistence.ApplicationDbContext? db = null)
         {
             try
             {
                 var result = await _authService.LoginAsync(request);
+                await TryLogSignInAsync(db, result);
                 return Ok(result);
             }
             catch (AuthFailureException ex)
@@ -68,11 +99,12 @@ namespace FieldZenPro.Api.Controllers
         [HttpPost("login-step-two")]
         [AllowAnonymous]
         [EnableRateLimiting("auth")]
-        public async Task<IActionResult> LoginStepTwo([FromBody] LoginStepTwoRequest request)
+        public async Task<IActionResult> LoginStepTwo([FromBody] LoginStepTwoRequest request, [FromServices] FieldZenPro.Infrastructure.Persistence.ApplicationDbContext? db = null)
         {
             try
             {
                 var result = await _authService.LoginStepTwoAsync(request.TempToken, request.TenantId);
+                await TryLogSignInAsync(db, result);
                 return Ok(result);
             }
             catch (AuthFailureException ex)
@@ -114,18 +146,32 @@ namespace FieldZenPro.Api.Controllers
        
         [HttpPost("create-user")]
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager)] 
-        public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request)
+        public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request, [FromServices] FieldZenPro.Infrastructure.Persistence.ApplicationDbContext? db = null)
         {
             try
             {
-               
                 var tenantIdClaim = User.Claims.FirstOrDefault(c => c.Type == "TenantId");
 
                 if (tenantIdClaim == null)
                     return Unauthorized(new { error = "Security Token is missing Tenant ID." });
 
-                
                 var result = await _authService.CreateUserAsync(request, tenantIdClaim.Value);
+                if (db != null && int.TryParse(tenantIdClaim.Value, out int tid) && !string.IsNullOrWhiteSpace(_currentUserService.UserId))
+                {
+                    var rolesDesc = request.Roles != null && request.Roles.Any() ? string.Join(", ", request.Roles) : "Staff";
+                    db.AuditLogs.Add(new FieldZenPro.Domain.Entities.AuditLog
+                    {
+                        TenantId = tid,
+                        UserId = _currentUserService.UserId,
+                        EntityName = "UserManagement",
+                        EntityId = 0,
+                        Action = "Invited User",
+                        Details = $"Created user account {request.FullName} ({request.Email}) with role(s): {rolesDesc}",
+                        NewValue = System.Text.Json.JsonSerializer.Serialize(new { request.FullName, request.Email, Roles = rolesDesc, request.Designation }),
+                        Timestamp = DateTime.UtcNow
+                    });
+                    await db.SaveChangesAsync();
+                }
 
                 return Ok(new { message = result });
             }
@@ -177,7 +223,7 @@ namespace FieldZenPro.Api.Controllers
 
         [HttpPut("users/{id}")]
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager)]
-        public async Task<IActionResult> UpdateUser(string id, [FromBody] UpdateUserRequest request)
+        public async Task<IActionResult> UpdateUser(string id, [FromBody] UpdateUserRequest request, [FromServices] FieldZenPro.Infrastructure.Persistence.ApplicationDbContext? db = null)
         {
             try
             {
@@ -186,6 +232,22 @@ namespace FieldZenPro.Api.Controllers
                     return Unauthorized(new { error = "Security Token is missing Tenant ID." });
 
                 var result = await _authService.UpdateUserAsync(id, request, tenantIdClaim.Value);
+                if (db != null && int.TryParse(tenantIdClaim.Value, out int tid) && !string.IsNullOrWhiteSpace(_currentUserService.UserId))
+                {
+                    var rolesDesc = request.Roles != null && request.Roles.Any() ? string.Join(", ", request.Roles) : string.Empty;
+                    db.AuditLogs.Add(new FieldZenPro.Domain.Entities.AuditLog
+                    {
+                        TenantId = tid,
+                        UserId = _currentUserService.UserId,
+                        EntityName = "UserManagement",
+                        EntityId = 0,
+                        Action = "Updated User & Roles",
+                        Details = $"Updated user {request.FullName} — Roles: {rolesDesc}, Active: {request.IsActive}",
+                        NewValue = System.Text.Json.JsonSerializer.Serialize(new { request.FullName, Roles = rolesDesc, request.Designation, request.IsActive, request.CustomArfLimit }),
+                        Timestamp = DateTime.UtcNow
+                    });
+                    await db.SaveChangesAsync();
+                }
                 return Ok(new { message = result });
             }
             catch (Exception ex)
@@ -196,7 +258,7 @@ namespace FieldZenPro.Api.Controllers
 
         [HttpDelete("users/{id}")]
         [Authorize(Roles = Roles.Admin + "," + Roles.Manager)]
-        public async Task<IActionResult> DeleteUser(string id)
+        public async Task<IActionResult> DeleteUser(string id, [FromServices] FieldZenPro.Infrastructure.Persistence.ApplicationDbContext? db = null)
         {
             try
             {
@@ -205,6 +267,20 @@ namespace FieldZenPro.Api.Controllers
                     return Unauthorized(new { error = "Security Token is missing Tenant ID." });
 
                 var result = await _authService.DeleteUserAsync(id, tenantIdClaim.Value);
+                if (db != null && int.TryParse(tenantIdClaim.Value, out int tid) && !string.IsNullOrWhiteSpace(_currentUserService.UserId))
+                {
+                    db.AuditLogs.Add(new FieldZenPro.Domain.Entities.AuditLog
+                    {
+                        TenantId = tid,
+                        UserId = _currentUserService.UserId,
+                        EntityName = "UserManagement",
+                        EntityId = 0,
+                        Action = "Removed User",
+                        Details = $"Removed user account ({id})",
+                        Timestamp = DateTime.UtcNow
+                    });
+                    await db.SaveChangesAsync();
+                }
                 return Ok(new { message = result });
             }
             catch (Exception ex)

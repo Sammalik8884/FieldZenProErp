@@ -96,22 +96,23 @@ export const CategoriesPage = () => {
     };
 
     return (
-        <div className="p-8 animate-in fade-in duration-500">
-            <div className="flex justify-between items-center mb-8">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 pb-5 border-b border-border">
                 <div>
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">Categories</h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Organize your products and services into folders.</p>
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Inventory &amp; Store</div>
+                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-[-0.025em] text-foreground">Categories</h1>
+                    <p className="text-muted-foreground mt-1 text-sm">Organize your products, spare parts, and services into structured groups.</p>
                 </div>
                 <button
                     onClick={() => handleOpenModal()}
-                    className="bg-primary text-primary-foreground px-4 py-2 rounded-lg font-medium hover:-translate-y-0.5 transition-all shadow-lg hover:shadow-primary/25 flex items-center space-x-2"
+                    className="h-10 btn-vermillion px-4 text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0"
                 >
-                    <Plus className="h-5 w-5" />
+                    <Plus className="h-4 w-4" />
                     <span>Add Category</span>
                 </button>
             </div>
 
-            <div className="bg-secondary/30 border border-border/50 rounded-2xl overflow-hidden backdrop-blur-sm shadow-xl">
+            <div className="orderful-card overflow-hidden">
                 <div className="p-4 border-b border-border/40 flex justify-between items-center">
                     <div className="relative w-72">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

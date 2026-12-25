@@ -685,4 +685,125 @@ test.describe.serial("FieldZenPro v2.0 Full Real-Browser E2E QA", () => {
         expect(pageErrors).toEqual([]);
         expect(server500s).toEqual([]);
     });
+
+    test("7. Upgraded ERP Modules: Employee Directory (CEO 200 OK), Supply Quotations, Sales Invoices, Manage Cheques, Procurement Flow, Users & Roles, Estimator Pagination, User Audit Trails, and Offline Working Mode", async ({ page }) => {
+        const pageErrors: string[] = [];
+        const badResponses: string[] = [];
+        page.on("pageerror", (err) => pageErrors.push(err.message));
+        page.on("response", (res) => {
+            if (res.url().includes("/api/") && (res.status() === 403 || res.status() >= 500) && res.status() !== 503) {
+                badResponses.push(`${res.status()} ${res.url()}`);
+            }
+        });
+
+        // Sign in as Atlas CEO
+        await page.goto("/login");
+        await page.locator("#login-email").fill("ceo.atlas@fieldzenpro.test");
+        await page.locator("#login-password").fill(TEST_PASS);
+        await page.getByRole("button", { name: /Sign In/i }).click();
+        await page.waitForURL("**/dashboard", { timeout: 20_000 });
+
+        // 1. My Clients & Visits crisp header card (no faded gradient) & BOQ Portal KPI cards
+        await page.goto("/sales/my-dashboard");
+        await expect(page.getByRole("heading", { name: /My Clients & Visits/i })).toBeVisible();
+        await expect(page.getByRole("button", { name: /Add Client & Start Visit/i })).toBeVisible();
+
+        await page.goto("/sales/boq-portal");
+        await expect(page.getByRole("heading", { name: /BOQ \/ Drawings Portal/i })).toBeVisible();
+        await expect(page.locator("main")).toContainText("Total Closed Leads");
+
+        // 2. Employee Directory loads 200 OK for CEO (zero 403 / zero "Failed to load employees")
+        await page.goto("/hr/employees");
+        await expect(page.getByRole("heading", { name: /Employee Directory/i })).toBeVisible();
+        await expect(page.locator("main")).toContainText("Total Personnel");
+        expect(await page.locator("body").innerText()).not.toContain("Failed to load employees");
+
+        // 3. Supply Quotations (New Form -> List KPIs + DataTable)
+        await page.goto("/supply-quotations/new");
+        await expect(page.getByRole("heading", { name: /New Supply Quotation/i })).toBeVisible();
+        await page.getByPlaceholder(/Engro Polymer/i).fill("Engro Polymer & Chemicals");
+        await page.getByPlaceholder(/Supply of Industrial/i).fill("Supply of Industrial Safety Breakers");
+        await page.getByPlaceholder(/Item description/i).fill("3-Pole MCCB 250A Breaker");
+        await page.getByRole("button", { name: /Save Quotation/i }).click();
+        await page.waitForURL("**/supply-quotations", { timeout: 15_000 });
+        await expect(page.locator("main")).toContainText("Total Supply Quotes");
+        await expect(page.locator("main")).toContainText("Supply of Industrial Safety Breakers");
+
+        // 4. Sales Invoices (New Form -> List KPIs + Tax Tabs)
+        await page.goto("/sales-invoices/new");
+        await expect(page.getByRole("heading", { name: /New Sales Invoice/i })).toBeVisible();
+        await page.getByPlaceholder(/Engro Polymer/i).fill("Engro Polymer & Chemicals");
+        await page.getByPlaceholder(/Item or service description/i).fill("Supply & Testing of Breakers");
+        await page.getByRole("button", { name: /Save Invoice/i }).click();
+        await page.waitForURL("**/sales-invoices", { timeout: 15_000 });
+        await expect(page.locator("main")).toContainText("Total Sales Invoices");
+        await expect(page.locator("main")).toContainText("Engro Polymer & Chemicals");
+
+        // 5. Manage Cheques (Redesigned KPIs + Modal + Ledger Drill-Down)
+        await page.goto("/accounts/manage-cheques");
+        await expect(page.getByRole("heading", { name: /Manage Cheques/i })).toBeVisible();
+        await expect(page.locator("main")).toContainText("Total Cheque Value");
+        await page.getByRole("button", { name: /Add Cheque/i }).first().click();
+        await page.getByPlaceholder("e.g. 00158597").fill("00158597");
+        await page.getByPlaceholder("e.g. 300000").fill("300000");
+        await page.getByPlaceholder(/Askari Bank/i).fill("Askari Bank Safoora");
+        await page.getByRole("button", { name: /Create Cheque/i }).click();
+        await expect(page.locator("main")).toContainText("00158597");
+
+        // 6. Procurement Dashboard & Procurement Pending Approvals
+        await page.goto("/procurement-flow/dashboard");
+        await expect(page.getByRole("heading", { name: /Procurement Dashboard/i })).toBeVisible();
+        await expect(page.locator("main")).toContainText("Total Requisitions");
+
+        await page.goto("/procurement-flow/pending-approvals");
+        await expect(page.getByRole("heading", { name: /Procurement Pending Approvals/i })).toBeVisible();
+        await expect(page.locator("main")).toContainText("Pending Sign-Off");
+
+        // 7. Users & Roles & Estimator Activity Pagination
+        await page.goto("/users");
+        await expect(page.getByRole("heading", { name: /Users & Roles/i })).toBeVisible();
+        await expect(page.locator("main")).toContainText("Total User Accounts");
+        await expect(page.locator("main")).toContainText("Bilal Ahmed");
+
+        await page.goto("/dashboard/estimator-activity");
+        await expect(page.getByRole("heading", { name: /Estimator Activity/i })).toBeVisible();
+        await expect(page.locator("main")).toContainText("Assigned Quotes");
+
+        // 8. Audit Trail & User Activity Logs (Unlocked, Paginated, Precise User Activity)
+        await page.goto("/audit-logs");
+        await expect(page.getByRole("heading", { name: /Audit Trail & User Activity Logs/i })).toBeVisible();
+        await expect(page.locator("main")).toContainText("Bilal Ahmed");
+        await expect(page.locator("main")).toContainText("Cheque");
+
+        // 9. Offline Working Mode: Cached viewing + Offline Save Queue + Auto-Sync on Reconnect
+        await page.goto("/accounts/manage-cheques");
+        await expect(page.locator("main")).toContainText("00158597");
+
+        const offlineBtn = page.getByRole("button", { name: /Offline Ready/i });
+        await offlineBtn.click();
+        await expect(page.getByRole("button", { name: /Offline Mode/i })).toBeVisible();
+
+        // Navigate offline to Supply Quotations and back — served instantaneously from local device cache
+        await page.goto("/supply-quotations");
+        await expect(page.locator("main")).toContainText("Supply of Industrial Safety Breakers");
+        await page.goto("/accounts/manage-cheques");
+        await expect(page.locator("main")).toContainText("00158597");
+
+        // Create a cheque while offline — queued on device
+        await page.getByRole("button", { name: /Add Cheque/i }).first().click();
+        await page.getByPlaceholder("e.g. 00158597").fill("00999111");
+        await page.getByPlaceholder("e.g. 300000").fill("150000");
+        await page.getByPlaceholder(/Askari Bank/i).fill("UBL Offline Branch");
+        await page.getByRole("button", { name: /Create Cheque/i }).click();
+        await expect(page.getByRole("button", { name: /Offline Mode \(1 saved\)/i })).toBeVisible();
+
+        // Reconnect and auto-sync queued cheque to live backend
+        await page.getByRole("button", { name: /Offline Mode \(1 saved\)/i }).click();
+        await expect(page.getByRole("button", { name: /Offline Ready/i })).toBeVisible({ timeout: 15_000 });
+        await page.reload();
+        await expect(page.locator("main")).toContainText("00999111");
+
+        expect(pageErrors).toEqual([]);
+        expect(badResponses).toEqual([]);
+    });
 });

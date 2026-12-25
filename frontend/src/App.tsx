@@ -220,6 +220,10 @@ const router = createBrowserRouter(
                     </Route>
 
                     {/* System Area / Admin - Manager/Admin Only */}
+                    <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director", "Accounts Head"]} />}>
+                        <Route path="/audit-logs" element={<AuditLogsPage />} />
+                        <Route path="/sync-dashboard" element={<SyncDashboardPage />} />
+                    </Route>
                     <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director"]} />}>
                         <Route path="/users" element={<UsersPage />} />
                         <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.HrPayroll} />}>
@@ -227,12 +231,6 @@ const router = createBrowserRouter(
                         </Route>
                         <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.ChecklistFormBuilder} />}>
                             <Route path="/checklists" element={<ChecklistBuilderPage />} />
-                        </Route>
-                        <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.AuditLogs} />}>
-                            <Route path="/audit-logs" element={<AuditLogsPage />} />
-                        </Route>
-                        <Route element={<FeatureProtectedRoute requiredFeature={PlanFeature.OfflineSync} />}>
-                            <Route path="/sync-dashboard" element={<SyncDashboardPage />} />
                         </Route>
                         <Route path="/subscription/plans" element={<SubscriptionPlansPage />} />
                     </Route>
@@ -289,11 +287,11 @@ const router = createBrowserRouter(
                         <Route path="/offices/:id" element={<OfficeDetailsPage />} />
                     </Route>
 
-                    <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director", "Accounts Head"]} />}>
+                    <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director", "Regional Head", "Accounts Head"]} />}>
                         <Route path="/hr/employees" element={<EmployeeInfoListPage />} />
                         <Route path="/hr/employees/:id/edit" element={<EmployeeInfoFormPage />} />
                     </Route>
-                    <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director", "Site Supervisor", "Accounts Head"]} />}>
+                    <Route element={<RoleProtectedRoute allowedRoles={["CEO", "Project Director", "Regional Head", "Site Supervisor", "Accounts Head"]} />}>
                         <Route path="/hr/employees/new" element={<EmployeeInfoFormPage />} />
                     </Route>
 

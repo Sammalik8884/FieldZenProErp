@@ -157,9 +157,11 @@ export const ChecklistBuilderPage = () => {
             {/* Header */}
             <div className="flex justify-between items-start mb-8">
                 <div>
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent flex items-center gap-3">
-                        <ClipboardList className="h-8 w-8 text-primary" />
-                        Checklist Template Builder
+                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-[-0.025em] text-foreground flex items-center gap-2.5">
+                        <span className="h-9 w-9 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] inline-flex items-center justify-center shrink-0">
+                            <ClipboardList className="h-5 w-5" />
+                        </span>
+                        <span>Checklist Template Builder</span>
                     </h1>
                     <p className="text-muted-foreground mt-1 text-sm">
                         Design inspection templates per asset category. Technicians fill these when a Work Order is initialized.

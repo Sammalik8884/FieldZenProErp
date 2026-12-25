@@ -272,25 +272,28 @@ export const WorkOrdersPage = () => {
     };
 
     return (
-        <div className="p-8 animate-in fade-in duration-500">
-            <div className="flex justify-between items-center mb-8">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 pb-5 border-b border-border">
                 <div>
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent flex items-center gap-3">
-                        <BriefcaseBusiness className="h-8 w-8 text-primary" />
-                        Work Orders
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Field Operations</div>
+                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-[-0.025em] text-foreground flex items-center gap-2.5">
+                        <span className="h-9 w-9 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] inline-flex items-center justify-center shrink-0">
+                            <BriefcaseBusiness className="h-5 w-5" />
+                        </span>
+                        <span>Work Orders</span>
                     </h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Dispatch overview and job status tracking.</p>
+                    <p className="text-muted-foreground mt-1 text-sm">Dispatch overview, technician assignment, and job status tracking.</p>
                 </div>
                 <button
                     onClick={() => setIsCreateModalOpen(true)}
-                    className="bg-primary hover:bg-primary/90 text-primary-foreground px-5 py-2.5 rounded-xl flex items-center gap-2 font-semibold transition-all hover:-translate-y-0.5 active:scale-95 shadow-lg shadow-primary/25"
+                    className="h-10 btn-vermillion px-4 text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0"
                 >
-                    <PlusCircle className="h-5 w-5" />
-                    New Work Order
+                    <PlusCircle className="h-4 w-4" />
+                    <span>New Work Order</span>
                 </button>
             </div>
 
-            <div className="mb-8 grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                 <StatCard
                     title="Active Work Orders"
                     value={activeWorkOrders}
@@ -298,20 +301,22 @@ export const WorkOrdersPage = () => {
                     icon={Briefcase}
                     href="#"
                     accentColor="blue"
+                    trend="neutral"
+                    trendLabel={`${workOrders.length} total`}
                 />
                 <StatCard
                     title="Completed This Month"
                     value={completedThisMonth}
-                    subtitle="Work orders wrapped up MTD"
+                    subtitle="Work orders finished MTD"
                     icon={CheckCircle}
                     href="#"
-                    accentColor="cyan"
+                    accentColor="emerald"
                     trend={completedThisMonth > 0 ? 'up' : 'neutral'}
                     trendLabel="This month"
                 />
             </div>
 
-            <div className="bg-secondary/30 border border-border/50 rounded-2xl overflow-hidden backdrop-blur-sm shadow-xl">
+            <div className="orderful-card overflow-hidden">
                 <div className="p-4 border-b border-border/40 flex justify-between items-center">
                     <div className="relative w-72">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

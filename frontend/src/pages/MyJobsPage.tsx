@@ -66,9 +66,11 @@ export const MyJobsPage = () => {
     return (
         <div className="p-4 md:p-8 max-w-4xl mx-auto animate-in fade-in duration-500">
             <div className="mb-6">
-                <h1 className="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent flex items-center gap-2">
-                    <Wrench className="h-6 w-6 md:h-8 md:w-8 text-primary" />
-                    My Jobs
+                <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-2.5">
+                    <span className="h-9 w-9 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] inline-flex items-center justify-center shrink-0">
+                        <Wrench className="h-5 w-5" />
+                    </span>
+                    <span>My Jobs</span>
                 </h1>
                 <p className="text-muted-foreground mt-1 text-sm">Your field service schedule.</p>
             </div>

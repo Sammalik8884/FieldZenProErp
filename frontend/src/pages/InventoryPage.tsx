@@ -313,39 +313,42 @@ export const InventoryPage = () => {
     };
 
     return (
-        <div className="p-8 animate-in fade-in duration-500">
-            <div className="flex justify-between items-center mb-8">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
+            <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4 pb-5 border-b border-border">
                 <div>
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent flex items-center gap-3">
-                        <Package className="h-8 w-8 text-primary" />
-                        Inventory & Distribution
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Inventory &amp; Store</div>
+                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-[-0.025em] text-foreground flex items-center gap-2.5">
+                        <span className="h-9 w-9 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] inline-flex items-center justify-center shrink-0">
+                            <Package className="h-5 w-5" />
+                        </span>
+                        <span>Inventory &amp; Distribution</span>
                     </h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Manage parts across main warehouses and technician vehicles.</p>
+                    <p className="text-muted-foreground mt-1 text-sm">Manage parts across main warehouses, regional branches, and technician vehicles.</p>
                 </div>
-                <div className="flex space-x-3">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                         onClick={() => {
                             setWarehouseForm({ name: "", location: "", isMobile: false });
                             setShowCreateWarehouseModal(true);
                         }}
-                        className="bg-secondary text-foreground px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-secondary/80 transition-all font-medium border border-border"
+                        className="h-10 bg-card text-foreground px-3.5 rounded-lg inline-flex items-center gap-2 hover:bg-secondary transition-colors text-sm font-semibold border border-border whitespace-nowrap"
                     >
-                        <Plus className="h-4 w-4" />
-                        <span className="hidden sm:inline">Add Warehouse</span>
+                        <Plus className="h-4 w-4 text-primary" />
+                        <span>Add Warehouse</span>
                     </button>
                     <button
                         onClick={() => setShowAddStockModal(true)}
-                        className="bg-green-600 text-foreground px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-green-500 transition-all font-medium hover:shadow-lg hover:shadow-green-500/20 active:scale-95"
+                        className="h-10 bg-emerald-600 text-white px-4 rounded-lg inline-flex items-center gap-2 hover:bg-emerald-700 transition-colors text-sm font-semibold shadow-sm whitespace-nowrap"
                     >
                         <PlusCircle className="h-4 w-4" />
-                        <span className="hidden sm:inline">Add Stock</span>
+                        <span>Add Stock</span>
                     </button>
                     <button
                         onClick={() => setShowTransferModal(true)}
-                        className="bg-primary text-primary-foreground px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-primary/90 transition-all font-medium border border-primary hover:shadow-lg hover:shadow-primary/20 active:scale-95"
+                        className="h-10 btn-vermillion px-4 text-sm inline-flex items-center gap-2 whitespace-nowrap"
                     >
                         <ArrowRightLeft className="h-4 w-4" />
-                        <span className="hidden sm:inline">Transfer Stock</span>
+                        <span>Transfer Stock</span>
                     </button>
                 </div>
             </div>

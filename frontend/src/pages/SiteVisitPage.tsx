@@ -391,7 +391,7 @@ export const SiteVisitPage = () => {
                         <div className="space-y-4">
                             <button 
                                 onClick={handleStartVisit}
-                                className="w-full h-16 bg-gradient-to-r from-primary to-accent hover:opacity-90 text-white rounded-xl shadow-md text-lg font-bold flex items-center justify-center space-x-3 transition-transform active:scale-95"
+                                className="w-full h-14 btn-vermillion text-base font-bold flex items-center justify-center space-x-3 transition-transform active:scale-95"
                             >
                                 <Play className="h-6 w-6" />
                                 <span>Initiate Site Visit (Log GPS)</span>

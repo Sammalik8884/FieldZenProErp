@@ -4,6 +4,8 @@ import {
     Loader2, FileText, ChevronRight, Eye, X, MapPin,
     Clock, Camera, Target, Building, User, Folder, CheckCircle, Search
 } from "lucide-react";
+import { StatCard } from "../components/dashboard/StatCard";
+import { PageHeader } from "../components/ui/PageHeader";
 import { salesService } from "../services/salesService";
 import { SalesLeadDto, SiteVisitDto } from "../types/sales";
 import { toast } from "react-hot-toast";
@@ -42,6 +44,7 @@ export const BoqDrawingsPortalPage = () => {
 
     // Photo lightbox
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
+    const [leadSearch, setLeadSearch] = useState("");
 
 
     const fetchQueue = async () => {
@@ -133,21 +136,21 @@ export const BoqDrawingsPortalPage = () => {
     const getStatusBadge = (lead: SalesLeadDto) => {
         if (lead.quotationId) {
             return (
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-800 border border-indigo-200 whitespace-nowrap">
                     Quote Generated
                 </span>
             );
         }
         if (lead.assignedEstimatorName) {
-            const shortName = lead.assignedEstimatorName.split(' ')[0].toLowerCase();
+            const shortName = lead.assignedEstimatorName.split(' ')[0];
             return (
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                    At {shortName}
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-50 text-blue-800 border border-blue-200 whitespace-nowrap">
+                    Assigned: {shortName}
                 </span>
             );
         }
         return (
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">
                 Ready for Quote
             </span>
         );
@@ -163,55 +166,88 @@ export const BoqDrawingsPortalPage = () => {
     };
 
     const filteredLeads = leads.filter(lead => {
-        if (activeTab === 'pending') return !lead.quotationId;
-        if (activeTab === 'generated') return !!lead.quotationId;
+        if (activeTab === 'pending' && lead.quotationId) return false;
+        if (activeTab === 'generated' && !lead.quotationId) return false;
+        if (leadSearch.trim()) {
+            const q = leadSearch.trim().toLowerCase();
+            return (
+                (lead.leadNumber || '').toLowerCase().includes(q) ||
+                (lead.customerName || '').toLowerCase().includes(q) ||
+                (lead.siteName || '').toLowerCase().includes(q) ||
+                (lead.salesmanName || '').toLowerCase().includes(q) ||
+                (lead.assignedEstimatorName || '').toLowerCase().includes(q)
+            );
+        }
         return true;
     });
 
     return (
-        <div className="p-8 animate-in fade-in duration-500">
-            <div className="flex justify-between items-center mb-8">
-                <div>
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">BOQ / Drawings Portal</h1>
-                    <p className="text-muted-foreground mt-1 text-sm">View BOQ documents, drawings, and generate quotations from closed leads.</p>
-                </div>
-            </div>
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
+            <PageHeader
+                eyebrow="Estimations & Billing"
+                title="BOQ / Drawings Portal"
+                count={leads.length}
+                subtitle="View BOQ documents, site drawings, and generate engineering quotations from closed leads."
+            />
 
             {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div className="bg-secondary/30 border border-border/50 rounded-xl p-4">
-                    <div className="text-sm text-muted-foreground">Total Leads</div>
-                    <div className="text-2xl font-bold text-foreground">{leads.length}</div>
-                </div>
-                <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4">
-                    <div className="text-sm text-emerald-400">Pending Quotation</div>
-                    <div className="text-2xl font-bold text-emerald-400">{pendingCount}</div>
-                </div>
-                <div className="bg-purple-500/10 border border-purple-500/30 rounded-xl p-4">
-                    <div className="text-sm text-purple-400">Quote Generated</div>
-                    <div className="text-2xl font-bold text-purple-400">{convertedCount}</div>
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <StatCard
+                    title="Total Closed Leads"
+                    value={leads.length}
+                    subtitle="Closed site visits in BOQ queue"
+                    icon={FileText}
+                    accentColor="blue"
+                />
+                <StatCard
+                    title="Pending Quotation"
+                    value={pendingCount}
+                    subtitle="Awaiting takeoff & quote creation"
+                    icon={Clock}
+                    accentColor="amber"
+                    trend={pendingCount > 0 ? "neutral" : "up"}
+                    trendLabel={pendingCount > 0 ? "Action needed" : "Queue clear"}
+                />
+                <StatCard
+                    title="Quote Generated"
+                    value={convertedCount}
+                    subtitle="Converted into formal quotations"
+                    icon={CheckCircle}
+                    accentColor="emerald"
+                    trend="up"
+                    trendLabel={leads.length > 0 ? `${Math.round((convertedCount / leads.length) * 100)}% converted` : "0%"}
+                />
             </div>
 
-            <div className="bg-secondary/30 border border-border/50 rounded-2xl overflow-hidden backdrop-blur-sm shadow-xl">
-                {/* Status Tabs */}
-                <div className="border-b border-border/40 px-4 pt-4 flex gap-1 overflow-x-auto">
-                    {TABS.map(tab => (
-                        <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-                            className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-all flex items-center gap-2 whitespace-nowrap ${
-                                activeTab === tab.key
-                                    ? 'bg-background border border-border/60 border-b-background -mb-px text-foreground'
-                                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50'
-                            }`}
-                        >
-                            {tab.label}
-                            {tabCounts[tab.key] > 0 && (
-                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${activeTab === tab.key ? 'bg-primary/20 text-primary' : 'bg-secondary/80 text-muted-foreground'}`}>
+            <div className="orderful-card overflow-hidden">
+                {/* Status Tabs + Search */}
+                <div className="border-b border-border px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-muted/30">
+                    <div className="flex gap-1.5 overflow-x-auto">
+                        {TABS.map(tab => (
+                            <button key={tab.key} onClick={() => setActiveTab(tab.key)}
+                                className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all flex items-center gap-2 whitespace-nowrap ${
+                                    activeTab === tab.key
+                                        ? 'bg-primary text-primary-foreground shadow-sm'
+                                        : 'bg-card border border-border text-muted-foreground hover:text-foreground'
+                                }`}
+                            >
+                                {tab.label}
+                                <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md ${activeTab === tab.key ? 'bg-white/20 text-white' : 'bg-secondary text-foreground'}`}>
                                     {tabCounts[tab.key]}
                                 </span>
-                            )}
-                        </button>
-                    ))}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="relative w-full sm:w-72">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <input
+                            type="text"
+                            value={leadSearch}
+                            onChange={(e) => setLeadSearch(e.target.value)}
+                            placeholder="Search lead #, client, salesman..."
+                            className="w-full h-9 pl-9 pr-3 rounded-lg bg-background border border-input text-sm focus:outline-none focus:ring-2 focus:ring-primary/25"
+                        />
+                    </div>
                 </div>
 
                 <div className="overflow-x-auto">

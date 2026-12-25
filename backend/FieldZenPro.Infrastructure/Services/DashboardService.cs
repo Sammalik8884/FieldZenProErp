@@ -380,9 +380,7 @@ namespace FieldZenPro.Infrastructure.Services
             var startOfPeriod = startDate?.Date ?? endOfPeriod.Date.AddDays(-30);
 
             var query = _context.SalesLeads
-                .Include(l => l.AssignedEstimator)
-                .Include(l => l.Quotation)
-                .ThenInclude(q => q.Items)
+                .AsNoTracking()
                 .Where(l => l.AssignedEstimatorId != null && l.CreatedAt >= startOfPeriod && l.CreatedAt <= endOfPeriod);
 
             if (!string.IsNullOrEmpty(estimatorId))
@@ -390,8 +388,26 @@ namespace FieldZenPro.Infrastructure.Services
                 query = query.Where(l => l.AssignedEstimatorId == estimatorId);
             }
 
-            var leads = await query.ToListAsync();
-            var grouped = leads.GroupBy(l => new { l.AssignedEstimatorId, l.AssignedEstimator?.FullName }).ToList();
+            // Fast SQL projection: counts line item types inside SQL Server instead of loading full Quotation + QuotationItems graphs
+            var rows = await query
+                .Select(l => new
+                {
+                    EstimatorId = l.AssignedEstimatorId!,
+                    EstimatorName = l.AssignedEstimator != null ? l.AssignedEstimator.FullName : null,
+                    HasQuotation = l.QuotationId.HasValue && l.Quotation != null,
+                    QuoteId = l.Quotation != null ? l.Quotation.Id : 0,
+                    QuoteNumber = l.Quotation != null ? l.Quotation.QuoteNumber : string.Empty,
+                    QuoteCreatedAt = l.Quotation != null ? l.Quotation.CreatedAt : l.CreatedAt,
+                    QuoteStatus = l.Quotation != null ? l.Quotation.Status : QuotationStatus.Draft,
+                    TotalLineItems = l.Quotation != null ? l.Quotation.Items.Count() : 0,
+                    LocalSupplyLines = l.Quotation != null ? l.Quotation.Items.Count(i => i.ItemType == ItemType.Local) : 0,
+                    ImportedSupplyLines = l.Quotation != null ? l.Quotation.Items.Count(i => i.ItemType == ItemType.Imported) : 0,
+                    LocalInstallLines = l.Quotation != null ? l.Quotation.Items.Count(i => i.ItemType == ItemType.LocalService) : 0,
+                    ImportedInstallLines = l.Quotation != null ? l.Quotation.Items.Count(i => i.ItemType == ItemType.ImportedService) : 0
+                })
+                .ToListAsync();
+
+            var grouped = rows.GroupBy(r => new { r.EstimatorId, r.EstimatorName }).ToList();
 
             var response = new EstimatorActivityResponseDto
             {
@@ -403,28 +419,27 @@ namespace FieldZenPro.Infrastructure.Services
             {
                 var summary = new EstimatorActivitySummaryDto
                 {
-                    EstimatorId = group.Key.AssignedEstimatorId!,
-                    EstimatorName = group.Key.FullName ?? group.Key.AssignedEstimatorId!,
+                    EstimatorId = group.Key.EstimatorId,
+                    EstimatorName = group.Key.EstimatorName ?? group.Key.EstimatorId,
                     AssignedQuotesCount = group.Count(),
-                    MadeQuotesCount = group.Count(l => l.QuotationId.HasValue),
-                    PendingQuotesCount = group.Count(l => !l.QuotationId.HasValue),
-                    ApprovedQuotesCount = group.Count(l => l.Quotation != null && l.Quotation.Status == QuotationStatus.Approved)
+                    MadeQuotesCount = group.Count(l => l.HasQuotation),
+                    PendingQuotesCount = group.Count(l => !l.HasQuotation),
+                    ApprovedQuotesCount = group.Count(l => l.HasQuotation && l.QuoteStatus == QuotationStatus.Approved)
                 };
 
-                foreach (var lead in group.Where(l => l.Quotation != null))
+                foreach (var lead in group.Where(l => l.HasQuotation).OrderByDescending(l => l.QuoteCreatedAt))
                 {
-                    var q = lead.Quotation!;
                     var quoteDetail = new QuoteActivityDetailDto
                     {
-                        QuoteId = q.Id,
-                        QuoteNumber = q.QuoteNumber,
-                        CreatedAt = q.CreatedAt,
-                        Status = q.Status.ToString(),
-                        TotalLineItems = q.Items.Count,
-                        LocalSupplyLines = q.Items.Count(i => i.ItemType == ItemType.Local),
-                        ImportedSupplyLines = q.Items.Count(i => i.ItemType == ItemType.Imported),
-                        LocalInstallLines = q.Items.Count(i => i.ItemType == ItemType.LocalService),
-                        ImportedInstallLines = q.Items.Count(i => i.ItemType == ItemType.ImportedService)
+                        QuoteId = lead.QuoteId,
+                        QuoteNumber = lead.QuoteNumber,
+                        CreatedAt = lead.QuoteCreatedAt,
+                        Status = lead.QuoteStatus.ToString(),
+                        TotalLineItems = lead.TotalLineItems,
+                        LocalSupplyLines = lead.LocalSupplyLines,
+                        ImportedSupplyLines = lead.ImportedSupplyLines,
+                        LocalInstallLines = lead.LocalInstallLines,
+                        ImportedInstallLines = lead.ImportedInstallLines
                     };
 
                     summary.TotalLineItems += quoteDetail.TotalLineItems;

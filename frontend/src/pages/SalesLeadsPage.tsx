@@ -114,12 +114,13 @@ export const SalesLeadsPage = () => {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center bg-card p-6 rounded-2xl shadow-sm border border-border">
+            <div className="flex justify-between items-center orderful-card p-6">
                 <div>
-                    <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">CRM &amp; Sales</div>
+                    <h1 className="text-2xl font-bold text-foreground">
                         Sales Management
                     </h1>
-                    <p className="text-muted-foreground mt-1">Manage sales leads, view salesman activity and evidence.</p>
+                    <p className="text-muted-foreground mt-1 text-sm">Manage sales leads, view salesman activity and site visit evidence.</p>
                 </div>
                 {hasRole(["Salesman"]) && (
                     <button className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-all flex items-center space-x-2">

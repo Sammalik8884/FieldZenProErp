@@ -270,52 +270,55 @@ export const ProcurementPage = () => {
     };
 
     return (
-        <div className="p-8 animate-in fade-in duration-500">
-            <div className="flex justify-between items-center mb-8">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 pb-5 border-b border-border">
                 <div>
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent flex items-center gap-3">
-                        <ShoppingCart className="h-8 w-8 text-primary" />
-                        Procurement
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Procurement</div>
+                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-[-0.025em] text-foreground flex items-center gap-2.5">
+                        <span className="h-9 w-9 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] inline-flex items-center justify-center shrink-0">
+                            <ShoppingCart className="h-5 w-5" />
+                        </span>
+                        <span>Purchase Orders &amp; Vendors</span>
                     </h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Manage vendors and issue Purchase Orders to restock inventory.</p>
+                    <p className="text-muted-foreground mt-1 text-sm">Manage supplier accounts and issue Purchase Orders to restock warehouse inventory.</p>
                 </div>
-                <div className="flex space-x-3">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
-                        className="bg-secondary text-foreground px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-secondary/80 transition-all font-medium border border-border"
+                        className="h-10 bg-card text-foreground px-3.5 rounded-lg inline-flex items-center gap-2 hover:bg-secondary transition-colors text-sm font-semibold border border-border whitespace-nowrap"
                         onClick={() => setShowVendorModal(true)}
                     >
-                        <Plus className="h-4 w-4" />
-                        <span className="hidden sm:inline">Add Vendor</span>
+                        <Plus className="h-4 w-4 text-primary" />
+                        <span>Add Vendor</span>
                     </button>
                     <button
-                        className="bg-primary text-primary-foreground px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-primary/90 transition-all font-medium border border-primary hover:shadow-lg hover:shadow-primary/20 active:scale-95"
+                        className="h-10 btn-vermillion px-4 text-sm inline-flex items-center gap-2 whitespace-nowrap"
                         onClick={() => setShowPOModal(true)}
                     >
                         <ShoppingCart className="h-4 w-4" />
-                        <span className="hidden sm:inline">Create PO</span>
+                        <span>Create PO</span>
                     </button>
                 </div>
             </div>
 
             {/* Tabs */}
-            <div className="flex space-x-1 border-b border-border mb-6">
+            <div className="flex space-x-1 border-b border-border">
                 <button
                     onClick={() => setActiveTab("POs")}
-                    className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${activeTab === "POs" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
+                    className={`px-4 py-2 font-semibold text-sm border-b-2 transition-colors ${activeTab === "POs" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
                         }`}
                 >
                     Purchase Orders
                 </button>
                 <button
                     onClick={() => setActiveTab("Vendors")}
-                    className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors ${activeTab === "Vendors" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
+                    className={`px-4 py-2 font-semibold text-sm border-b-2 transition-colors ${activeTab === "Vendors" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
                         }`}
                 >
                     Vendors
                 </button>
             </div>
 
-            <div className="bg-secondary/30 border border-border/50 rounded-2xl overflow-hidden backdrop-blur-sm shadow-xl">
+            <div className="orderful-card overflow-hidden">
                 <div className="p-4 border-b border-border/40 flex justify-between items-center">
                     <h2 className="font-semibold px-2">{activeTab === "POs" ? "Active Purchase Orders" : "Vendor Directory"}</h2>
                     <div className="relative w-64">

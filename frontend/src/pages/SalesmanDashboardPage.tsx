@@ -397,29 +397,34 @@ export const SalesmanDashboardPage = () => {
     return (
         <div className="space-y-4 md:space-y-6 max-w-6xl mx-auto">
             {/* Header */}
-            <div className="bg-gradient-to-br from-primary to-accent text-white p-5 sm:p-7 md:p-8 rounded-2xl md:rounded-3xl shadow-xl relative overflow-hidden">
-                <div className="absolute right-0 top-0 w-[400px] h-[400px] bg-white opacity-10 rounded-full blur-3xl translate-x-1/3 -translate-y-1/3" />
-                <div className="relative z-10 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
-                    <div>
-                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-1 sm:mb-2">My Clients & Visits</h1>
-                        <p className="text-white/80 font-medium text-sm sm:text-base">Register clients to automatically log your first visit, and track subsequent visits.</p>
+            <div className="orderful-card p-5 sm:p-6 relative overflow-hidden">
+                <div className="absolute top-0 inset-x-0 h-1 bg-[#1E3A8A]" />
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+                    <div className="flex items-start gap-3.5 min-w-0">
+                        <div className="h-11 w-11 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] flex items-center justify-center shrink-0 mt-0.5">
+                            <Target className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">My Clients &amp; Visits</h1>
+                            <p className="text-muted-foreground text-sm mt-1">Register clients to automatically log your first visit, and track subsequent site visits.</p>
+                        </div>
                     </div>
-                    <div className="shrink-0 flex flex-col sm:flex-row gap-2">
+                    <div className="shrink-0 flex flex-col sm:flex-row gap-2.5">
                         {(!user?.roles?.includes("Salesman") || hasCapability("sales.team_view")) && (
                             <button 
                                 onClick={openLeadByCallModal}
-                                className="w-full sm:w-auto px-5 py-3 bg-white/20 hover:bg-white/30 text-white rounded-xl font-bold transition-all shadow-lg active:scale-95 flex items-center justify-center space-x-2 text-sm sm:text-base border border-white/40"
+                                className="w-full sm:w-auto h-10 px-4 bg-card hover:bg-secondary text-foreground rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 text-sm border border-border whitespace-nowrap"
                             >
-                                <Target className="h-5 w-5" />
+                                <Target className="h-4 w-4 text-primary" />
                                 <span>Lead by Call</span>
                             </button>
                         )}
                         <button 
                             onClick={openCreateModal}
-                            className="w-full sm:w-auto px-5 py-3 bg-white text-primary rounded-xl font-bold hover:bg-gray-100 transition-all shadow-lg active:scale-95 flex items-center justify-center space-x-2 text-sm sm:text-base"
+                            className="w-full sm:w-auto h-10 px-4 btn-vermillion flex items-center justify-center gap-2 text-sm whitespace-nowrap"
                         >
-                            <Plus className="h-5 w-5" />
-                            <span>Add Client & Start Visit</span>
+                            <Plus className="h-4 w-4" />
+                            <span>Add Client &amp; Start Visit</span>
                         </button>
                     </div>
                 </div>
@@ -440,7 +445,7 @@ export const SalesmanDashboardPage = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 items-start">
                     {leads.map(lead => (
                         <div key={lead.id} className="bg-card rounded-2xl border border-border shadow-sm hover:shadow-md transition-all flex flex-col relative overflow-hidden group">
-                            <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary to-accent opacity-0 group-hover:opacity-100 transition-opacity" />
+                            <div className="absolute top-0 inset-x-0 h-1 bg-[#1E3A8A] opacity-0 group-hover:opacity-100 transition-opacity" />
                             
                             <div className="p-4 sm:p-6 flex-1">
                                 <div className="flex justify-between items-start mb-3 sm:mb-4">
@@ -519,7 +524,7 @@ export const SalesmanDashboardPage = () => {
                     <div className="bg-card w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl shadow-xl border border-border relative z-10 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 overflow-hidden flex flex-col max-h-[93dvh] sm:max-h-[90vh]">
                         <div className="p-4 sm:p-6 border-b border-border flex justify-between items-start gap-3 bg-muted/30 shrink-0">
                             <div className="min-w-0">
-                                <h2 className="text-lg sm:text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent leading-tight">
+                                <h2 className="text-lg sm:text-xl font-bold text-foreground leading-tight">
                                     {isLeadByCall ? "Register Lead by Call" : (editingLeadId ? "Edit Client & Project Data" : "Register New Client & Initial Visit")}
                                 </h2>
                                 <p className="text-xs text-muted-foreground mt-1 hidden sm:block">
@@ -536,7 +541,7 @@ export const SalesmanDashboardPage = () => {
                                     <h3 className="text-sm font-bold text-primary uppercase tracking-wider border-b border-border/50 pb-2">Client Details</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="md:col-span-2">
-                                            <label className="block text-xs font-semibold text-muted-foreground mb-1">Company / Organization / Client Name {!isLeadByCall && "*"}</label>
+                                            <label className="block text-xs font-semibold text-muted-foreground mb-1">Company / Organization / Client Name</label>
                                             <input required={!isLeadByCall} value={clientForm.name} onChange={e => setClientForm({...clientForm, name: e.target.value})} className="w-full text-sm rounded-md border border-input px-3 py-2 bg-background" />
                                         </div>
                                         <div>

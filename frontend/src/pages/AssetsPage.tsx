@@ -151,19 +151,19 @@ export const AssetsPage = () => {
     };
 
     return (
-        <div className="p-8 animate-in fade-in duration-500">
-            <div className="flex justify-between items-center mb-8">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
+            <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4 pb-5 border-b border-border">
                 <div>
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent flex items-center gap-3">
-                        <Box className="h-8 w-8 text-primary" />
-                        Assets Directory
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Field Operations</div>
+                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-[-0.025em] text-foreground flex items-center gap-2.5">
+                        <span className="h-9 w-9 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] inline-flex items-center justify-center shrink-0">
+                            <Box className="h-5 w-5" />
+                        </span>
+                        <span>Assets Directory</span>
                     </h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Manage physical equipment and installed hardware.</p>
-                    <div className="mt-3 p-3 bg-secondary/50 border border-primary/20 rounded-lg text-xs text-muted-foreground max-w-xl">
-                        <strong className="text-primary">Note regarding imports:</strong> The system now enforces a strict file format. You must download the template first and fill it exactly as-is. Files with missing columns or different headers will be rejected.
-                    </div>
+                    <p className="text-muted-foreground mt-1 text-sm">Manage physical equipment and installed hardware across client sites.</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                         onClick={() => {
                             const headers = ["Name", "SerialNumber", "AssetType", "Status", "SiteId", "Location", "Floor", "Room", "Brand", "Model", "ManufacturingDate"];
@@ -176,14 +176,14 @@ export const AssetsPage = () => {
                             link.click();
                             document.body.removeChild(link);
                         }}
-                        className="bg-secondary/40 border border-border text-foreground px-4 py-2 rounded-lg font-medium hover:bg-secondary/60 transition-all cursor-pointer flex items-center space-x-2"
+                        className="h-10 bg-card border border-border text-foreground px-3.5 rounded-lg text-sm font-semibold hover:bg-secondary transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap"
                         title="Download the required template format"
                     >
-                        <Box className="h-5 w-5" />
+                        <Box className="h-4 w-4 text-primary shrink-0" />
                         <span>Download Template</span>
                     </button>
-                    <label className="bg-secondary/40 border border-border text-foreground px-4 py-2 rounded-lg font-medium hover:bg-secondary/60 transition-all cursor-pointer flex items-center space-x-2" title="File must exactly match the template format">
-                        {importing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Box className="h-5 w-5" />}
+                    <label className="h-10 bg-card border border-border text-foreground px-3.5 rounded-lg text-sm font-semibold hover:bg-secondary transition-colors cursor-pointer inline-flex items-center gap-2 whitespace-nowrap" title="File must match the template format">
+                        {importing ? <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" /> : <Box className="h-4 w-4 text-primary shrink-0" />}
                         <span>{importing ? "Importing..." : "Import File"}</span>
                         <input
                             type="file"
@@ -209,15 +209,20 @@ export const AssetsPage = () => {
                     </label>
                     <button
                         onClick={() => handleOpenModal()}
-                        className="bg-primary text-primary-foreground px-4 py-2 rounded-lg font-medium hover:-translate-y-0.5 transition-all shadow-lg hover:shadow-primary/25 flex items-center space-x-2"
+                        className="h-10 btn-vermillion px-4 text-sm inline-flex items-center gap-2 whitespace-nowrap"
                     >
-                        <Plus className="h-5 w-5" />
+                        <Plus className="h-4 w-4 shrink-0" />
                         <span>Add Asset</span>
                     </button>
                 </div>
             </div>
 
-            <div className="bg-secondary/30 border border-border/50 rounded-2xl overflow-hidden backdrop-blur-sm shadow-xl">
+            <div className="px-4 py-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-xl text-xs text-slate-700 flex items-center gap-2">
+                <strong className="text-[#1E3A8A] whitespace-nowrap">Import template guide:</strong>
+                <span>Download the CSV template above first and keep the column headers unchanged so bulk imports validate cleanly.</span>
+            </div>
+
+            <div className="orderful-card overflow-hidden">
                 <div className="p-4 border-b border-border/40 flex justify-between items-center">
                     <div className="relative w-72">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

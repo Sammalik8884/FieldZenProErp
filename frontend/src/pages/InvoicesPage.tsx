@@ -136,22 +136,25 @@ export const InvoicesPage = () => {
     };
 
     return (
-        <div className="p-8 animate-in fade-in duration-500">
-            <div className="flex justify-between items-center mb-8">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 pb-5 border-b border-border">
                 <div>
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent flex items-center gap-3">
-                        <Receipt className="h-8 w-8 text-primary" />
-                        Invoices & Billing
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Estimations &amp; Billing</div>
+                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-[-0.025em] text-foreground flex items-center gap-2.5">
+                        <span className="h-9 w-9 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] inline-flex items-center justify-center shrink-0">
+                            <Receipt className="h-5 w-5" />
+                        </span>
+                        <span>Invoices &amp; Billing</span>
                     </h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Manage receivables and process payments.</p>
+                    <p className="text-muted-foreground mt-1 text-sm">Manage customer receivables, payment tracking, and branded service invoices.</p>
                 </div>
             </div>
 
-            <div className="mb-8 grid gap-4 grid-cols-1 md:grid-cols-3 lg:grid-cols-4">
+            <div className="grid gap-4 grid-cols-1 md:grid-cols-3">
                 <StatCard
                     title="Total Revenue Collected"
                     value={fmt(totalRevenue)}
-                    subtitle="Paid invoices across all time"
+                    subtitle="Paid invoices"
                     icon={DollarSign}
                     href="#"
                     accentColor="emerald"
@@ -161,7 +164,7 @@ export const InvoicesPage = () => {
                 <StatCard
                     title="Outstanding Balance"
                     value={fmt(outstandingBalance)}
-                    subtitle="Issued + overdue invoices"
+                    subtitle="Issued + overdue"
                     icon={AlertTriangle}
                     href="#"
                     accentColor="rose"
@@ -175,10 +178,12 @@ export const InvoicesPage = () => {
                     icon={FileText}
                     href="#"
                     accentColor="amber"
+                    trend="neutral"
+                    trendLabel={`${invoices.length} total`}
                 />
             </div>
 
-            <div className="bg-secondary/30 border border-border/50 rounded-2xl overflow-hidden backdrop-blur-sm shadow-xl">
+            <div className="orderful-card overflow-hidden">
                 <div className="p-4 border-b border-border/40 flex justify-between items-center">
                     <div className="relative w-72">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

@@ -156,21 +156,24 @@ const { formatMoney } = useAuth();
     };
 
     return (
-        <div className="p-8 animate-in fade-in duration-500">
-            <div className="flex justify-between items-center mb-8">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 pb-5 border-b border-border">
                 <div>
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent flex items-center gap-3">
-                        <FileSignature className="h-8 w-8 text-primary" />
-                        Contracts & Compliance (AMCs)
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground mb-1">Estimations &amp; Billing</div>
+                    <h1 className="text-2xl sm:text-[26px] font-bold tracking-[-0.025em] text-foreground flex items-center gap-2.5">
+                        <span className="h-9 w-9 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] inline-flex items-center justify-center shrink-0">
+                            <FileSignature className="h-5 w-5" />
+                        </span>
+                        <span>Contracts &amp; Compliance (AMCs)</span>
                     </h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Manage recurring service contracts and download compliance certificates.</p>
+                    <p className="text-muted-foreground mt-1 text-sm">Manage recurring preventive maintenance contracts and download compliance certificates.</p>
                 </div>
                 <button
                     onClick={() => setIsModalOpen(true)}
-                    className="bg-primary text-primary-foreground px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-primary/90 transition-all font-medium border border-primary hover:shadow-lg hover:shadow-primary/20 active:scale-95"
+                    className="h-10 btn-vermillion px-4 text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0"
                 >
                     <Plus className="h-4 w-4" />
-                    <span className="hidden sm:inline">New AMC</span>
+                    <span>New AMC</span>
                 </button>
             </div>
 
@@ -190,7 +193,7 @@ const { formatMoney } = useAuth();
                 contract={selectedContract}
             />
 
-            <div className="bg-secondary/30 border border-border/50 rounded-2xl overflow-hidden backdrop-blur-sm shadow-xl mt-6">
+            <div className="orderful-card overflow-hidden">
                 <div className="p-4 border-b border-border/40 flex justify-between items-center">
                     <h2 className="font-semibold px-2">Active Service Contracts</h2>
                     <div className="relative w-64">
