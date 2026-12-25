@@ -148,7 +148,7 @@ export const IncidentRecordModal: React.FC<IncidentRecordModalProps> = ({
                         <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                                 <div>
-                                    <label className="block text-sm font-semibold text-foreground mb-2">Select Project Site <span className="text-red-500">*</span></label>
+                                    <label className="block text-sm font-semibold text-foreground mb-2">Select Project Site</label>
                                     <select
                                         className="w-full p-2.5 bg-background border border-input rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary transition-all"
                                         value={siteId}

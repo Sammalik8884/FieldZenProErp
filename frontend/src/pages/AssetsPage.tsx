@@ -315,7 +315,7 @@ export const AssetsPage = () => {
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Asset Name *</label>
+                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Asset Name</label>
                                         <input
                                             type="text" required
                                             value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })}
@@ -323,7 +323,7 @@ export const AssetsPage = () => {
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Serial Number *</label>
+                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Serial Number</label>
                                         <input
                                             type="text" required
                                             value={formData.serialNumber} onChange={e => setFormData({ ...formData, serialNumber: e.target.value })}
@@ -383,7 +383,7 @@ export const AssetsPage = () => {
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Assigned Site *</label>
+                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Assigned Site</label>
                                         <select
                                             required
                                             value={formData.siteId}

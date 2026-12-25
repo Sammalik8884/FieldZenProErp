@@ -1126,7 +1126,7 @@ export const ProjectDocumentsPage = () => {
         if (isLoadingSiteDocs) {
             return (
                 <div className="flex justify-center p-12">
-                    <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                    <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                 </div>
             );
         }
@@ -1198,7 +1198,7 @@ export const ProjectDocumentsPage = () => {
                                                 href={d.fileUrl}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="hover:underline font-medium text-[#e42b0c] flex items-center gap-1.5"
+                                                className="hover:underline font-medium text-[#1E3A8A] flex items-center gap-1.5"
                                             >
                                                 <FileCheck className="h-4 w-4 shrink-0" />
                                                 <span className="truncate max-w-[300px]">
@@ -1256,7 +1256,7 @@ export const ProjectDocumentsPage = () => {
                 {/* Active Module Header Bar */}
                 <div className="px-5 py-4 border-b border-border bg-muted/30 dark:bg-secondary/30 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-lg bg-[#e42b0c]/10 text-[#e42b0c] flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-[#1E3A8A]/10 text-[#1E3A8A] flex items-center justify-center shrink-0">
                             <Icon className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
@@ -1283,7 +1283,7 @@ export const ProjectDocumentsPage = () => {
                                     value={recordQuery}
                                     onChange={(e) => setRecordQuery(e.target.value)}
                                     placeholder="Filter records..."
-                                    className="bg-background border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground w-44 sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/25 focus:border-[#e42b0c]"
+                                    className="bg-background border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground w-44 sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/25 focus:border-[#1E3A8A]"
                                 />
                             </div>
                         )}
@@ -1302,7 +1302,7 @@ export const ProjectDocumentsPage = () => {
                         <button
                             type="button"
                             onClick={meta.onCreate}
-                            className="px-3.5 py-1.5 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                            className="px-3.5 py-1.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                         >
                             <Plus className="w-4 h-4" />
                             {meta.ctaLabel}
@@ -1367,7 +1367,7 @@ export const ProjectDocumentsPage = () => {
                                     onChange={(e) =>
                                         handleDprSiteSelect(Number(e.target.value) || "")
                                     }
-                                    className="w-full sm:w-72 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/25 focus:border-[#e42b0c]"
+                                    className="w-full sm:w-72 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/25 focus:border-[#1E3A8A]"
                                 >
                                     <option value="">-- Choose Site to View DPRs --</option>
                                     {sites.map((site) => (
@@ -1384,7 +1384,7 @@ export const ProjectDocumentsPage = () => {
                                 </div>
                             ) : isLoadingDpr ? (
                                 <div className="flex justify-center items-center py-12">
-                                    <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                                    <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                                 </div>
                             ) : dprLists.length === 0 ? (
                                 <div className="text-center py-10 bg-background/50 rounded-lg border border-dashed border-border text-muted-foreground text-sm">
@@ -1542,7 +1542,7 @@ export const ProjectDocumentsPage = () => {
                     {tabId === "procurement" &&
                         (isLoadingProcurement ? (
                             <div className="flex justify-center py-12">
-                                <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                                <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                             </div>
                         ) : procurementList.length === 0 ? (
                             <div className="text-center py-10 bg-background/50 rounded-lg border border-dashed border-border text-muted-foreground text-sm">
@@ -1642,7 +1642,7 @@ export const ProjectDocumentsPage = () => {
                     {tabId === "handover" &&
                         (isLoadingHandover ? (
                             <div className="flex justify-center py-12">
-                                <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                                <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                             </div>
                         ) : handoverList.length === 0 ? (
                             <div className="text-center py-10 text-muted-foreground bg-background/50 rounded-lg border border-dashed border-border text-sm">
@@ -1751,7 +1751,7 @@ export const ProjectDocumentsPage = () => {
                                             e.target.value === "" ? "" : Number(e.target.value)
                                         )
                                     }
-                                    className="w-full sm:w-72 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/25 focus:border-[#e42b0c]"
+                                    className="w-full sm:w-72 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/25 focus:border-[#1E3A8A]"
                                 >
                                     <option value="">
                                         -- Choose Site to View Project Tool Lists --
@@ -1770,7 +1770,7 @@ export const ProjectDocumentsPage = () => {
                                 </div>
                             ) : isLoadingMaterialReceiving ? (
                                 <div className="flex justify-center p-10">
-                                    <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                                    <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                                 </div>
                             ) : materialReceivingLists.length > 0 ? (
                                 <div className="space-y-4">
@@ -1917,7 +1917,7 @@ export const ProjectDocumentsPage = () => {
                                         onClick={() => handleLocationSelect(loc)}
                                         className={`px-3 py-1 rounded-lg text-xs font-semibold border transition-colors ${
                                             selectedLocation === loc
-                                                ? "bg-[#e42b0c] text-white border-[#e42b0c]"
+                                                ? "bg-[#1E3A8A] text-white border-[#1E3A8A]"
                                                 : "bg-card text-muted-foreground border-border hover:text-foreground"
                                         }`}
                                     >
@@ -1955,7 +1955,7 @@ export const ProjectDocumentsPage = () => {
 
                             {isLoadingTools ? (
                                 <div className="flex justify-center p-10">
-                                    <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                                    <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                                 </div>
                             ) : toolsLists.length > 0 ? (
                                 <div className="space-y-4">
@@ -2077,7 +2077,7 @@ export const ProjectDocumentsPage = () => {
                     {tabId === "spot-check" &&
                         (isLoadingSpotCheckSite ? (
                             <div className="flex justify-center p-10">
-                                <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                                <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                             </div>
                         ) : spotCheckSiteList.length > 0 ? (
                             <div className="overflow-x-auto border border-border rounded-lg">
@@ -2167,7 +2167,7 @@ export const ProjectDocumentsPage = () => {
                     {tabId === "incidents" &&
                         (isLoadingIncidentRecord ? (
                             <div className="flex justify-center p-10">
-                                <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                                <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                             </div>
                         ) : incidentRecordList.length > 0 ? (
                             <div className="overflow-x-auto bg-card rounded-lg border border-border">
@@ -2257,7 +2257,7 @@ export const ProjectDocumentsPage = () => {
                     {tabId === "mom" &&
                         (isLoadingMom ? (
                             <div className="flex justify-center p-10">
-                                <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                                <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                             </div>
                         ) : momMeetings.length > 0 ? (
                             <div className="overflow-x-auto bg-card rounded-lg border border-border">
@@ -2371,7 +2371,7 @@ export const ProjectDocumentsPage = () => {
                     {tabId === "mom-exec" &&
                         (isLoadingMomExecution ? (
                             <div className="flex justify-center p-10">
-                                <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                                <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                             </div>
                         ) : momExecutionMeetings.length > 0 ? (
                             <div className="overflow-x-auto bg-card rounded-lg border border-border">
@@ -2491,7 +2491,7 @@ export const ProjectDocumentsPage = () => {
                     {tabId === "toolbox" &&
                         (isLoadingToolBoxTalk ? (
                             <div className="flex justify-center p-10">
-                                <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                                <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                             </div>
                         ) : toolBoxTalkList.length > 0 ? (
                             <div className="overflow-x-auto bg-card rounded-lg border border-border">
@@ -2530,7 +2530,7 @@ export const ProjectDocumentsPage = () => {
                                                         <td className="px-4 py-2.5 font-mono text-xs text-foreground">
                                                             {attendee.id}
                                                         </td>
-                                                        <td className="px-4 py-2.5 font-semibold text-[#e42b0c]">
+                                                        <td className="px-4 py-2.5 font-semibold text-[#1E3A8A]">
                                                             {tbt.formNo}
                                                         </td>
                                                         <td className="px-4 py-2.5">
@@ -2549,7 +2549,7 @@ export const ProjectDocumentsPage = () => {
                                                                         );
                                                                     }
                                                                 }}
-                                                                className="w-full bg-transparent outline-none focus:ring-2 focus:ring-[#e42b0c]/25 border border-transparent focus:border-[#e42b0c] rounded-lg px-2 py-1"
+                                                                className="w-full bg-transparent outline-none focus:ring-2 focus:ring-[#1E3A8A]/25 border border-transparent focus:border-[#1E3A8A] rounded-lg px-2 py-1"
                                                             />
                                                         </td>
                                                         <td className="px-4 py-2.5">
@@ -2562,7 +2562,7 @@ export const ProjectDocumentsPage = () => {
                                                                         e.target.value
                                                                     )
                                                                 }
-                                                                className="w-full border border-border rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-[#e42b0c]/25 outline-none bg-background"
+                                                                className="w-full border border-border rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-[#1E3A8A]/25 outline-none bg-background"
                                                             >
                                                                 <option value="Present">
                                                                     Present
@@ -2626,7 +2626,7 @@ export const ProjectDocumentsPage = () => {
                     {tabId === "training" &&
                         (isLoadingTrainingDetail ? (
                             <div className="flex justify-center p-10">
-                                <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                                <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                             </div>
                         ) : trainingDetailList.length > 0 ? (
                             <div className="overflow-x-auto bg-card rounded-lg border border-border">
@@ -2684,7 +2684,7 @@ export const ProjectDocumentsPage = () => {
                                                                         );
                                                                     }
                                                                 }}
-                                                                className="w-full bg-transparent outline-none focus:ring-2 focus:ring-[#e42b0c]/25 border border-transparent focus:border-[#e42b0c] rounded-lg px-2 py-1"
+                                                                className="w-full bg-transparent outline-none focus:ring-2 focus:ring-[#1E3A8A]/25 border border-transparent focus:border-[#1E3A8A] rounded-lg px-2 py-1"
                                                             />
                                                         </td>
                                                         <td className="px-4 py-2.5">
@@ -2703,7 +2703,7 @@ export const ProjectDocumentsPage = () => {
                                                                         e.target.value
                                                                     )
                                                                 }
-                                                                className="w-full border border-border rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-[#e42b0c]/25 outline-none bg-background"
+                                                                className="w-full border border-border rounded-lg px-3 py-1.5 text-xs focus:ring-2 focus:ring-[#1E3A8A]/25 outline-none bg-background"
                                                             >
                                                                 <option value="Present">
                                                                     Present
@@ -2799,7 +2799,7 @@ export const ProjectDocumentsPage = () => {
                                 value={categoryQuery}
                                 onChange={(e) => setCategoryQuery(e.target.value)}
                                 placeholder="Quick find document type..."
-                                className="bg-background border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground w-48 sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/25 focus:border-[#e42b0c]"
+                                className="bg-background border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground w-48 sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/25 focus:border-[#1E3A8A]"
                             />
                         </div>
 
@@ -2879,14 +2879,14 @@ export const ProjectDocumentsPage = () => {
                                 onClick={() => handleSelectTab(cat.id)}
                                 className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border text-left transition-all cursor-pointer ${
                                     isSelected
-                                        ? "bg-[#e42b0c] text-white border-[#e42b0c] shadow-xs"
-                                        : "bg-background hover:bg-muted/60 text-foreground border-border hover:border-[#e42b0c]/40"
+                                        ? "bg-[#1E3A8A] text-white border-[#1E3A8A] shadow-xs"
+                                        : "bg-background hover:bg-muted/60 text-foreground border-border hover:border-[#1E3A8A]/40"
                                 }`}
                             >
                                 <div className="flex items-center gap-2 min-w-0">
                                     <Icon
                                         className={`w-4 h-4 shrink-0 ${
-                                            isSelected ? "text-white" : "text-[#e42b0c]"
+                                            isSelected ? "text-white" : "text-[#1E3A8A]"
                                         }`}
                                     />
                                     <span className="text-xs font-semibold truncate">

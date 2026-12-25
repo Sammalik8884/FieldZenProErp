@@ -1004,7 +1004,7 @@ export const QuotationFormPage = () => {
     if (loading) {
         return (
             <div className="flex justify-center p-24">
-                <Loader2 className="animate-spin h-8 w-8 text-[#e42b0c]" />
+                <Loader2 className="animate-spin h-8 w-8 text-[#1E3A8A]" />
             </div>
         );
     }
@@ -1015,10 +1015,10 @@ export const QuotationFormPage = () => {
 
     /* ─── Orderful 8px Industrial Input Classes ─── */
     const inputCls =
-        "w-full bg-background border border-border text-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/25 focus:border-[#e42b0c] transition-colors";
+        "w-full bg-background border border-border text-foreground rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/25 focus:border-[#1E3A8A] transition-colors";
     const selectCls = inputCls + " appearance-none";
     const tinyInputCls =
-        "w-16 bg-background text-foreground border border-border rounded-lg px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/25 focus:border-[#e42b0c]";
+        "w-16 bg-background text-foreground border border-border rounded-lg px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/25 focus:border-[#1E3A8A]";
 
     /* ─── Service name display with edit ─── */
     const renderServiceNameDisplay = (
@@ -1078,7 +1078,7 @@ export const QuotationFormPage = () => {
 
         return (
             <div
-                className="flex items-center justify-between w-full min-w-0 bg-background border border-border rounded-lg px-3 py-1.5 text-sm cursor-pointer hover:border-[#e42b0c]/50 transition-colors"
+                className="flex items-center justify-between w-full min-w-0 bg-background border border-border rounded-lg px-3 py-1.5 text-sm cursor-pointer hover:border-[#1E3A8A]/50 transition-colors"
                 onClick={(e) => {
                     e.stopPropagation();
                     setEditingServiceName({ list, index: idx });
@@ -1089,7 +1089,7 @@ export const QuotationFormPage = () => {
                 </span>
                 <button
                     type="button"
-                    className="p-1 shrink-0 text-muted-foreground hover:text-[#e42b0c] transition-colors"
+                    className="p-1 shrink-0 text-muted-foreground hover:text-[#1E3A8A] transition-colors"
                     title="Edit Service Name"
                 >
                     <Pencil className="h-3.5 w-3.5" />
@@ -1116,7 +1116,7 @@ export const QuotationFormPage = () => {
                             setSectionQueries((prev) => ({ ...prev, [key]: e.target.value }))
                         }
                         placeholder={`Quick filter ${totalRows} rows (name, code, ref #)...`}
-                        className="w-full bg-background border border-border rounded-lg pl-8 pr-14 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/25 focus:border-[#e42b0c]"
+                        className="w-full bg-background border border-border rounded-lg pl-8 pr-14 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/25 focus:border-[#1E3A8A]"
                     />
                     {sectionQueries[key] && (
                         <button
@@ -1145,7 +1145,7 @@ export const QuotationFormPage = () => {
         <div className="bg-card border border-border rounded-lg p-3 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-[#e42b0c]" />
+                    <Layers className="w-3.5 h-3.5 text-[#1E3A8A]" />
                     Active Quotation Sections
                 </span>
                 <span className="text-xs text-muted-foreground">
@@ -1187,7 +1187,7 @@ export const QuotationFormPage = () => {
                         key={opt.label}
                         className={`flex items-center justify-between gap-2 cursor-pointer px-3 py-2.5 rounded-lg border transition-all text-sm ${
                             opt.checked
-                                ? "border-[#e42b0c] bg-[#e42b0c]/5 dark:bg-[#e42b0c]/10"
+                                ? "border-[#1E3A8A] bg-[#1E3A8A]/5 dark:bg-[#1E3A8A]/10"
                                 : "border-border bg-background hover:border-foreground/30"
                         }`}
                     >
@@ -1201,7 +1201,7 @@ export const QuotationFormPage = () => {
                             <div
                                 className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
                                     opt.checked
-                                        ? "bg-[#e42b0c] border-[#e42b0c] text-white"
+                                        ? "bg-[#1E3A8A] border-[#1E3A8A] text-white"
                                         : "border-muted-foreground/50 bg-card"
                                 }`}
                             >
@@ -1248,7 +1248,7 @@ export const QuotationFormPage = () => {
                     <button
                         type="button"
                         onClick={() => handleOpenProductModal({ list: "imported", index: idx })}
-                        className="p-2 bg-secondary border border-border rounded-lg hover:border-[#e42b0c] shrink-0 flex items-center justify-center"
+                        className="p-2 bg-secondary border border-border rounded-lg hover:border-[#1E3A8A] shrink-0 flex items-center justify-center"
                         title="Browse Catalog"
                     >
                         <Search className="h-4 w-4 text-foreground" />
@@ -1452,7 +1452,7 @@ export const QuotationFormPage = () => {
                     <button
                         type="button"
                         onClick={() => handleOpenProductModal({ list: "local", index: idx })}
-                        className="p-2 bg-secondary border border-border rounded-lg hover:border-[#e42b0c] shrink-0 flex items-center justify-center"
+                        className="p-2 bg-secondary border border-border rounded-lg hover:border-[#1E3A8A] shrink-0 flex items-center justify-center"
                         title="Browse Catalog"
                     >
                         <Search className="h-4 w-4 text-foreground" />
@@ -1740,7 +1740,7 @@ export const QuotationFormPage = () => {
                                 type="button"
                                 onClick={() => handleSubmit()}
                                 disabled={saving}
-                                className="px-4 py-1.5 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] disabled:opacity-60 text-white text-sm font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                                className="px-4 py-1.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-60 text-white text-sm font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                             >
                                 {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                                 {isEditMode ? "Update Quote" : isReviseMode ? "Save Revision" : "Save Quotation"}
@@ -1784,7 +1784,7 @@ export const QuotationFormPage = () => {
                                         onClick={() => setWorkspaceView(tab.id)}
                                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
                                             active
-                                                ? "bg-[#e42b0c] text-white shadow-xs"
+                                                ? "bg-[#1E3A8A] text-white shadow-xs"
                                                 : "bg-background text-muted-foreground hover:text-foreground border border-border"
                                         }`}
                                     >
@@ -1818,7 +1818,7 @@ export const QuotationFormPage = () => {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                                     <div>
                                         <label className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                                            Customer <span className="text-[#e42b0c]">*</span>
+                                            Customer
                                         </label>
                                         <select
                                             value={formData.customerId}
@@ -1887,7 +1887,7 @@ export const QuotationFormPage = () => {
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="text-xs font-semibold text-[#e42b0c] block mb-1.5">
+                                        <label className="text-xs font-semibold text-[#1E3A8A] block mb-1.5">
                                             Exchange Rate (Foreign / List → {activeCurrency})
                                         </label>
                                         <input
@@ -1968,7 +1968,7 @@ export const QuotationFormPage = () => {
                                     <button
                                         type="button"
                                         onClick={() => setWorkspaceView("items")}
-                                        className="px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white text-sm font-semibold flex items-center gap-1.5 transition-colors"
+                                        className="px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-sm font-semibold flex items-center gap-1.5 transition-colors"
                                     >
                                         Next: Build Line Items ({totalItemCount})
                                         <ChevronRight className="w-4 h-4" />
@@ -2068,7 +2068,7 @@ export const QuotationFormPage = () => {
                                         <button
                                             type="button"
                                             onClick={() => setShowImported(true)}
-                                            className="px-3 py-1.5 rounded-lg bg-[#e42b0c] text-white text-xs font-semibold"
+                                            className="px-3 py-1.5 rounded-lg bg-[#1E3A8A] text-white text-xs font-semibold"
                                         >
                                             + Enable Imported Supply
                                         </button>
@@ -2105,7 +2105,7 @@ export const QuotationFormPage = () => {
                                                             index: -1,
                                                         })
                                                     }
-                                                    className="text-xs font-semibold bg-[#e42b0c] hover:bg-[#cf2609] text-white px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors"
+                                                    className="text-xs font-semibold bg-[#1E3A8A] hover:bg-[#1E40AF] text-white px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors"
                                                 >
                                                     <Sparkles className="w-3.5 h-3.5" />
                                                     + Quick Add Product
@@ -2292,7 +2292,7 @@ export const QuotationFormPage = () => {
                                                                                     }
                                                                                 )
                                                                             }
-                                                                            className="p-1.5 bg-secondary border border-border rounded-lg hover:border-[#e42b0c] hover:text-[#e42b0c] shrink-0 flex items-center justify-center transition-colors"
+                                                                            className="p-1.5 bg-secondary border border-border rounded-lg hover:border-[#1E3A8A] hover:text-[#1E3A8A] shrink-0 flex items-center justify-center transition-colors"
                                                                             title="Browse Catalog"
                                                                         >
                                                                             <Search className="h-4 w-4" />
@@ -2675,7 +2675,7 @@ export const QuotationFormPage = () => {
                                                             index: -1,
                                                         })
                                                     }
-                                                    className="text-xs font-semibold bg-[#e42b0c] hover:bg-[#cf2609] text-white px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors"
+                                                    className="text-xs font-semibold bg-[#1E3A8A] hover:bg-[#1E40AF] text-white px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors"
                                                 >
                                                     <Sparkles className="w-3.5 h-3.5" />
                                                     + Quick Add Product
@@ -2834,7 +2834,7 @@ export const QuotationFormPage = () => {
                                                                                     }
                                                                                 )
                                                                             }
-                                                                            className="p-1.5 bg-secondary border border-border rounded-lg hover:border-[#e42b0c] hover:text-[#e42b0c] shrink-0 flex items-center justify-center transition-colors"
+                                                                            className="p-1.5 bg-secondary border border-border rounded-lg hover:border-[#1E3A8A] hover:text-[#1E3A8A] shrink-0 flex items-center justify-center transition-colors"
                                                                             title="Browse Catalog"
                                                                         >
                                                                             <Search className="h-4 w-4" />
@@ -3213,7 +3213,7 @@ export const QuotationFormPage = () => {
                                                 <button
                                                     type="button"
                                                     onClick={handleAddImportedService}
-                                                    className="text-xs font-semibold bg-[#e42b0c] hover:bg-[#cf2609] text-white px-3 py-1.5 rounded-lg flex items-center transition-colors"
+                                                    className="text-xs font-semibold bg-[#1E3A8A] hover:bg-[#1E40AF] text-white px-3 py-1.5 rounded-lg flex items-center transition-colors"
                                                 >
                                                     <Plus className="w-3.5 h-3.5 mr-1" /> Add Service Row
                                                 </button>
@@ -3602,7 +3602,7 @@ export const QuotationFormPage = () => {
                                                 <button
                                                     type="button"
                                                     onClick={handleAddLocalService}
-                                                    className="text-xs font-semibold bg-[#e42b0c] hover:bg-[#cf2609] text-white px-3 py-1.5 rounded-lg flex items-center transition-colors"
+                                                    className="text-xs font-semibold bg-[#1E3A8A] hover:bg-[#1E40AF] text-white px-3 py-1.5 rounded-lg flex items-center transition-colors"
                                                 >
                                                     <Plus className="w-3.5 h-3.5 mr-1" /> Add Service Row
                                                 </button>
@@ -3977,7 +3977,7 @@ export const QuotationFormPage = () => {
                                     <button
                                         type="button"
                                         onClick={() => setWorkspaceView("taxes")}
-                                        className="px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white text-sm font-semibold flex items-center gap-1.5 transition-colors"
+                                        className="px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-sm font-semibold flex items-center gap-1.5 transition-colors"
                                     >
                                         Next: Taxes &amp; Terms
                                         <ChevronRight className="w-4 h-4" />
@@ -4148,7 +4148,7 @@ export const QuotationFormPage = () => {
                                                         showStamp: e.target.checked,
                                                     })
                                                 }
-                                                className="w-4 h-4 accent-[#e42b0c] border-border rounded"
+                                                className="w-4 h-4 accent-[#1E3A8A] border-border rounded"
                                             />
                                             <label
                                                 htmlFor="showStamp"
@@ -4226,7 +4226,7 @@ export const QuotationFormPage = () => {
                                                     ? "Sub Total (before WHT)"
                                                     : "Grand Total"}
                                             </span>
-                                            <span className="text-xl md:text-2xl font-black text-[#e42b0c] tabular-nums">
+                                            <span className="text-xl md:text-2xl font-black text-[#1E3A8A] tabular-nums">
                                                 {totals.grand.toLocaleString(undefined, {
                                                     maximumFractionDigits: 2,
                                                 })}{" "}
@@ -4256,11 +4256,11 @@ export const QuotationFormPage = () => {
                                                     </span>
                                                 </div>
 
-                                                <div className="border-t border-[#e42b0c]/30 pt-2.5 flex justify-between items-end bg-[#e42b0c]/5 rounded-lg px-3 py-2">
+                                                <div className="border-t border-[#1E3A8A]/30 pt-2.5 flex justify-between items-end bg-[#1E3A8A]/5 rounded-lg px-3 py-2">
                                                     <span className="text-base font-extrabold text-foreground">
                                                         Sub Total (after WHT)
                                                     </span>
-                                                    <span className="text-xl font-black text-[#e42b0c] tabular-nums">
+                                                    <span className="text-xl font-black text-[#1E3A8A] tabular-nums">
                                                         {totals.totalAfterWht.toLocaleString(
                                                             undefined,
                                                             { maximumFractionDigits: 2 }
@@ -4308,7 +4308,7 @@ export const QuotationFormPage = () => {
                                     <button
                                         type="submit"
                                         disabled={saving}
-                                        className="px-6 py-2 bg-[#e42b0c] hover:bg-[#cf2609] disabled:opacity-60 text-white rounded-lg shadow-xs transition-colors font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                                        className="px-6 py-2 bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-60 text-white rounded-lg shadow-xs transition-colors font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
                                     >
                                         {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                                         {isEditMode
@@ -4335,7 +4335,7 @@ export const QuotationFormPage = () => {
                         >
                             <div className="flex justify-between items-center mb-4 pb-3 border-b border-border">
                                 <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-                                    <Calculator className="h-4 w-4 text-[#e42b0c]" />
+                                    <Calculator className="h-4 w-4 text-[#1E3A8A]" />
                                     Price Calculation Pipeline
                                 </h2>
                                 <button
@@ -4426,11 +4426,11 @@ export const QuotationFormPage = () => {
                                     </span>
                                 </div>
 
-                                <div className="mt-4 bg-[#e42b0c]/10 p-3.5 rounded-lg flex justify-between items-center border border-[#e42b0c]/25">
+                                <div className="mt-4 bg-[#1E3A8A]/10 p-3.5 rounded-lg flex justify-between items-center border border-[#1E3A8A]/25">
                                     <span className="font-bold text-foreground">
                                         Final Unit Price
                                     </span>
-                                    <span className="text-lg font-black text-[#e42b0c] tabular-nums">
+                                    <span className="text-lg font-black text-[#1E3A8A] tabular-nums">
                                         {modalBreakdown.finalPrice?.toLocaleString(undefined, {
                                             maximumFractionDigits: 2,
                                         })}{" "}
@@ -4510,7 +4510,7 @@ export const QuotationFormPage = () => {
                                     <button
                                         type="button"
                                         onClick={confirmAddCustomRow}
-                                        className="px-4 py-1.5 text-sm font-semibold text-white bg-[#e42b0c] hover:bg-[#cf2609] rounded-lg transition-colors"
+                                        className="px-4 py-1.5 text-sm font-semibold text-white bg-[#1E3A8A] hover:bg-[#1E40AF] rounded-lg transition-colors"
                                     >
                                         Insert Row
                                     </button>

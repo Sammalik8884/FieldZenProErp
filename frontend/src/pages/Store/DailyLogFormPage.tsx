@@ -161,7 +161,7 @@ export function DailyLogFormPage() {
                     <h2 className="text-lg font-semibold text-gray-900 mb-4">Checkout Details</h2>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div className="md:col-span-3">
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Site <span className="text-red-500">*</span></label>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Site</label>
                             <select
                                 required
                                 value={siteId}

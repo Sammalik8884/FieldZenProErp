@@ -156,7 +156,7 @@ export const ProjectTechnicalHandoverModal = ({ isOpen, onClose, handoverData, i
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium mb-1">Project Name (Site) <span className="text-destructive">*</span></label>
+                            <label className="block text-sm font-medium mb-1">Project Name (Site)</label>
                             <select 
                                 value={selectedSiteId} 
                                 onChange={(e) => setSelectedSiteId(e.target.value ? Number(e.target.value) : "")}
@@ -172,7 +172,7 @@ export const ProjectTechnicalHandoverModal = ({ isOpen, onClose, handoverData, i
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium mb-2">Project Technical Handover Files <span className="text-destructive">*</span></label>
+                            <label className="block text-sm font-medium mb-2">Project Technical Handover Files</label>
                             
                             {!isViewOnly && (
                                 <div className="border-2 border-dashed border-border rounded-lg p-6 flex flex-col items-center justify-center bg-secondary/30 relative hover:bg-secondary/50 transition-colors">

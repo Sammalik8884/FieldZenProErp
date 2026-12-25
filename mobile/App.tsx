@@ -1,0 +1,125 @@
+import React from "react";
+import { SafeAreaView, View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { ErpMobileProvider, useErpMobile, ErpMobileTab } from "./src/context/ErpMobileContext";
+import { WelcomeAuthScreen } from "./src/screens/WelcomeAuthScreen";
+import { ExecutiveOverviewScreen } from "./src/screens/ExecutiveOverviewScreen";
+import { ApprovalsFinanceScreen } from "./src/screens/ApprovalsFinanceScreen";
+import { QuotationsInvoicesScreen } from "./src/screens/QuotationsInvoicesScreen";
+import { InventoryProcurementScreen } from "./src/screens/InventoryProcurementScreen";
+import { ZenCopilotScreen } from "./src/screens/ZenCopilotScreen";
+import { COLORS } from "./src/theme/colors";
+
+const TABS: { key: ErpMobileTab; label: string }[] = [
+  { key: "overview", label: "Overview" },
+  { key: "approvals", label: "ARFs" },
+  { key: "sales", label: "Sales" },
+  { key: "inventory", label: "Stock" },
+  { key: "copilot", label: "Jobs & AI" },
+];
+
+const MainErpShell: React.FC = () => {
+  const { isAuthenticated, isDemo, companyName, activeTab, setActiveTab, signOut } = useErpMobile();
+
+  if (!isAuthenticated) {
+    return <WelcomeAuthScreen />;
+  }
+
+  return (
+    <SafeAreaView style={styles.root}>
+      <View style={styles.topHeader}>
+        <View style={styles.fzBadge}>
+          <Text style={styles.fzBadgeTxt}>FZ</Text>
+        </View>
+        <Text style={styles.titleLine} numberOfLines={1}>
+          <Text style={{ color: COLORS.navy }}>Fzp</Text>
+          <Text style={{ color: COLORS.orange }}>ERP</Text>
+          <Text style={styles.titleDot}> · </Text>
+          <Text style={styles.companyTxt}>{companyName}</Text>
+        </Text>
+
+        {isDemo && (
+          <View style={styles.demoPill}>
+            <Text style={styles.demoTxt}>Trial</Text>
+          </View>
+        )}
+
+        <TouchableOpacity style={styles.outBtn} onPress={signOut}>
+          <Text style={styles.outTxt}>Exit</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={{ flex: 1 }}>
+        {activeTab === "overview" && <ExecutiveOverviewScreen />}
+        {activeTab === "approvals" && <ApprovalsFinanceScreen />}
+        {activeTab === "sales" && <QuotationsInvoicesScreen />}
+        {activeTab === "inventory" && <InventoryProcurementScreen />}
+        {activeTab === "copilot" && <ZenCopilotScreen />}
+      </View>
+
+      <View style={styles.bottomBar}>
+        {TABS.map((t) => (
+          <TouchableOpacity key={t.key} style={[styles.navBtn, activeTab === t.key && styles.navBtnActive]} onPress={() => setActiveTab(t.key)}>
+            <Text style={[styles.navTxt, activeTab === t.key && styles.navTxtActive]} numberOfLines={1}>
+              {t.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
+};
+
+export default function App() {
+  return (
+    <ErpMobileProvider>
+      <StatusBar style="dark" />
+      <MainErpShell />
+    </ErpMobileProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: COLORS.white },
+  topHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 52,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1.5,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.white,
+    gap: 8,
+  },
+  fzBadge: { width: 30, height: 30, borderRadius: 8, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center" },
+  fzBadgeTxt: { color: "#FFFFFF", fontWeight: "900", fontSize: 12 },
+  titleLine: { flex: 1, fontSize: 16, fontWeight: "900", minWidth: 0 },
+  titleDot: { color: COLORS.inkMuted, fontWeight: "700" },
+  companyTxt: { color: COLORS.ink, fontWeight: "800", fontSize: 14.5 },
+  demoPill: { backgroundColor: COLORS.navySoft, borderWidth: 1, borderColor: COLORS.navyBorder, paddingHorizontal: 9, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  demoTxt: { color: COLORS.navy, fontSize: 12, fontWeight: "800" },
+  outBtn: { paddingHorizontal: 12, height: 36, borderRadius: 10, backgroundColor: COLORS.slate100, alignItems: "center", justifyContent: "center" },
+  outTxt: { color: COLORS.inkSecondary, fontSize: 13, fontWeight: "700" },
+  bottomBar: {
+    flexDirection: "row",
+    padding: 8,
+    gap: 6,
+    borderTopWidth: 1.5,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.white,
+  },
+  navBtn: {
+    flex: 1,
+    minHeight: 50,
+    borderRadius: 12,
+    backgroundColor: COLORS.slate50,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  navBtnActive: { backgroundColor: COLORS.navy, borderColor: COLORS.navy },
+  navTxt: { fontSize: 12.5, fontWeight: "800", color: COLORS.inkSecondary },
+  navTxtActive: { color: "#FFFFFF" },
+});

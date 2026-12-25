@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-type Theme = "dark" | "light" | "system";
+type Theme = "light" | "dark" | "system";
 
 type ThemeProviderProps = {
     children: React.ReactNode;
@@ -22,37 +22,26 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
 export function ThemeProvider({
     children,
-    defaultTheme = "light",
     storageKey = "fieldzenpro-theme",
     ...props
 }: ThemeProviderProps) {
-    const [theme, setTheme] = useState<Theme>(
-        () => (localStorage.getItem(storageKey) as Theme) || (localStorage.getItem("mytecherp-theme") as Theme) || defaultTheme
-    );
+    const [theme, setThemeState] = useState<Theme>("light");
 
     useEffect(() => {
         const root = window.document.documentElement;
-
-        root.classList.remove("light", "dark");
-
-        if (theme === "system") {
-            const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-                .matches
-                ? "dark"
-                : "light";
-
-            root.classList.add(systemTheme);
-            return;
+        root.classList.remove("dark");
+        root.classList.add("light");
+        try {
+            localStorage.setItem(storageKey, "light");
+        } catch {
+            // Ignore storage errors
         }
-
-        root.classList.add(theme);
-    }, [theme]);
+    }, [theme, storageKey]);
 
     const value = {
-        theme,
-        setTheme: (newTheme: Theme) => {
-            localStorage.setItem(storageKey, newTheme);
-            setTheme(newTheme);
+        theme: "light" as Theme,
+        setTheme: (_newTheme: Theme) => {
+            setThemeState("light");
         },
     };
 
@@ -65,9 +54,8 @@ export function ThemeProvider({
 
 export const useTheme = () => {
     const context = useContext(ThemeProviderContext);
-
-    if (context === undefined)
+    if (context === undefined) {
         throw new Error("useTheme must be used within a ThemeProvider");
-
+    }
     return context;
 };

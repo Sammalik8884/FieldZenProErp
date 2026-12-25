@@ -52,7 +52,7 @@ export const PlatformOverviewPage: React.FC = () => {
     if (loading && !overview) {
         return (
             <div className="flex items-center justify-center py-24 text-[#4a5565] text-sm gap-2">
-                <Loader2 className="w-5 h-5 animate-spin text-[#e42b0c]" />
+                <Loader2 className="w-5 h-5 animate-spin text-[#1E3A8A]" />
                 <span>Loading Platform Telemetry...</span>
             </div>
         );
@@ -84,7 +84,7 @@ export const PlatformOverviewPage: React.FC = () => {
             {/* Header Row */}
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-[#101828]">
+                    <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
                         Executive Command Overview
                     </h1>
                     <p className="text-sm text-[#4a5565] mt-0.5">
@@ -97,14 +97,14 @@ export const PlatformOverviewPage: React.FC = () => {
                         type="button"
                         onClick={() => loadOverview(true)}
                         disabled={refreshing}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-[#e5e7eb] hover:bg-[#f5f5f5] text-xs font-semibold text-[#364153] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:bg-[#F8FAFC] text-xs font-semibold text-[#364153] cursor-pointer"
                     >
                         <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
                         <span>Refresh</span>
                     </button>
                     <Link
                         to="/platform/companies"
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white text-xs font-semibold transition-colors"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-xs font-semibold transition-colors"
                     >
                         <span>Manage Companies</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -115,13 +115,13 @@ export const PlatformOverviewPage: React.FC = () => {
             {/* 4 Primary KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 {/* KPI 1: Active Companies / Total */}
-                <div className="bg-white border border-[#e5e7eb] rounded-lg p-5 shadow-2xs">
+                <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-2xs">
                     <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#4a5565]">
                         <span>Active Companies</span>
-                        <Building2 className="w-4 h-4 text-[#101828]" />
+                        <Building2 className="w-4 h-4 text-[#0F172A]" />
                     </div>
                     <div className="mt-3 flex items-baseline gap-2">
-                        <span className="text-3xl font-extrabold tracking-tight text-[#101828]">
+                        <span className="text-3xl font-extrabold tracking-tight text-[#0F172A]">
                             {stats.activeCompanies}
                         </span>
                         <span className="text-sm font-medium text-[#676767]">
@@ -146,13 +146,13 @@ export const PlatformOverviewPage: React.FC = () => {
                 </div>
 
                 {/* KPI 2: Active Users Across Companies */}
-                <div className="bg-white border border-[#e5e7eb] rounded-lg p-5 shadow-2xs">
+                <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-2xs">
                     <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#4a5565]">
                         <span>Active Workspace Users</span>
-                        <Users className="w-4 h-4 text-[#101828]" />
+                        <Users className="w-4 h-4 text-[#0F172A]" />
                     </div>
                     <div className="mt-3 flex items-baseline gap-2">
-                        <span className="text-3xl font-extrabold tracking-tight text-[#101828]">
+                        <span className="text-3xl font-extrabold tracking-tight text-[#0F172A]">
                             {(stats.totalActiveUsers ?? 0).toLocaleString()}
                         </span>
                         <span className="text-xs text-[#676767]">licensed seats</span>
@@ -169,7 +169,7 @@ export const PlatformOverviewPage: React.FC = () => {
                 </div>
 
                 {/* KPI 3: Monthly Recurring Revenue */}
-                <div className="bg-white border border-[#e5e7eb] rounded-lg p-5 shadow-2xs">
+                <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-2xs">
                     <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#4a5565]">
                         <span>Monthly Recurring (MRR)</span>
                         <TrendingUp className="w-4 h-4 text-emerald-600" />
@@ -180,7 +180,7 @@ export const PlatformOverviewPage: React.FC = () => {
                                 key={entry.currency}
                                 className={
                                     idx === 0
-                                        ? "text-2xl sm:text-3xl font-extrabold tracking-tight text-[#101828]"
+                                        ? "text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A]"
                                         : "text-sm font-bold text-[#364153]"
                                 }
                             >
@@ -194,10 +194,10 @@ export const PlatformOverviewPage: React.FC = () => {
                 </div>
 
                 {/* KPI 4: Collected This Month & Overdue */}
-                <div className="bg-white border border-[#e5e7eb] rounded-lg p-5 shadow-2xs">
+                <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-2xs">
                     <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#4a5565]">
                         <span>Collected This Month</span>
-                        <Banknote className="w-4 h-4 text-[#101828]" />
+                        <Banknote className="w-4 h-4 text-[#0F172A]" />
                     </div>
                     <div className="mt-3 space-y-1">
                         {collectedBreakdown.map((entry, idx) => (
@@ -205,7 +205,7 @@ export const PlatformOverviewPage: React.FC = () => {
                                 key={entry.currency}
                                 className={
                                     idx === 0
-                                        ? "text-2xl sm:text-3xl font-extrabold tracking-tight text-[#101828]"
+                                        ? "text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A]"
                                         : "text-sm font-bold text-[#364153]"
                                 }
                             >
@@ -225,7 +225,7 @@ export const PlatformOverviewPage: React.FC = () => {
                         ) : (
                             <span className="text-emerald-700 font-medium">0 overdue invoices</span>
                         )}
-                        <Link to="/platform/billing" className="text-[#e42b0c] font-semibold hover:underline">
+                        <Link to="/platform/billing" className="text-[#1E3A8A] font-semibold hover:underline">
                             Ledger →
                         </Link>
                     </div>
@@ -235,20 +235,20 @@ export const PlatformOverviewPage: React.FC = () => {
             {/* Bottom Split: Expiring Soon Table + Recent Audit Feed */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* Expiring Soon Companies (7 cols) */}
-                <div className="lg:col-span-7 bg-white border border-[#e5e7eb] rounded-lg overflow-hidden shadow-2xs flex flex-col">
-                    <div className="px-5 py-4 border-b border-[#e5e7eb] flex items-center justify-between">
+                <div className="lg:col-span-7 bg-white border border-slate-200 rounded-lg overflow-hidden shadow-2xs flex flex-col">
+                    <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <Clock className="w-4 h-4 text-amber-600" />
-                            <h2 className="text-sm font-bold text-[#101828]">
+                            <h2 className="text-sm font-bold text-[#0F172A]">
                                 Expiring Soon Companies
                             </h2>
-                            <span className="px-2 py-0.5 rounded-md bg-[#f5f5f5] border border-[#e5e7eb] text-xs font-bold text-[#364153]">
+                            <span className="px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-slate-200 text-xs font-bold text-[#364153]">
                                 {stats.expiringTenants?.length ?? 0}
                             </span>
                         </div>
                         <Link
                             to="/platform/companies?status=expiring"
-                            className="text-xs font-semibold text-[#e42b0c] hover:underline"
+                            className="text-xs font-semibold text-[#1E3A8A] hover:underline"
                         >
                             View All →
                         </Link>
@@ -257,7 +257,7 @@ export const PlatformOverviewPage: React.FC = () => {
                     <div className="overflow-x-auto flex-1">
                         {stats.expiringTenants && stats.expiringTenants.length > 0 ? (
                             <table className="w-full text-left text-xs">
-                                <thead className="bg-[#f5f5f5] border-b border-[#e5e7eb] text-[#4a5565] uppercase tracking-wider font-semibold">
+                                <thead className="bg-[#F8FAFC] border-b border-slate-200 text-[#4a5565] uppercase tracking-wider font-semibold">
                                     <tr>
                                         <th className="px-4 py-3">Company</th>
                                         <th className="px-4 py-3">Plan & Fee</th>
@@ -269,9 +269,9 @@ export const PlatformOverviewPage: React.FC = () => {
                                     {stats.expiringTenants.map((t) => {
                                         const days = getDaysUntil(t.subscriptionExpiresAt);
                                         return (
-                                            <tr key={t.id} className="hover:bg-[#f5f5f5]/60">
+                                            <tr key={t.id} className="hover:bg-[#F8FAFC]/60">
                                                 <td className="px-4 py-3">
-                                                    <div className="font-semibold text-[#101828]">
+                                                    <div className="font-semibold text-[#0F172A]">
                                                         {t.companyName}
                                                     </div>
                                                     <div className="text-[11px] text-[#676767]">
@@ -279,7 +279,7 @@ export const PlatformOverviewPage: React.FC = () => {
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    <span className="font-semibold text-[#101828]">
+                                                    <span className="font-semibold text-[#0F172A]">
                                                         {t.planTier}
                                                     </span>
                                                     <div className="text-[11px] text-[#676767]">
@@ -287,7 +287,7 @@ export const PlatformOverviewPage: React.FC = () => {
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    <div className="font-medium text-[#101828]">
+                                                    <div className="font-medium text-[#0F172A]">
                                                         {formatPlatformDate(t.subscriptionExpiresAt)}
                                                     </div>
                                                     {days !== null && (
@@ -307,7 +307,7 @@ export const PlatformOverviewPage: React.FC = () => {
                                                 <td className="px-4 py-3 text-right">
                                                     <Link
                                                         to={`/platform/companies/${t.id}`}
-                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#e5e7eb] bg-white hover:bg-[#f5f5f5] font-semibold text-[#101828]"
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-[#F8FAFC] font-semibold text-[#0F172A]"
                                                     >
                                                         Manage
                                                     </Link>
@@ -326,17 +326,17 @@ export const PlatformOverviewPage: React.FC = () => {
                 </div>
 
                 {/* Recent Platform Audit Feed (5 cols) */}
-                <div className="lg:col-span-5 bg-white border border-[#e5e7eb] rounded-lg overflow-hidden shadow-2xs flex flex-col">
-                    <div className="px-5 py-4 border-b border-[#e5e7eb] flex items-center justify-between">
+                <div className="lg:col-span-5 bg-white border border-slate-200 rounded-lg overflow-hidden shadow-2xs flex flex-col">
+                    <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <ScrollText className="w-4 h-4 text-[#101828]" />
-                            <h2 className="text-sm font-bold text-[#101828]">
+                            <ScrollText className="w-4 h-4 text-[#0F172A]" />
+                            <h2 className="text-sm font-bold text-[#0F172A]">
                                 Recent Platform Audit
                             </h2>
                         </div>
                         <Link
                             to="/platform/audit"
-                            className="text-xs font-semibold text-[#e42b0c] hover:underline"
+                            className="text-xs font-semibold text-[#1E3A8A] hover:underline"
                         >
                             Full Audit →
                         </Link>
@@ -357,7 +357,7 @@ export const PlatformOverviewPage: React.FC = () => {
                                 return (
                                     <div key={entry.id ?? idx} className="px-5 py-3.5 text-xs space-y-1">
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="px-2 py-0.5 rounded bg-[#f5f5f5] border border-[#e5e7eb] font-mono text-[11px] font-bold text-[#101828]">
+                                            <span className="px-2 py-0.5 rounded bg-[#F8FAFC] border border-slate-200 font-mono text-[11px] font-bold text-[#0F172A]">
                                                 {entry.action}
                                             </span>
                                             <span className="text-[11px] text-[#8a8a8a] shrink-0">
@@ -365,7 +365,7 @@ export const PlatformOverviewPage: React.FC = () => {
                                             </span>
                                         </div>
                                         <div className="text-[#364153]">
-                                            <span className="font-semibold text-[#101828]">{actor}</span>
+                                            <span className="font-semibold text-[#0F172A]">{actor}</span>
                                             {company ? (
                                                 <>
                                                     {" "}
@@ -373,7 +373,7 @@ export const PlatformOverviewPage: React.FC = () => {
                                                     {entry.tenantId ? (
                                                         <Link
                                                             to={`/platform/companies/${entry.tenantId}`}
-                                                            className="font-semibold text-[#e42b0c] hover:underline"
+                                                            className="font-semibold text-[#1E3A8A] hover:underline"
                                                         >
                                                             {company}
                                                         </Link>
@@ -387,7 +387,7 @@ export const PlatformOverviewPage: React.FC = () => {
                                                     →{" "}
                                                     <Link
                                                         to={`/platform/companies/${entry.tenantId}`}
-                                                        className="font-semibold text-[#e42b0c] hover:underline"
+                                                        className="font-semibold text-[#1E3A8A] hover:underline"
                                                     >
                                                         Tenant #{entry.tenantId}
                                                     </Link>

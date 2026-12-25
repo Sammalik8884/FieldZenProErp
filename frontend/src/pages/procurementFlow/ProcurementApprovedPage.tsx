@@ -174,7 +174,7 @@ const ProcurementApprovedPage: React.FC = () => {
                         </div>
                         
                         <div className="p-6">
-                            <label className="block text-sm font-medium text-foreground mb-1">Executive Email *</label>
+                            <label className="block text-sm font-medium text-foreground mb-1">Executive Email</label>
                             <select
                                 required
                                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"

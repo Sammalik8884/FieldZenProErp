@@ -342,7 +342,7 @@ export const ChecklistBuilderPage = () => {
                                                 {/* Question text */}
                                                 <div>
                                                     <label className="block text-sm font-medium mb-1">
-                                                        Question / Inspection Check <span className="text-red-400">*</span>
+                                                        Question / Inspection Check
                                                     </label>
                                                     <input
                                                         type="text"

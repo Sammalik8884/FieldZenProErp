@@ -370,11 +370,11 @@ const ZenCopilotDrawer: React.FC = () => {
                 setUnconfiguredNotice(
                     extractErrorMessage(
                         err,
-                        "Zen* conversational AI requires an LLM API key (AI__ApiKey) to be configured for this server."
+                        "Zen AI conversational AI requires an LLM API key (AI__ApiKey) to be configured for this server."
                     )
                 );
             } else {
-                toast.error(extractErrorMessage(err, "Zen* could not complete your request."));
+                toast.error(extractErrorMessage(err, "Zen AI could not complete your request."));
             }
         } finally {
             setIsSendingChat(false);
@@ -452,18 +452,18 @@ const ZenCopilotDrawer: React.FC = () => {
             h2: ({ children }) => <h4 className="text-xs font-bold uppercase tracking-wide text-foreground mt-2 mb-1">{children}</h4>,
             h3: ({ children }) => <h5 className="text-xs font-semibold text-foreground mt-1.5 mb-1">{children}</h5>,
             table: ({ children }) => (
-                <div className="overflow-x-auto my-2 rounded-lg border border-[#e5e7eb] dark:border-[#2a2a2a] bg-white dark:bg-[#191919]">
+                <div className="overflow-x-auto my-2 rounded-lg border border-slate-200 dark:border-[#2a2a2a] bg-white dark:bg-[#191919]">
                     <table className="w-full text-left border-collapse text-xs">{children}</table>
                 </div>
             ),
             thead: ({ children }) => (
-                <thead className="bg-[#f5f5f5] dark:bg-[#1f1f1f] border-b border-[#e5e7eb] dark:border-[#2a2a2a] text-[10px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">
+                <thead className="bg-[#F8FAFC] dark:bg-[#1E3A8A] border-b border-slate-200 dark:border-[#2a2a2a] text-[10px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">
                     {children}
                 </thead>
             ),
             th: ({ children }) => <th className="px-2.5 py-1.5 font-semibold whitespace-nowrap">{children}</th>,
             td: ({ children }) => (
-                <td className="px-2.5 py-1.5 border-t border-[#e5e7eb] dark:border-[#2a2a2a] tabular-nums align-top">
+                <td className="px-2.5 py-1.5 border-t border-slate-200 dark:border-[#2a2a2a] tabular-nums align-top">
                     {children}
                 </td>
             ),
@@ -471,13 +471,13 @@ const ZenCopilotDrawer: React.FC = () => {
                 const isBlock = Boolean(className);
                 if (isBlock) {
                     return (
-                        <pre className="my-2 p-2.5 rounded-lg bg-[#1f1f1f] text-[#f5f5f5] font-mono text-[11px] overflow-x-auto border border-[#2e2e2e]">
+                        <pre className="my-2 p-2.5 rounded-lg bg-[#1E3A8A] text-[#f5f5f5] font-mono text-[11px] overflow-x-auto border border-[#2e2e2e]">
                             <code>{children}</code>
                         </pre>
                     );
                 }
                 return (
-                    <code className="px-1.5 py-0.5 rounded bg-white dark:bg-[#1f1f1f] border border-[#e5e7eb] dark:border-[#2a2a2a] font-mono text-[11px] text-foreground">
+                    <code className="px-1.5 py-0.5 rounded bg-white dark:bg-[#1E3A8A] border border-slate-200 dark:border-[#2a2a2a] font-mono text-[11px] text-foreground">
                         {children}
                     </code>
                 );
@@ -491,7 +491,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                 e.preventDefault();
                                 handleNavigateInternal(href);
                             }}
-                            className="font-semibold text-[#e42b0c] hover:underline inline-flex items-center gap-0.5"
+                            className="font-semibold text-[#1E3A8A] hover:underline inline-flex items-center gap-0.5"
                         >
                             <span>{children}</span>
                             <ArrowUpRight className="h-3 w-3 shrink-0" />
@@ -503,7 +503,7 @@ const ZenCopilotDrawer: React.FC = () => {
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-semibold text-[#e42b0c] hover:underline"
+                        className="font-semibold text-[#1E3A8A] hover:underline"
                     >
                         {children}
                     </a>
@@ -606,14 +606,14 @@ const ZenCopilotDrawer: React.FC = () => {
             }}
             role="dialog"
             aria-modal="true"
-            aria-label="Zen* Company Copilot Drawer"
+            aria-label="Zen AI Company Copilot Drawer"
         >
-            <aside className="w-full sm:w-[540px] lg:w-[600px] h-full bg-[#ffffff] dark:bg-[#191919] text-foreground border-l border-[#e5e7eb] dark:border-[#2a2a2a] flex flex-col overflow-hidden elevation-2">
+            <aside className="w-full sm:w-[540px] lg:w-[600px] h-full bg-[#ffffff] dark:bg-[#191919] text-foreground border-l border-slate-200 dark:border-[#2a2a2a] flex flex-col overflow-hidden elevation-2">
                 {/* ── CARBON #1f1f1f COMMAND HEADER ── */}
-                <div className="bg-[#1f1f1f] text-white px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+                <div className="bg-[#1E3A8A] text-white px-4 py-3 border-b border-[#1E40AF] flex items-center justify-between gap-2 shrink-0">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <div className="text-base font-bold tracking-[-0.02em] select-none shrink-0">
-                            Zen<span className="text-[#e42b0c]">*</span>
+                            Zen AI
                         </div>
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-[0.06em] border border-white/25 text-white/80 shrink-0">
                             COMPANY COPILOT
@@ -657,8 +657,8 @@ const ZenCopilotDrawer: React.FC = () => {
                             type="button"
                             onClick={() => setIsOpen(false)}
                             className="inline-flex items-center gap-1.5 h-7 px-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-white/85 hover:text-white text-[11px] font-semibold transition-colors"
-                            title="Close Zen* Copilot (ESC)"
-                            aria-label="Close Zen* Copilot"
+                            title="Close Zen AI Copilot (ESC)"
+                            aria-label="Close Zen AI Copilot"
                         >
                             <span className="text-[10px] tracking-wider">ESC</span>
                             <X className="h-3.5 w-3.5" />
@@ -667,23 +667,23 @@ const ZenCopilotDrawer: React.FC = () => {
                 </div>
 
                 {/* ── ORDERFUL 2-TAB SWITCHER ── */}
-                <div className="bg-[#f5f5f5] dark:bg-[#141414] border-b border-[#e5e7eb] dark:border-[#2a2a2a] px-4 pt-2 flex items-end gap-2 shrink-0">
+                <div className="bg-[#F8FAFC] dark:bg-[#141414] border-b border-slate-200 dark:border-[#2a2a2a] px-4 pt-2 flex items-end gap-2 shrink-0">
                     <button
                         type="button"
                         onClick={() => setActiveTab("chat")}
                         className={`flex-1 sm:flex-initial inline-flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-t-lg text-xs font-semibold border-t border-x transition-colors -mb-px ${
                             activeTab === "chat"
-                                ? "bg-[#ffffff] dark:bg-[#191919] text-foreground border-[#e5e7eb] dark:border-[#2a2a2a] border-b-2 border-b-[#e42b0c]"
+                                ? "bg-[#ffffff] dark:bg-[#191919] text-foreground border-slate-200 dark:border-[#2a2a2a] border-b-2 border-b-[#1E3A8A]"
                                 : "bg-transparent text-muted-foreground hover:text-foreground border-transparent"
                         }`}
                     >
                         <MessageSquare
                             className={`h-3.5 w-3.5 shrink-0 ${
-                                activeTab === "chat" ? "text-[#e42b0c]" : "text-muted-foreground"
+                                activeTab === "chat" ? "text-[#1E3A8A]" : "text-muted-foreground"
                             }`}
                         />
                         <span>
-                            Ask Zen<span className="text-[#e42b0c] font-bold">*</span>
+                            Ask Zen AI
                         </span>
                         <span className="hidden sm:inline text-[11px] font-normal text-muted-foreground">
                             · Chat & Actions
@@ -695,13 +695,13 @@ const ZenCopilotDrawer: React.FC = () => {
                         onClick={() => setActiveTab("boq")}
                         className={`flex-1 sm:flex-initial inline-flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-t-lg text-xs font-semibold border-t border-x transition-colors -mb-px ${
                             activeTab === "boq"
-                                ? "bg-[#ffffff] dark:bg-[#191919] text-foreground border-[#e5e7eb] dark:border-[#2a2a2a] border-b-2 border-b-[#e42b0c]"
+                                ? "bg-[#ffffff] dark:bg-[#191919] text-foreground border-slate-200 dark:border-[#2a2a2a] border-b-2 border-b-[#1E3A8A]"
                                 : "bg-transparent text-muted-foreground hover:text-foreground border-transparent"
                         }`}
                     >
                         <FileSpreadsheet
                             className={`h-3.5 w-3.5 shrink-0 ${
-                                activeTab === "boq" ? "text-[#e42b0c]" : "text-muted-foreground"
+                                activeTab === "boq" ? "text-[#1E3A8A]" : "text-muted-foreground"
                             }`}
                         />
                         <span>BOQ → Quote</span>
@@ -717,19 +717,19 @@ const ZenCopilotDrawer: React.FC = () => {
                 {activeTab === "chat" ? (
                     <div className="flex-1 flex flex-col min-h-0">
                         {/* Conversation History & + New Sub-bar */}
-                        <div className="px-4 py-2 border-b border-[#e5e7eb] dark:border-[#2a2a2a] bg-[#ffffff] dark:bg-[#191919] flex items-center justify-between gap-2 shrink-0">
+                        <div className="px-4 py-2 border-b border-slate-200 dark:border-[#2a2a2a] bg-[#ffffff] dark:bg-[#191919] flex items-center justify-between gap-2 shrink-0">
                             <div className="relative min-w-0 flex-1" ref={historyDropdownRef}>
                                 <button
                                     type="button"
                                     onClick={() => setShowHistoryDropdown((prev) => !prev)}
-                                    className="inline-flex items-center gap-2 max-w-full h-8 px-2.5 rounded-lg bg-[#f5f5f5] dark:bg-[#141414] border border-[#e5e7eb] dark:border-[#2a2a2a] hover:border-muted-foreground/40 text-xs font-medium text-foreground transition-colors"
+                                    className="inline-flex items-center gap-2 max-w-full h-8 px-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#141414] border border-slate-200 dark:border-[#2a2a2a] hover:border-muted-foreground/40 text-xs font-medium text-foreground transition-colors"
                                 >
                                     <History className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                                     <span className="truncate">
                                         {activeConversationTitle || "Recent chats"}
                                     </span>
                                     {conversations.length > 0 && (
-                                        <span className="px-1.5 py-0.2 rounded bg-white dark:bg-[#1f1f1f] border border-[#e5e7eb] dark:border-[#2a2a2a] text-[10px] font-semibold text-muted-foreground tabular-nums shrink-0">
+                                        <span className="px-1.5 py-0.2 rounded bg-white dark:bg-[#1E3A8A] border border-slate-200 dark:border-[#2a2a2a] text-[10px] font-semibold text-muted-foreground tabular-nums shrink-0">
                                             {conversations.length}
                                         </span>
                                     )}
@@ -737,8 +737,8 @@ const ZenCopilotDrawer: React.FC = () => {
                                 </button>
 
                                 {showHistoryDropdown && (
-                                    <div className="absolute left-0 top-full mt-1.5 w-80 max-w-[calc(100vw-2rem)] bg-[#ffffff] dark:bg-[#1f1f1f] border border-[#e5e7eb] dark:border-[#2a2a2a] rounded-lg elevation-2 z-30 overflow-hidden">
-                                        <div className="px-3 py-2 border-b border-[#e5e7eb] dark:border-[#2a2a2a] bg-[#f5f5f5] dark:bg-[#141414] text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+                                    <div className="absolute left-0 top-full mt-1.5 w-80 max-w-[calc(100vw-2rem)] bg-[#ffffff] dark:bg-[#1E3A8A] border border-slate-200 dark:border-[#2a2a2a] rounded-lg elevation-2 z-30 overflow-hidden">
+                                        <div className="px-3 py-2 border-b border-slate-200 dark:border-[#2a2a2a] bg-[#F8FAFC] dark:bg-[#141414] text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
                                             Recent Conversations
                                         </div>
                                         <div className="max-h-64 overflow-y-auto p-1.5 space-y-1 custom-scrollbar">
@@ -754,8 +754,8 @@ const ZenCopilotDrawer: React.FC = () => {
                                                             key={conv.id}
                                                             className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs transition-colors ${
                                                                 isCurrent
-                                                                    ? "bg-[#f5f5f5] dark:bg-[#262626] font-semibold text-foreground"
-                                                                    : "hover:bg-[#f5f5f5] dark:hover:bg-[#262626]/70 text-foreground"
+                                                                    ? "bg-[#F8FAFC] dark:bg-[#262626] font-semibold text-foreground"
+                                                                    : "hover:bg-[#F8FAFC] dark:hover:bg-[#262626]/70 text-foreground"
                                                             }`}
                                                         >
                                                             <button
@@ -790,10 +790,10 @@ const ZenCopilotDrawer: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={handleStartNewChat}
-                                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#f5f5f5] dark:bg-[#141414] border border-[#e5e7eb] dark:border-[#2a2a2a] hover:border-foreground/30 text-xs font-semibold text-foreground transition-colors shrink-0"
+                                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#141414] border border-slate-200 dark:border-[#2a2a2a] hover:border-foreground/30 text-xs font-semibold text-foreground transition-colors shrink-0"
                                 title="Start new conversation"
                             >
-                                <Plus className="h-3.5 w-3.5 text-[#e42b0c]" />
+                                <Plus className="h-3.5 w-3.5 text-[#1E3A8A]" />
                                 <span>New</span>
                             </button>
                         </div>
@@ -802,19 +802,19 @@ const ZenCopilotDrawer: React.FC = () => {
                         <div className="flex-1 overflow-y-auto p-4 space-y-3.5 custom-scrollbar">
                             {isLoadingConversation ? (
                                 <div className="py-16 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                                    <Loader2 className="h-5 w-5 animate-spin text-[#e42b0c]" />
+                                    <Loader2 className="h-5 w-5 animate-spin text-[#1E3A8A]" />
                                     <span className="text-xs font-medium">Loading conversation history...</span>
                                 </div>
                             ) : messages.length === 0 && !isSendingChat && !unconfiguredNotice ? (
                                 <div className="space-y-4 pt-1">
                                     {/* Workspace Command Welcome Header */}
-                                    <div className="rounded-lg border border-[#e5e7eb] dark:border-[#2a2a2a] bg-[#f5f5f5] dark:bg-[#141414] p-4">
-                                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-[#d4d4d4] dark:border-[#333333] text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground mb-2">
-                                            <Building2 className="h-3 w-3 text-[#e42b0c]" />
+                                    <div className="rounded-lg border border-slate-200 dark:border-[#2a2a2a] bg-[#F8FAFC] dark:bg-[#141414] p-4">
+                                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-slate-300 dark:border-[#333333] text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground mb-2">
+                                            <Building2 className="h-3 w-3 text-[#1E3A8A]" />
                                             <span>{user?.companyName || "Active Company Workspace"}</span>
                                         </div>
                                         <h2 className="text-sm font-bold text-foreground tracking-[-0.015em]">
-                                            Ask Zen<span className="text-[#e42b0c]">*</span> across your live ERP records
+                                            Ask Zen AI across your live ERP records
                                         </h2>
                                         <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                                             Inspect pending ARFs, quotation pipelines, work orders, expenses, or stage
@@ -833,12 +833,12 @@ const ZenCopilotDrawer: React.FC = () => {
                                                     key={prompt}
                                                     type="button"
                                                     onClick={() => handleSendChat(prompt)}
-                                                    className="group w-full text-left px-3.5 py-2.5 rounded-lg bg-[#ffffff] dark:bg-[#191919] hover:bg-[#f5f5f5] dark:hover:bg-[#141414] border border-[#e5e7eb] dark:border-[#2a2a2a] hover:border-[#1f1f1f]/40 dark:hover:border-white/30 flex items-center justify-between gap-3 transition-colors"
+                                                    className="group w-full text-left px-3.5 py-2.5 rounded-lg bg-[#ffffff] dark:bg-[#191919] hover:bg-[#F8FAFC] dark:hover:bg-[#141414] border border-slate-200 dark:border-[#2a2a2a] hover:border-[#1E3A8A]/40 dark:hover:border-white/30 flex items-center justify-between gap-3 transition-colors"
                                                 >
                                                     <span className="text-xs font-medium text-foreground">
                                                         {prompt}
                                                     </span>
-                                                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-[#e42b0c] shrink-0 transition-colors" />
+                                                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-[#1E3A8A] shrink-0 transition-colors" />
                                                 </button>
                                             ))}
                                         </div>
@@ -848,11 +848,11 @@ const ZenCopilotDrawer: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={() => setActiveTab("boq")}
-                                        className="w-full text-left p-3.5 rounded-lg bg-[#f5f5f5] dark:bg-[#141414] border border-[#e5e7eb] dark:border-[#2a2a2a] hover:border-[#e42b0c]/60 flex items-center justify-between gap-3 transition-colors group"
+                                        className="w-full text-left p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#141414] border border-slate-200 dark:border-[#2a2a2a] hover:border-[#1E3A8A]/60 flex items-center justify-between gap-3 transition-colors group"
                                     >
                                         <div className="flex items-start gap-3 min-w-0">
-                                            <div className="h-8 w-8 rounded-lg bg-[#1f1f1f] text-white flex items-center justify-center shrink-0">
-                                                <FileSpreadsheet className="h-4 w-4 text-[#e42b0c]" />
+                                            <div className="h-8 w-8 rounded-lg bg-[#1E3A8A] text-white flex items-center justify-center shrink-0">
+                                                <FileSpreadsheet className="h-4 w-4 text-[#1E3A8A]" />
                                             </div>
                                             <div className="min-w-0">
                                                 <div className="text-xs font-semibold text-foreground">
@@ -864,7 +864,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                                 </div>
                                             </div>
                                         </div>
-                                        <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-[#e42b0c] shrink-0 transition-colors" />
+                                        <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-[#1E3A8A] shrink-0 transition-colors" />
                                     </button>
                                 </div>
                             ) : (
@@ -873,7 +873,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                         if (msg.role === "user") {
                                             return (
                                                 <div key={msg.id} className="flex justify-end">
-                                                    <div className="max-w-[85%] rounded-lg bg-[#1f1f1f] text-white border border-[#2c2c2c] px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words">
+                                                    <div className="max-w-[85%] rounded-lg bg-[#1E3A8A] text-white border border-[#2c2c2c] px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words">
                                                         {msg.content}
                                                     </div>
                                                 </div>
@@ -888,12 +888,12 @@ const ZenCopilotDrawer: React.FC = () => {
                                         return (
                                             <div
                                                 key={msg.id}
-                                                className="rounded-lg bg-[#f5f5f5] dark:bg-[#141414] border border-[#e5e7eb] dark:border-[#2a2a2a] p-3.5 text-xs sm:text-[13px] text-foreground space-y-2.5"
+                                                className="rounded-lg bg-[#F8FAFC] dark:bg-[#141414] border border-slate-200 dark:border-[#2a2a2a] p-3.5 text-xs sm:text-[13px] text-foreground space-y-2.5"
                                             >
                                                 {/* Assistant Header + Tool Call Pills */}
                                                 <div className="flex items-center justify-between gap-2">
                                                     <span className="text-[11px] font-bold tracking-tight text-foreground">
-                                                        Zen<span className="text-[#e42b0c]">*</span>
+                                                        Zen AI
                                                     </span>
                                                     {msg.createdAt && (
                                                         <span className="text-[10px] text-muted-foreground tabular-nums">
@@ -910,7 +910,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                                         {msg.toolCalls.map((tc, idx) => (
                                                             <span
                                                                 key={`${msg.id}-tc-${idx}`}
-                                                                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#ffffff] dark:bg-[#1f1f1f] border border-[#e5e7eb] dark:border-[#2a2a2a] text-[11px] text-muted-foreground"
+                                                                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[#ffffff] dark:bg-[#1E3A8A] border border-slate-200 dark:border-[#2a2a2a] text-[11px] text-muted-foreground"
                                                             >
                                                                 <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                                                 <span className="font-mono text-[10px] font-semibold text-foreground">
@@ -940,9 +940,9 @@ const ZenCopilotDrawer: React.FC = () => {
 
                                                 {/* Human-in-the-Loop Action Proposal Card */}
                                                 {proposal && (
-                                                    <div className="mt-2 rounded-lg bg-[#ffffff] dark:bg-[#1f1f1f] border border-[#e5e7eb] dark:border-[#2a2a2a] p-3 space-y-2.5 elevation-1">
+                                                    <div className="mt-2 rounded-lg bg-[#ffffff] dark:bg-[#1E3A8A] border border-slate-200 dark:border-[#2a2a2a] p-3 space-y-2.5 elevation-1">
                                                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                                                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[#e42b0c]">
+                                                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[#1E3A8A]">
                                                                 <ShieldCheck className="h-3.5 w-3.5" />
                                                                 <span>
                                                                     {proposal.status === "Pending"
@@ -954,7 +954,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                                                         : "ACTION FAILED"}
                                                                 </span>
                                                             </span>
-                                                            <span className="px-2 py-0.5 rounded bg-[#f5f5f5] dark:bg-[#141414] border border-[#e5e7eb] dark:border-[#2a2a2a] font-mono text-[10px] font-semibold text-foreground">
+                                                            <span className="px-2 py-0.5 rounded bg-[#F8FAFC] dark:bg-[#141414] border border-slate-200 dark:border-[#2a2a2a] font-mono text-[10px] font-semibold text-foreground">
                                                                 {proposal.actionType}
                                                             </span>
                                                         </div>
@@ -964,7 +964,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                                         </p>
 
                                                         {payloadEntries.length > 0 && (
-                                                            <div className="grid grid-cols-2 gap-x-3 gap-y-1 p-2 rounded-lg bg-[#f5f5f5] dark:bg-[#141414] border border-[#e5e7eb] dark:border-[#2a2a2a] text-[11px]">
+                                                            <div className="grid grid-cols-2 gap-x-3 gap-y-1 p-2 rounded-lg bg-[#F8FAFC] dark:bg-[#141414] border border-slate-200 dark:border-[#2a2a2a] text-[11px]">
                                                                 {payloadEntries.map((entry) => (
                                                                     <div key={entry.key} className="truncate">
                                                                         <span className="text-muted-foreground">
@@ -1015,7 +1015,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                                                                 ? "Read-Only Support Session: Write operations are disabled while inspecting this workspace."
                                                                                 : "Cancel this proposed action"
                                                                         }
-                                                                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-transparent border border-[#e5e7eb] dark:border-[#2a2a2a] text-xs font-semibold text-muted-foreground hover:text-[#dc2626] hover:border-[#dc2626]/40 hover:bg-[#dc2626]/5 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-transparent border border-slate-200 dark:border-[#2a2a2a] text-xs font-semibold text-muted-foreground hover:text-[#dc2626] hover:border-[#dc2626]/40 hover:bg-[#dc2626]/5 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                                                     >
                                                                         <span>Cancel</span>
                                                                     </button>
@@ -1080,10 +1080,10 @@ const ZenCopilotDrawer: React.FC = () => {
                                     })}
 
                                     {isSendingChat && (
-                                        <div className="rounded-lg bg-[#f5f5f5] dark:bg-[#141414] border border-[#e5e7eb] dark:border-[#2a2a2a] p-3.5 flex items-center gap-2.5 text-xs text-muted-foreground">
-                                            <Loader2 className="h-4 w-4 animate-spin text-[#e42b0c] shrink-0" />
+                                        <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#141414] border border-slate-200 dark:border-[#2a2a2a] p-3.5 flex items-center gap-2.5 text-xs text-muted-foreground">
+                                            <Loader2 className="h-4 w-4 animate-spin text-[#1E3A8A] shrink-0" />
                                             <span>
-                                                Zen<span className="text-[#e42b0c] font-bold">*</span> is querying live
+                                                Zen AI is querying live
                                                 company records...
                                             </span>
                                         </div>
@@ -1124,7 +1124,7 @@ const ZenCopilotDrawer: React.FC = () => {
                         </div>
 
                         {/* Bottom Chat Composer */}
-                        <div className="p-3 border-t border-[#e5e7eb] dark:border-[#2a2a2a] bg-[#f5f5f5] dark:bg-[#141414] shrink-0">
+                        <div className="p-3 border-t border-slate-200 dark:border-[#2a2a2a] bg-[#F8FAFC] dark:bg-[#141414] shrink-0">
                             <div className="flex items-end gap-2">
                                 <textarea
                                     ref={composerRef}
@@ -1137,10 +1137,10 @@ const ZenCopilotDrawer: React.FC = () => {
                                             handleSendChat();
                                         }
                                     }}
-                                    placeholder={`Ask Zen* about ${
+                                    placeholder={`Ask Zen AI about ${
                                         user?.companyName || "company"
                                     } quotes, ARFs, work orders, or clients...`}
-                                    className="flex-1 resize-none rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-[#d4d4d4] dark:border-[#333333] focus:border-[#1f1f1f] dark:focus:border-white/50 focus:outline-none px-3 py-2 text-xs sm:text-[13px] text-foreground placeholder:text-muted-foreground"
+                                    className="flex-1 resize-none rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-slate-300 dark:border-[#333333] focus:border-[#1E3A8A] dark:focus:border-white/50 focus:outline-none px-3 py-2 text-xs sm:text-[13px] text-foreground placeholder:text-muted-foreground"
                                 />
                                 <button
                                     type="button"
@@ -1169,7 +1169,7 @@ const ZenCopilotDrawer: React.FC = () => {
                        ═══════════════════════════════════════════════════════════════════════ */
                     <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
                         {/* 1. Client Selector & Project Context */}
-                        <div className="rounded-lg border border-[#e5e7eb] dark:border-[#2a2a2a] bg-[#f5f5f5] dark:bg-[#141414] p-3.5 space-y-3">
+                        <div className="rounded-lg border border-slate-200 dark:border-[#2a2a2a] bg-[#F8FAFC] dark:bg-[#141414] p-3.5 space-y-3">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                                 <label className="text-[11px] font-bold uppercase tracking-[0.05em] text-foreground">
                                     1. Client & Historical Pricing Context
@@ -1180,7 +1180,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                         setUseCustomClientName((prev) => !prev);
                                         setSelectedSiteId("");
                                     }}
-                                    className="text-[11px] font-semibold text-[#e42b0c] hover:underline"
+                                    className="text-[11px] font-semibold text-[#1E3A8A] hover:underline"
                                 >
                                     {useCustomClientName
                                         ? "Select existing client instead"
@@ -1198,7 +1198,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                             setSelectedSiteId("");
                                         }}
                                         disabled={isLoadingCustomers}
-                                        className="w-full h-9 px-3 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-[#d4d4d4] dark:border-[#333333] text-xs text-foreground focus:outline-none focus:border-[#1f1f1f] dark:focus:border-white/50"
+                                        className="w-full h-9 px-3 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-slate-300 dark:border-[#333333] text-xs text-foreground focus:outline-none focus:border-[#1E3A8A] dark:focus:border-white/50"
                                     >
                                         <option value="">
                                             {isLoadingCustomers
@@ -1219,7 +1219,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                             onChange={(e) =>
                                                 setSelectedSiteId(e.target.value ? Number(e.target.value) : "")
                                             }
-                                            className="w-full h-9 px-3 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-[#d4d4d4] dark:border-[#333333] text-xs text-foreground focus:outline-none focus:border-[#1f1f1f] dark:focus:border-white/50"
+                                            className="w-full h-9 px-3 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-slate-300 dark:border-[#333333] text-xs text-foreground focus:outline-none focus:border-[#1E3A8A] dark:focus:border-white/50"
                                         >
                                             <option value="">-- Optional: Select client site --</option>
                                             {filteredSites.map((s) => (
@@ -1242,7 +1242,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                         value={customCustomerName}
                                         onChange={(e) => setCustomCustomerName(e.target.value)}
                                         placeholder={`Type new or walk-in client name (e.g., ${countryProfile.sampleClientPlaceholder})`}
-                                        className="w-full h-9 px-3 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-[#d4d4d4] dark:border-[#333333] text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#1f1f1f] dark:focus:border-white/50"
+                                        className="w-full h-9 px-3 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-slate-300 dark:border-[#333333] text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#1E3A8A] dark:focus:border-white/50"
                                     />
                                     <p className="text-[11px] text-muted-foreground">
                                         Creates a new client / draft quotation in one step using company-wide historical
@@ -1261,7 +1261,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                         value={quoteHeadline}
                                         onChange={(e) => setQuoteHeadline(e.target.value)}
                                         placeholder="e.g., Supply & Testing of Fire Alarm BOQ"
-                                        className="w-full h-9 px-3 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-[#d4d4d4] dark:border-[#333333] text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#1f1f1f] dark:focus:border-white/50"
+                                        className="w-full h-9 px-3 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-slate-300 dark:border-[#333333] text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#1E3A8A] dark:focus:border-white/50"
                                     />
                                 </div>
                                 <div>
@@ -1273,19 +1273,19 @@ const ZenCopilotDrawer: React.FC = () => {
                                         value={projectCode}
                                         onChange={(e) => setProjectCode(e.target.value)}
                                         placeholder="FPS"
-                                        className="w-full h-9 px-3 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-[#d4d4d4] dark:border-[#333333] text-xs font-semibold uppercase text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#1f1f1f] dark:focus:border-white/50"
+                                        className="w-full h-9 px-3 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-slate-300 dark:border-[#333333] text-xs font-semibold uppercase text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#1E3A8A] dark:focus:border-white/50"
                                     />
                                 </div>
                             </div>
                         </div>
 
                         {/* 2. Input Mode Switch (Upload File vs Paste BOQ Lines) */}
-                        <div className="rounded-lg border border-[#e5e7eb] dark:border-[#2a2a2a] bg-[#f5f5f5] dark:bg-[#141414] p-3.5 space-y-3">
+                        <div className="rounded-lg border border-slate-200 dark:border-[#2a2a2a] bg-[#F8FAFC] dark:bg-[#141414] p-3.5 space-y-3">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                                 <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-foreground">
                                     2. BOQ Source Input
                                 </span>
-                                <div className="inline-flex p-0.5 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-[#e5e7eb] dark:border-[#2a2a2a]">
+                                <div className="inline-flex p-0.5 rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-slate-200 dark:border-[#2a2a2a]">
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -1294,7 +1294,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                         }}
                                         className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
                                             boqInputMode === "file"
-                                                ? "bg-[#1f1f1f] text-white"
+                                                ? "bg-[#1E3A8A] text-white"
                                                 : "text-muted-foreground hover:text-foreground"
                                         }`}
                                     >
@@ -1308,7 +1308,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                         }}
                                         className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
                                             boqInputMode === "text"
-                                                ? "bg-[#1f1f1f] text-white"
+                                                ? "bg-[#1E3A8A] text-white"
                                                 : "text-muted-foreground hover:text-foreground"
                                         }`}
                                     >
@@ -1337,15 +1337,15 @@ const ZenCopilotDrawer: React.FC = () => {
                                         onClick={() => fileInputRef.current?.click()}
                                         className={`cursor-pointer rounded-lg border-2 border-dashed p-5 text-center transition-colors bg-[#ffffff] dark:bg-[#191919] ${
                                             isDragOver
-                                                ? "border-[#e42b0c] bg-[#e42b0c]/5"
-                                                : "border-[#d4d4d4] dark:border-[#333333] hover:border-[#1f1f1f] dark:hover:border-white/40"
+                                                ? "border-[#1E3A8A] bg-[#1E3A8A]/5"
+                                                : "border-slate-300 dark:border-[#333333] hover:border-[#1E3A8A] dark:hover:border-white/40"
                                         }`}
                                     >
                                         {selectedFile ? (
                                             <div className="flex items-center justify-between gap-3 text-left">
                                                 <div className="flex items-center gap-2.5 min-w-0">
-                                                    <div className="h-9 w-9 rounded-lg bg-[#1f1f1f] text-white flex items-center justify-center shrink-0">
-                                                        <FileText className="h-4 w-4 text-[#e42b0c]" />
+                                                    <div className="h-9 w-9 rounded-lg bg-[#1E3A8A] text-white flex items-center justify-center shrink-0">
+                                                        <FileText className="h-4 w-4 text-[#1E3A8A]" />
                                                     </div>
                                                     <div className="min-w-0">
                                                         <div className="text-xs font-semibold text-foreground truncate">
@@ -1370,8 +1370,8 @@ const ZenCopilotDrawer: React.FC = () => {
                                             </div>
                                         ) : (
                                             <div className="flex flex-col items-center gap-1.5">
-                                                <div className="h-9 w-9 rounded-lg bg-[#f5f5f5] dark:bg-[#141414] border border-[#e5e7eb] dark:border-[#2a2a2a] flex items-center justify-center">
-                                                    <Upload className="h-4 w-4 text-[#e42b0c]" />
+                                                <div className="h-9 w-9 rounded-lg bg-[#F8FAFC] dark:bg-[#141414] border border-slate-200 dark:border-[#2a2a2a] flex items-center justify-center">
+                                                    <Upload className="h-4 w-4 text-[#1E3A8A]" />
                                                 </div>
                                                 <div className="text-xs font-semibold text-foreground">
                                                     Drop BOQ file here or click to browse
@@ -1396,7 +1396,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                                 <button
                                                     type="button"
                                                     onClick={() => setBoqInputMode("text")}
-                                                    className="font-semibold text-[#e42b0c] hover:underline"
+                                                    className="font-semibold text-[#1E3A8A] hover:underline"
                                                 >
                                                     Paste BOQ Lines
                                                 </button>
@@ -1417,7 +1417,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                         placeholder={
                                             "1.1 | Addressable Smoke Detector | Nos | 12\n1.2 | Manual Call Point | Nos | 4"
                                         }
-                                        className="w-full rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-[#d4d4d4] dark:border-[#333333] focus:border-[#1f1f1f] dark:focus:border-white/50 focus:outline-none p-3 font-mono text-xs text-foreground placeholder:text-muted-foreground leading-relaxed"
+                                        className="w-full rounded-lg bg-[#ffffff] dark:bg-[#191919] border border-slate-300 dark:border-[#333333] focus:border-[#1E3A8A] dark:focus:border-white/50 focus:outline-none p-3 font-mono text-xs text-foreground placeholder:text-muted-foreground leading-relaxed"
                                     />
                                     <p className="text-[11px] text-muted-foreground">
                                         Paste rows directly from Excel, CSV, or tender schedules (pipe{" "}
@@ -1440,7 +1440,7 @@ const ZenCopilotDrawer: React.FC = () => {
                                                 setBoqInputMode("text");
                                                 setBoqError(null);
                                             }}
-                                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#e42b0c] hover:underline"
+                                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E3A8A] hover:underline"
                                         >
                                             <span>Switch to Paste BOQ Lines (works immediately) →</span>
                                         </button>
@@ -1477,10 +1477,10 @@ const ZenCopilotDrawer: React.FC = () => {
                         {boqResult && (
                             <div
                                 ref={boqResultRef}
-                                className="rounded-lg border border-[#e5e7eb] dark:border-[#2a2a2a] bg-[#f5f5f5] dark:bg-[#141414] p-4 space-y-3.5 elevation-1"
+                                className="rounded-lg border border-slate-200 dark:border-[#2a2a2a] bg-[#F8FAFC] dark:bg-[#141414] p-4 space-y-3.5 elevation-1"
                             >
                                 {/* Quote Header & Grand Total */}
-                                <div className="flex items-start justify-between gap-3 flex-wrap pb-3 border-b border-[#e5e7eb] dark:border-[#2a2a2a]">
+                                <div className="flex items-start justify-between gap-3 flex-wrap pb-3 border-b border-slate-200 dark:border-[#2a2a2a]">
                                     <div>
                                         <div className="text-[10px] font-bold uppercase tracking-[0.06em] text-emerald-700 dark:text-emerald-400">
                                             Draft Quotation Ready · {boqResult.totalLines} Lines
@@ -1541,9 +1541,9 @@ const ZenCopilotDrawer: React.FC = () => {
                                 </div>
 
                                 {/* Compact Scrollable Line-Item Preview Table */}
-                                <div className="max-h-64 overflow-y-auto rounded-lg border border-[#e5e7eb] dark:border-[#2a2a2a] bg-[#ffffff] dark:bg-[#191919] custom-scrollbar">
+                                <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200 dark:border-[#2a2a2a] bg-[#ffffff] dark:bg-[#191919] custom-scrollbar">
                                     <table className="w-full text-left border-collapse text-xs">
-                                        <thead className="sticky top-0 z-10 bg-[#f5f5f5] dark:bg-[#1f1f1f] border-b border-[#e5e7eb] dark:border-[#2a2a2a] text-[10px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">
+                                        <thead className="sticky top-0 z-10 bg-[#F8FAFC] dark:bg-[#1E3A8A] border-b border-slate-200 dark:border-[#2a2a2a] text-[10px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">
                                             <tr>
                                                 <th className="px-2.5 py-2">BOQ Item</th>
                                                 <th className="px-2 py-2 text-right whitespace-nowrap">Qty</th>

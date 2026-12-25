@@ -280,7 +280,7 @@ export const QrCodeSvg: React.FC<{ value: string; size?: number }> = ({ value, s
             height={size}
             viewBox={`0 0 ${total} ${total}`}
             shapeRendering="crispEdges"
-            className="rounded-lg border border-[#e5e7eb] bg-white shadow-xs"
+            className="rounded-lg border border-slate-200 bg-white shadow-xs"
             aria-label="Authenticator TOTP QR Code"
         >
             <rect width={total} height={total} fill="#ffffff" />

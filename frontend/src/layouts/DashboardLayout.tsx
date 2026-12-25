@@ -29,7 +29,7 @@ export const DashboardLayout = () => {
         recordRecentPage(location.pathname);
     }, [location.pathname]);
 
-    // Handle resize (Chromebooks, split-screen, mobile rotation) & buffer early Zen* open events while lazy chunk downloads
+    // Handle resize (Chromebooks, split-screen, mobile rotation) & buffer early Zen AI open events while lazy chunk downloads
     useEffect(() => {
         const handleResize = () => {
             if (window.innerWidth >= 1024) {

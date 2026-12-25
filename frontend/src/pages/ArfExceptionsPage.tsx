@@ -109,7 +109,7 @@ const ArfExceptionsPage = () => {
                             <p><strong>Reason:</strong> {selectedRequest.reason}</p>
                             
                             <div>
-                                <label className="block text-sm font-medium mb-1">Comment (Compulsory) *</label>
+                                <label className="block text-sm font-medium mb-1">Comment (Compulsory)</label>
                                 <textarea 
                                     className="w-full border rounded-md p-2 h-24"
                                     value={comment}

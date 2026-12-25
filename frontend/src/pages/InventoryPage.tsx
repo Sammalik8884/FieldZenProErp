@@ -733,7 +733,7 @@ export const InventoryPage = () => {
 
                         <form onSubmit={handleCreateWarehouse} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">Warehouse Name *</label>
+                                <label className="block text-sm font-medium mb-1">Warehouse Name</label>
                                 <input
                                     type="text"
                                     required
@@ -796,7 +796,7 @@ export const InventoryPage = () => {
 
                         <form onSubmit={handleUpdateWarehouse} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">Warehouse Name *</label>
+                                <label className="block text-sm font-medium mb-1">Warehouse Name</label>
                                 <input
                                     type="text"
                                     required

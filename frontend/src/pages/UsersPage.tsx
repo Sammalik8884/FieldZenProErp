@@ -320,7 +320,7 @@ export const UsersPage = () => {
 
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 <div>
-                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Full Name *</label>
+                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Full Name</label>
                                     <input
                                         type="text" required
                                         value={formData.fullName} onChange={e => setFormData({ ...formData, fullName: e.target.value })}
@@ -329,7 +329,7 @@ export const UsersPage = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Email Address *</label>
+                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Email Address</label>
                                     <input
                                         type="email" required disabled={isEditMode}
                                         value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })}
@@ -339,7 +339,7 @@ export const UsersPage = () => {
                                 </div>
                                 {!isEditMode && (
                                     <div>
-                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Temporary Password *</label>
+                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Temporary Password</label>
                                         <input
                                             type="password" required={!isEditMode} minLength={6}
                                             value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })}
@@ -362,7 +362,7 @@ export const UsersPage = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Assign Roles *</label>
+                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Assign Roles</label>
                                     <div className="relative">
                                         <button
                                             type="button"
@@ -407,7 +407,7 @@ export const UsersPage = () => {
                                 </div>
                                 {(formData.roles.includes("Procurement Executive") || formData.roles.includes("Site Supervisor")) && (
                                     <div>
-                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Assign Site *</label>
+                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Assign Site</label>
                                         {!isAddingCustomSite ? (
                                             <div className="flex gap-2">
                                                 <SearchableObjectSelect
@@ -479,7 +479,7 @@ export const UsersPage = () => {
                                 )}
                                 {formData.roles.includes("Regional Head") && (
                                     <div>
-                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Assign Region *</label>
+                                        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Assign Region</label>
                                         {!isAddingCustomRegion ? (
                                             <div className="flex gap-2">
                                                 <select

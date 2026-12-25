@@ -180,7 +180,7 @@ export const SubscriptionPlansPage: React.FC = () => {
     if (isLoading) {
         return (
             <div className="flex h-full min-h-[60vh] items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin text-[#e42b0c]" />
+                <Loader2 className="h-8 w-8 animate-spin text-[#1E3A8A]" />
             </div>
         );
     }
@@ -192,7 +192,7 @@ export const SubscriptionPlansPage: React.FC = () => {
                     Plans &amp; Billing
                 </span>
                 <h1 className="mb-3 text-3xl font-semibold tracking-tight text-foreground lg:text-4xl">
-                    Choose your plan<span className="text-[#e42b0c]">*</span>
+                    Choose your plan
                 </h1>
                 <p className="mx-auto max-w-2xl text-base text-muted-foreground">
                     Priced in {pricing.currency} for {countryProfile.name}. No hidden fees - upgrade or change tier any time.
@@ -206,7 +206,7 @@ export const SubscriptionPlansPage: React.FC = () => {
                     data-testid="current-plan-banner"
                 >
                     <div className="flex items-center gap-4">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#1f1f1f] text-white">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#1E3A8A] text-white">
                             <Shield className="h-5 w-5" />
                         </div>
                         <div>
@@ -237,11 +237,11 @@ export const SubscriptionPlansPage: React.FC = () => {
                             data-testid={`plan-card-${tier.key}`}
                             style={cardStyle}
                             className={`relative flex flex-col rounded-lg border bg-card p-6 ${
-                                tier.popular ? "border-[#e42b0c]" : "border-border"
+                                tier.popular ? "border-[#1E3A8A]" : "border-border"
                             }`}
                         >
                             {tier.popular && (
-                                <span className="absolute -top-3 left-6 rounded-lg bg-[#e42b0c] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">
+                                <span className="absolute -top-3 left-6 rounded-lg bg-[#1E3A8A] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">
                                     Most Popular
                                 </span>
                             )}
@@ -259,12 +259,12 @@ export const SubscriptionPlansPage: React.FC = () => {
 
                             <ul className="mb-6 flex-1 space-y-3 text-sm text-foreground">
                                 <li className="flex items-start gap-2.5">
-                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#e42b0c]" />
+                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
                                     <span className="font-medium">{tier.users}</span>
                                 </li>
                                 {tier.features.map((f) => (
                                     <li key={f} className="flex items-start gap-2.5">
-                                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#e42b0c]" />
+                                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3A8A]" />
                                         <span>{f}</span>
                                     </li>
                                 ))}
@@ -279,8 +279,8 @@ export const SubscriptionPlansPage: React.FC = () => {
                                     current
                                         ? "bg-secondary text-muted-foreground"
                                         : tier.popular
-                                          ? "bg-[#e42b0c] text-white hover:bg-[#c92409] disabled:opacity-60"
-                                          : "border border-[#101828] bg-card text-[#101828] hover:bg-secondary disabled:opacity-60 dark:border-white dark:text-white"
+                                          ? "bg-[#1E3A8A] text-white hover:bg-[#1E40AF] disabled:opacity-60"
+                                          : "border border-[#101828] bg-card text-[#0F172A] hover:bg-secondary disabled:opacity-60 dark:border-white dark:text-white"
                                 }`}
                             >
                                 {busy ? (
@@ -300,7 +300,7 @@ export const SubscriptionPlansPage: React.FC = () => {
             </div>
 
             <div className="mt-10 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                <Zap className="h-4 w-4 text-[#e42b0c]" />
+                <Zap className="h-4 w-4 text-[#1E3A8A]" />
                 <p>Card payments are processed securely. Bank transfer and assisted activation available in your region.</p>
             </div>
 
@@ -387,7 +387,7 @@ export const SubscriptionPlansPage: React.FC = () => {
                                 type="button"
                                 data-testid="activation-email"
                                 onClick={handleEmailRequest}
-                                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#e42b0c] px-5 text-sm font-semibold uppercase tracking-[0.025em] text-white hover:bg-[#c92409]"
+                                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#1E3A8A] px-5 text-sm font-semibold uppercase tracking-[0.025em] text-white hover:bg-[#1E40AF]"
                             >
                                 <Mail className="h-4 w-4" />
                                 Email Activation Request

@@ -16,7 +16,7 @@ const getActionBadgeClass = (action: string): string => {
     if (a.includes("paid") || a.includes("create") || a.includes("reactivat") || a.includes("restore")) {
         return "bg-emerald-50 text-emerald-800 border-emerald-200";
     }
-    return "bg-[#f5f5f5] text-[#101828] border-[#e5e7eb]";
+    return "bg-[#F8FAFC] text-[#0F172A] border-slate-200";
 };
 
 export const PlatformAuditPage: React.FC = () => {
@@ -60,7 +60,7 @@ export const PlatformAuditPage: React.FC = () => {
             {/* Header */}
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-[#101828]">
+                    <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
                         Platform Security & Audit Trail
                     </h1>
                     <p className="text-sm text-[#4a5565] mt-0.5">
@@ -71,7 +71,7 @@ export const PlatformAuditPage: React.FC = () => {
                 <button
                     type="button"
                     onClick={loadAudit}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e5e7eb] bg-white hover:bg-[#f5f5f5] text-xs font-semibold text-[#364153] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#364153] cursor-pointer"
                 >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Refresh</span>
@@ -79,7 +79,7 @@ export const PlatformAuditPage: React.FC = () => {
             </div>
 
             {/* Filter Bar */}
-            <div className="bg-white border border-[#e5e7eb] rounded-lg p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shadow-2xs">
+            <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shadow-2xs">
                 <div className="relative flex-1">
                     <Search className="w-4 h-4 text-[#8a8a8a] absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
@@ -87,13 +87,13 @@ export const PlatformAuditPage: React.FC = () => {
                         value={searchInput}
                         onChange={(e) => setSearchInput(e.target.value)}
                         placeholder="Search action, operator email, support reason, or IP..."
-                        className="w-full rounded-lg border border-[#e5e7eb] pl-10 pr-8 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 pl-10 pr-8 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                     />
                     {searchInput && (
                         <button
                             type="button"
                             onClick={() => setSearchInput("")}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8a8a8a] hover:text-[#101828]"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8a8a8a] hover:text-[#0F172A]"
                         >
                             <X className="w-3.5 h-3.5" />
                         </button>
@@ -106,13 +106,13 @@ export const PlatformAuditPage: React.FC = () => {
                     value={tenantIdInput}
                     onChange={(e) => setTenantIdInput(e.target.value)}
                     placeholder="Tenant ID #"
-                    className="sm:w-36 rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                    className="sm:w-36 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                 />
 
                 <select
                     value={limit}
                     onChange={(e) => setLimit(Number(e.target.value))}
-                    className="sm:w-36 rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                    className="sm:w-36 rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1E3A8A]"
                 >
                     <option value={50}>Latest 50</option>
                     <option value={100}>Latest 100</option>
@@ -121,10 +121,10 @@ export const PlatformAuditPage: React.FC = () => {
             </div>
 
             {/* Audit Logs Table */}
-            <div className="bg-white border border-[#e5e7eb] rounded-lg overflow-hidden shadow-2xs">
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-2xs">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                        <thead className="bg-[#f5f5f5] border-b border-[#e5e7eb] text-[#4a5565] uppercase tracking-wider font-semibold">
+                        <thead className="bg-[#F8FAFC] border-b border-slate-200 text-[#4a5565] uppercase tracking-wider font-semibold">
                             <tr>
                                 <th className="px-4 py-3">Timestamp</th>
                                 <th className="px-4 py-3">Operator</th>
@@ -138,7 +138,7 @@ export const PlatformAuditPage: React.FC = () => {
                             {loading ? (
                                 <tr>
                                     <td colSpan={6} className="py-16 text-center text-[#676767]">
-                                        <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-[#e42b0c]" />
+                                        <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-[#1E3A8A]" />
                                         Loading audit trail...
                                     </td>
                                 </tr>
@@ -146,7 +146,7 @@ export const PlatformAuditPage: React.FC = () => {
                                 <tr>
                                     <td colSpan={6} className="py-16 text-center text-[#676767]">
                                         <ScrollText className="w-8 h-8 mx-auto mb-2 text-[#d4d4d4]" />
-                                        <div className="font-semibold text-sm text-[#101828]">
+                                        <div className="font-semibold text-sm text-[#0F172A]">
                                             No audit log entries found
                                         </div>
                                     </td>
@@ -164,11 +164,11 @@ export const PlatformAuditPage: React.FC = () => {
                                     const ts = entry.createdAt || entry.timestamp;
 
                                     return (
-                                        <tr key={entry.id ?? idx} className="hover:bg-[#f5f5f5]/60">
+                                        <tr key={entry.id ?? idx} className="hover:bg-[#F8FAFC]/60">
                                             <td className="px-4 py-3 whitespace-nowrap text-[#4a5565]">
                                                 {formatPlatformDateTime(ts)}
                                             </td>
-                                            <td className="px-4 py-3 font-semibold text-[#101828]">
+                                            <td className="px-4 py-3 font-semibold text-[#0F172A]">
                                                 {actor}
                                             </td>
                                             <td className="px-4 py-3">
@@ -184,7 +184,7 @@ export const PlatformAuditPage: React.FC = () => {
                                                 {entry.tenantId ? (
                                                     <Link
                                                         to={`/platform/companies/${entry.tenantId}`}
-                                                        className="font-semibold text-[#e42b0c] hover:underline"
+                                                        className="font-semibold text-[#1E3A8A] hover:underline"
                                                     >
                                                         {company
                                                             ? `${company} (#${entry.tenantId})`

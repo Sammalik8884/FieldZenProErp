@@ -571,7 +571,7 @@ export const WorkOrdersPage = () => {
                             </div>
                             <form onSubmit={handleCreateSubmit} className="space-y-4">
                                 <div>
-                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Contract *</label>
+                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Contract</label>
                                     <select
                                         required
                                         value={createForm.contractId || 0}
@@ -585,7 +585,7 @@ export const WorkOrdersPage = () => {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Description *</label>
+                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Description</label>
                                     <textarea
                                         required
                                         value={createForm.description}

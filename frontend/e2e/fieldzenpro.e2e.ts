@@ -42,21 +42,35 @@ let atlasProductId = 0;
 let atlasQuoteNumber = "";
 
 test.describe.serial("FieldZenPro v2.0 Full Real-Browser E2E QA", () => {
-    test("1. Public Orderful marketing pages render cleanly with zero legacy MyTech branding", async ({ page }) => {
+    test("1. Public FieldZenPro-style marketing pages & Interactive Live ERP Sandbox render cleanly with zero '*' and zero legacy MyTech branding", async ({ page }) => {
         const pageErrors: string[] = [];
         page.on("pageerror", (err) => pageErrors.push(err.message));
 
-        for (const path of ["/landing.html", "/about.html", "/blog.html"]) {
+        for (const path of ["/landing.html", "/about.html", "/blog.html", "/security.html", "/roadmap.html"]) {
             const resp = await page.goto(path, { waitUntil: "domcontentloaded" });
             expect(resp?.status(), `HTTP status for ${path}`).toBe(200);
             const bodyText = await page.locator("body").innerText();
-            expect(bodyText).toContain("FieldZenPro");
+            expect(bodyText).toContain("FzpERP");
             expect(bodyText.toLowerCase()).not.toContain("mytech");
+            expect(bodyText, `Visible '*' found on ${path}`).not.toContain("*");
         }
 
         await page.goto("/landing.html", { waitUntil: "domcontentloaded" });
         const htmlContent = await page.content();
-        expect(htmlContent).toContain("#e42b0c");
+        expect(htmlContent).toContain("#1E3A8A");
+        expect(htmlContent).not.toContain("#e42b0c");
+
+        // Exercise all 4 tabs of the embedded Interactive Live ERP Sandbox
+        await page.getByRole("button", { name: /2\. ARF & Finance Approvals/i }).click();
+        await expect(page.locator("#panel-arf")).toBeVisible();
+        await page.getByRole("button", { name: /3\. Multi-Warehouse & POs/i }).click();
+        await expect(page.locator("#panel-inventory")).toBeVisible();
+        await page.getByRole("button", { name: /4\. Zen AI ERP Copilot/i }).click();
+        await expect(page.locator("#panel-copilot")).toBeVisible();
+        await page.getByRole("button", { name: /Summarize pending ARFs/i }).click();
+        await expect(page.locator("#zenLog")).toContainText("ARF");
+
+        expect(await page.locator("body").innerText()).not.toContain("*");
         expect(pageErrors).toEqual([]);
     });
 
@@ -72,7 +86,8 @@ test.describe.serial("FieldZenPro v2.0 Full Real-Browser E2E QA", () => {
 
         // Register Atlas Engineering via real /signup UI (explicitly selecting Pakistan so test is timezone-independent)
         await page.goto("/signup");
-        await expect(page.getByRole("heading", { name: /Start with FieldZenPro/i })).toBeVisible();
+        await expect(page.getByRole("heading", { name: /Start with FzpERP/i })).toBeVisible();
+        expect(await page.locator("body").innerText()).not.toContain("*");
         await page.locator("#signup-fullname").fill("Bilal Ahmed");
         await page.locator("#signup-company").fill("Atlas Engineering Pakistan");
         await page.getByTestId("signup-country-select").selectOption("PK");
@@ -82,7 +97,8 @@ test.describe.serial("FieldZenPro v2.0 Full Real-Browser E2E QA", () => {
 
         // Wait for redirect to /login
         await page.waitForURL("**/login", { timeout: 15_000 });
-        await expect(page.getByRole("heading", { name: /Sign in to FieldZenPro/i })).toBeVisible();
+        await expect(page.getByRole("heading", { name: /Sign in to FzpERP/i })).toBeVisible();
+        expect(await page.locator("body").innerText()).not.toContain("*");
 
         // Sign in via real /login UI
         await page.locator("#login-email").fill("ceo.atlas@fieldzenpro.test");
@@ -492,7 +508,7 @@ test.describe.serial("FieldZenPro v2.0 Full Real-Browser E2E QA", () => {
 
         // 1. Register US Fire & HVAC company via real /signup UI selecting United States (US)
         await page.goto("/signup");
-        await expect(page.getByRole("heading", { name: /Start with FieldZenPro/i })).toBeVisible();
+        await expect(page.getByRole("heading", { name: /Start with FzpERP/i })).toBeVisible();
         await page.locator("#signup-fullname").fill("Marcus Vance");
         await page.locator("#signup-company").fill("Lone Star Fire & HVAC LLC");
         await page.getByTestId("signup-country-select").selectOption("US");
@@ -598,6 +614,8 @@ test.describe.serial("FieldZenPro v2.0 Full Real-Browser E2E QA", () => {
         for (const route of ["/dashboard", "/products", "/quotations", "/invoices", "/expenses", "/work-orders", "/project-documents"]) {
             await page.goto(route);
             await expect(page.locator("main")).toBeVisible();
+            const fullBodyText = await page.locator("body").innerText();
+            expect(fullBodyText, `Route ${route} leaked visible '*'`).not.toContain("*");
             const text = await page.locator("main").innerText();
             for (const forbidden of [...pkOnlyTerms, "PKR"]) {
                 expect(text, `Route ${route} leaked "${forbidden}" for US company`).not.toContain(forbidden);

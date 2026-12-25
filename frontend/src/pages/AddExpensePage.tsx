@@ -562,7 +562,7 @@ export const AddExpensePage = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                     {/* Site/Office Selection */}
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Select site or office for expense *</label>
+                        <label className="text-sm font-medium">Select site or office for expense</label>
                         <SearchableObjectSelect
                             options={[
                                 ...sites.map((s: any) => ({ label: `Site: ${s.name} (${s.customerName || "No Client"})`, value: `site_${s.id}`, type: 'site' })),
@@ -627,7 +627,7 @@ export const AddExpensePage = () => {
                         
                         {!isPaidByDebt && (
                             <div className="space-y-2">
-                                <label className="text-sm font-medium">Select Approved ARF *</label>
+                                <label className="text-sm font-medium">Select Approved ARF</label>
                             <div className={`relative rounded-md transition-colors ${arfBoxClass}`}>
                                 <SearchableObjectSelect
                                     options={allArfs.filter(a => {
@@ -904,7 +904,7 @@ export const AddExpensePage = () => {
                 >
                     <button
                         onClick={() => setSelectedImage(null)}
-                        className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-black/80 text-white rounded-full transition-colors z-10"
+                        className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-[#1E40AF]/80 text-white rounded-full transition-colors z-10"
                     >
                         <X className="h-6 w-6" />
                     </button>
@@ -914,7 +914,7 @@ export const AddExpensePage = () => {
                         download
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="absolute top-4 right-16 p-2 bg-black/50 hover:bg-black/80 text-white rounded-full transition-colors z-10 flex items-center gap-2 px-4"
+                        className="absolute top-4 right-16 p-2 bg-black/50 hover:bg-[#1E40AF]/80 text-white rounded-full transition-colors z-10 flex items-center gap-2 px-4"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <Download className="h-4 w-4" />

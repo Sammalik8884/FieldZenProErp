@@ -227,7 +227,7 @@ export function StoreToolsPage() {
                 </div>
                 <button
                     onClick={handleSearch}
-                    className="bg-gray-900 text-white px-6 py-2 rounded-lg hover:bg-gray-800 transition-colors"
+                    className="bg-[#1E3A8A] text-white px-6 py-2 rounded-lg hover:bg-[#1E40AF] transition-colors"
                 >
                     Search
                 </button>
@@ -315,7 +315,7 @@ export function StoreToolsPage() {
                         <p className="text-gray-600 mb-6">{modalMessage.text}</p>
                         <button
                             onClick={() => setModalMessage(null)}
-                            className="w-full px-4 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+                            className="w-full px-4 py-2 bg-[#1E3A8A] text-white rounded-lg hover:bg-[#1E40AF] transition-colors font-medium"
                         >
                             OK
                         </button>

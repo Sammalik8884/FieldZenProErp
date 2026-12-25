@@ -118,7 +118,7 @@ export const ItemProcurementModal: React.FC<ItemProcurementModalProps> = ({
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Select Site *
+                                    Select Site
                                 </label>
                                 <select
                                     value={siteId}
@@ -134,7 +134,7 @@ export const ItemProcurementModal: React.FC<ItemProcurementModalProps> = ({
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Date *
+                                    Date
                                 </label>
                                 <input
                                     type="date"
@@ -189,8 +189,8 @@ export const ItemProcurementModal: React.FC<ItemProcurementModalProps> = ({
                                     <thead>
                                         <tr className="bg-gray-50 border-b border-gray-200 text-gray-700 text-sm">
                                             <th className="p-3 w-16 font-medium">No.</th>
-                                            <th className="p-3 font-medium">Item Name *</th>
-                                            <th className="p-3 w-32 font-medium">Quantity *</th>
+                                            <th className="p-3 font-medium">Item Name</th>
+                                            <th className="p-3 w-32 font-medium">Quantity</th>
                                             <th className="p-3 font-medium">Remarks</th>
                                             <th className="p-3 w-16 text-center font-medium">Action</th>
                                         </tr>

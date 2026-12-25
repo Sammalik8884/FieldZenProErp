@@ -15,7 +15,7 @@ export const SubscriptionSuccessPage: React.FC = () => {
     }, [sessionId]);
 
     return (
-        <div className="flex min-h-[100dvh] items-center justify-center bg-[#f5f5f5] p-4 dark:bg-[#141414]">
+        <div className="flex min-h-[100dvh] items-center justify-center bg-[#F8FAFC] p-4 dark:bg-[#141414]">
             <div
                 className="w-full max-w-md rounded-lg border border-border bg-card p-8 text-center"
                 style={{ boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px" }}
@@ -32,7 +32,7 @@ export const SubscriptionSuccessPage: React.FC = () => {
 
                 <button
                     onClick={() => navigate("/dashboard")}
-                    className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#e42b0c] text-sm font-semibold uppercase tracking-[0.025em] text-white transition-colors hover:bg-[#c92409]"
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#1E3A8A] text-sm font-semibold uppercase tracking-[0.025em] text-white transition-colors hover:bg-[#1E40AF]"
                 >
                     Go to Dashboard
                     <ArrowRight className="h-4 w-4" />

@@ -33,8 +33,8 @@ export const ImpersonationBanner: React.FC = () => {
         <div
             className={`w-full z-50 px-4 py-2 text-xs sm:text-sm font-medium flex flex-wrap items-center justify-between gap-2 border-b ${
                 readOnly
-                    ? "bg-[#1f1f1f] text-white border-[#364153]"
-                    : "bg-[#e42b0c] text-white border-[#b91c1c]"
+                    ? "bg-[#1E3A8A] text-white border-[#364153]"
+                    : "bg-[#1E3A8A] text-white border-[#b91c1c]"
             }`}
         >
             <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -73,8 +73,8 @@ export const ImpersonationBanner: React.FC = () => {
                 onClick={handleEndSession}
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
                     readOnly
-                        ? "bg-[#e42b0c] hover:bg-[#cf2609] text-white"
-                        : "bg-[#1f1f1f] hover:bg-black text-white"
+                        ? "bg-[#1E3A8A] hover:bg-[#1E40AF] text-white"
+                        : "bg-[#1E3A8A] hover:bg-[#1E40AF] text-white"
                 }`}
             >
                 {hasPlatformSession ? (

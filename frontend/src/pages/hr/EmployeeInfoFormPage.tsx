@@ -95,7 +95,7 @@ export default function EmployeeInfoFormPage() {
                         onClick={() => setFormData({ ...formData, employmentType: "Temporary Employee" })}
                         className="flex flex-col items-center justify-center p-10 bg-card border border-border rounded-lg hover:border-[#101828] transition-all group"
                     >
-                        <div className="h-14 w-14 bg-[#f5f5f5] border border-border text-foreground rounded-lg flex items-center justify-center mb-4">
+                        <div className="h-14 w-14 bg-[#F8FAFC] border border-border text-foreground rounded-lg flex items-center justify-center mb-4">
                             <UserCheck size={28} />
                         </div>
                         <h2 className="text-xl font-semibold text-foreground">Temporary Employee</h2>
@@ -104,9 +104,9 @@ export default function EmployeeInfoFormPage() {
 
                     <button 
                         onClick={() => setFormData({ ...formData, employmentType: "Permanent Employee" })}
-                        className="flex flex-col items-center justify-center p-10 bg-card border border-border rounded-lg hover:border-[#e42b0c] transition-all group"
+                        className="flex flex-col items-center justify-center p-10 bg-card border border-border rounded-lg hover:border-[#1E3A8A] transition-all group"
                     >
-                        <div className="h-14 w-14 bg-[#1f1f1f] text-white rounded-lg flex items-center justify-center mb-4">
+                        <div className="h-14 w-14 bg-[#1E3A8A] text-white rounded-lg flex items-center justify-center mb-4">
                             <UserPlus size={28} />
                         </div>
                         <h2 className="text-xl font-semibold text-foreground">Permanent Employee</h2>
@@ -165,7 +165,7 @@ export default function EmployeeInfoFormPage() {
                     </p>
                 </div>
                 <div className="ml-auto">
-                    <button onClick={handleSave} disabled={isSaving} className="flex items-center gap-2 px-4 py-2 bg-[#e42b0c] text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50">
+                    <button onClick={handleSave} disabled={isSaving} className="flex items-center gap-2 px-4 py-2 bg-[#1E3A8A] text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50">
                         <Save size={16} /> {isSaving ? "Saving..." : "Save Record"}
                     </button>
                 </div>
@@ -272,7 +272,7 @@ export default function EmployeeInfoFormPage() {
                 <Link to="/hr/employees" className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm font-medium">
                     <List size={16} /> Go to Employee Details List
                 </Link>
-                <button onClick={handleSave} disabled={isSaving} className="px-4 py-2 bg-[#e42b0c] text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50">
+                <button onClick={handleSave} disabled={isSaving} className="px-4 py-2 bg-[#1E3A8A] text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50">
                     {isSaving ? "Saving..." : "Save Record"}
                 </button>
             </div>

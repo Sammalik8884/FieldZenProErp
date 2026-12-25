@@ -495,7 +495,7 @@ const AmountRequestFormPage = () => {
                     >
                         <button
                             onClick={() => setSelectedImage(null)}
-                            className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-black/80 text-white rounded-full transition-colors z-10"
+                            className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-[#1E40AF]/80 text-white rounded-full transition-colors z-10"
                         >
                             <X className="h-6 w-6" />
                         </button>
@@ -504,7 +504,7 @@ const AmountRequestFormPage = () => {
                             download
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="absolute top-4 right-16 p-2 bg-black/50 hover:bg-black/80 text-white rounded-full transition-colors z-10 flex items-center gap-2 px-4"
+                            className="absolute top-4 right-16 p-2 bg-black/50 hover:bg-[#1E40AF]/80 text-white rounded-full transition-colors z-10 flex items-center gap-2 px-4"
                             onClick={(e) => e.stopPropagation()}
                         >
                             <Download className="h-4 w-4" />

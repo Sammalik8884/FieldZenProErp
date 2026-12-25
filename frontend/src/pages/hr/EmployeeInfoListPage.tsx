@@ -63,8 +63,8 @@ export default function EmployeeInfoListPage() {
 
         return (
             <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                <div className="bg-white dark:bg-gray-900 rounded-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl relative">
-                    <div className="sticky top-0 bg-white dark:bg-gray-900 border-b p-4 flex justify-between items-center z-10">
+                <div className="bg-white dark:bg-[#1E3A8A] rounded-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl relative">
+                    <div className="sticky top-0 bg-white dark:bg-[#1E3A8A] border-b p-4 flex justify-between items-center z-10">
                         <h2 className="text-xl font-bold">Employee Information</h2>
                         <button onClick={() => setSelectedEmployee(null)} className="p-2 hover:bg-gray-100 rounded-full">
                             <X size={20} />

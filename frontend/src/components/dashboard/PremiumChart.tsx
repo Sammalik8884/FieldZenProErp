@@ -35,7 +35,7 @@ interface PremiumChartProps {
 }
 
 /* Orderful Industrial Command Deck Chart Palette */
-const PIE_COLORS = ["#e42b0c", "#101828", "#364153", "#676767", "#16a34a", "#d97706", "#2563eb"];
+const PIE_COLORS = ["#1E3A8A", "#101828", "#364153", "#676767", "#16a34a", "#d97706", "#2563eb"];
 
 const CustomTooltip = ({ active, payload, label, valuePrefix = "", valueSuffix = "" }: any) => {
     if (!active || !payload?.length) return null;
@@ -77,7 +77,7 @@ export const PremiumChart: React.FC<PremiumChartProps> = ({
     subtitle,
     data,
     defaultType = "area",
-    color = "#e42b0c",
+    color = "#1E3A8A",
     allowedTypes = ["line", "bar", "area"],
     valuePrefix = "",
     valueSuffix = "",
@@ -228,7 +228,7 @@ export const PremiumChart: React.FC<PremiumChartProps> = ({
                             onClick={() => setChartType(t)}
                             className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
                                 chartType === t
-                                    ? "bg-[#1f1f1f] text-white dark:bg-white dark:text-[#101828]"
+                                    ? "bg-[#1E3A8A] text-white dark:bg-white dark:text-[#0F172A]"
                                     : "text-muted-foreground hover:text-foreground"
                             }`}
                         >

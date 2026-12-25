@@ -255,16 +255,10 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                     className={cn(
                         "relative flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[13px] transition-colors",
                         isActive
-                            ? "bg-[#101828]/[0.05] dark:bg-white/[0.08] text-foreground font-semibold"
-                            : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground font-medium"
+                            ? "bg-blue-50 text-primary border border-blue-200 font-bold"
+                            : "text-slate-700 hover:bg-slate-100 hover:text-slate-950 font-medium border border-transparent"
                     )}
                 >
-                    {isActive && (
-                        <span
-                            className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-[#e42b0c]"
-                            aria-hidden="true"
-                        />
-                    )}
                     <span className="flex items-center gap-2.5 min-w-0">
                         <Icon
                             className={cn(
@@ -343,14 +337,19 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                     )}
                     title={brandName}
                 >
-                    <div className="h-7 w-7 rounded-lg bg-[#1f1f1f] dark:bg-primary flex items-center justify-center text-white font-black text-xs tracking-tighter shrink-0">
+                    <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-white font-extrabold text-xs tracking-tight shrink-0 shadow-xs">
                         {brandInitials}
                     </div>
-                    <div className="flex items-baseline min-w-0">
-                        <span className="text-[15px] font-bold tracking-[-0.02em] text-foreground truncate">
-                            {brandName}
+                    <div className="leading-tight min-w-0">
+                        <span className="text-[15px] font-extrabold tracking-tight block truncate">
+                            <span className="text-primary">Fzp</span>
+                            <span className="text-orange-500">ERP</span>
                         </span>
-                        <span className="text-primary font-bold text-[15px] ml-0.5 shrink-0">*</span>
+                        {user?.companyName?.trim() && (
+                            <span className="text-[10.5px] font-bold text-slate-500 block truncate max-w-[135px]">
+                                {brandName}
+                            </span>
+                        )}
                     </div>
                 </button>
 
@@ -432,13 +431,10 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                                         className={cn(
                                             "relative w-10 h-9 rounded-lg flex items-center justify-center transition-colors",
                                             isActive
-                                                ? "bg-[#101828]/[0.06] dark:bg-white/[0.09] text-primary"
+                                                ? "bg-blue-50 text-primary border border-blue-200"
                                                 : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                                         )}
                                     >
-                                        {isActive && (
-                                            <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-[#e42b0c]" />
-                                        )}
                                         <Icon className="h-4 w-4" />
                                     </NavLink>
                                 );
@@ -482,13 +478,10 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                                 className={cn(
                                     "relative w-10 h-9 rounded-lg flex items-center justify-center transition-colors",
                                     isGroupActive
-                                        ? "bg-[#101828]/[0.06] dark:bg-white/[0.09] text-primary"
+                                        ? "bg-blue-50 text-primary border border-blue-200"
                                         : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                                 )}
                             >
-                                {isGroupActive && (
-                                    <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-[#e42b0c]" />
-                                )}
                                 <GroupIcon className="h-4 w-4" />
                                 {groupCount > 0 && (
                                     <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary" />
@@ -591,10 +584,10 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                     )}
                 >
                     <div
-                        className="h-8 w-8 rounded-lg bg-[#1f1f1f] dark:bg-secondary border border-border flex items-center justify-center shrink-0"
+                        className="h-8 w-8 rounded-full bg-blue-100 border border-blue-200 flex items-center justify-center shrink-0"
                         title={`${user?.fullName || "User"} (${user?.email || ""})`}
                     >
-                        <span className="text-white dark:text-foreground font-semibold text-xs">
+                        <span className="text-primary font-extrabold text-xs">
                             {user?.fullName?.[0]?.toUpperCase() || "U"}
                         </span>
                     </div>

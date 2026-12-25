@@ -164,7 +164,7 @@ const router = createBrowserRouter(
                 element={
                     <Suspense
                         fallback={
-                            <div className="min-h-screen bg-[#1f1f1f] text-white flex items-center justify-center text-sm font-medium tracking-wide">
+                            <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center text-sm font-medium tracking-wide">
                                 Loading Platform Control Center...
                             </div>
                         }

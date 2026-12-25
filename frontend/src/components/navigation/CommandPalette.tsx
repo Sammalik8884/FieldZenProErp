@@ -39,7 +39,7 @@ export const CommandPalette: React.FC = () => {
         [hasRole, hasCapability, hasFeature, isModuleEnabled]
     );
 
-    // Global keyboard shortcuts (Ctrl/Cmd+K for palette, Ctrl/Cmd+J for Zen* AI Copilot) & custom event trigger
+    // Global keyboard shortcuts (Ctrl/Cmd+K for palette, Ctrl/Cmd+J for Zen AI Copilot) & custom event trigger
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -415,7 +415,7 @@ export const CommandPalette: React.FC = () => {
                             </span>
                         </div>
                         <span className="hidden sm:inline font-medium tracking-tight">
-                            Orderful Command Deck
+                            FzpERP Workspace
                         </span>
                     </div>
                 </Command>

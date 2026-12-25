@@ -81,7 +81,7 @@ export const PlatformAnnouncementsPage: React.FC = () => {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold tracking-tight text-[#101828]">
+                <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
                     Platform Broadcast Announcements
                 </h1>
                 <p className="text-sm text-[#4a5565] mt-0.5">
@@ -93,10 +93,10 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                 {/* Create Form (5 cols) */}
                 <form
                     onSubmit={handlePublish}
-                    className="lg:col-span-5 bg-white border border-[#e5e7eb] rounded-lg p-5 shadow-2xs space-y-4 text-xs self-start"
+                    className="lg:col-span-5 bg-white border border-slate-200 rounded-lg p-5 shadow-2xs space-y-4 text-xs self-start"
                 >
-                    <div className="border-b border-[#e5e7eb] pb-3">
-                        <h2 className="text-base font-bold text-[#101828]">
+                    <div className="border-b border-slate-200 pb-3">
+                        <h2 className="text-base font-bold text-[#0F172A]">
                             Broadcast New Notice
                         </h2>
                         <p className="text-[#676767] mt-0.5">
@@ -106,7 +106,7 @@ export const PlatformAnnouncementsPage: React.FC = () => {
 
                     <div>
                         <label className="block font-semibold text-[#364153] mb-1">
-                            Headline Title *
+                            Headline Title
                         </label>
                         <input
                             type="text"
@@ -114,13 +114,13 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             placeholder="e.g. Scheduled Maintenance — Sunday 02:00 PKT"
-                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                         />
                     </div>
 
                     <div>
                         <label className="block font-semibold text-[#364153] mb-1">
-                            Announcement Message *
+                            Announcement Message
                         </label>
                         <textarea
                             required
@@ -128,7 +128,7 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             placeholder="Write clear guidance for tenant teams..."
-                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                         />
                     </div>
 
@@ -142,7 +142,7 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                                 onChange={(e) =>
                                     setSeverity(e.target.value as "info" | "warning" | "critical")
                                 }
-                                className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1E3A8A]"
                             >
                                 <option value="info">Info (Standard)</option>
                                 <option value="warning">Warning (Maintenance)</option>
@@ -158,7 +158,7 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                                 type="datetime-local"
                                 value={expiresAt}
                                 onChange={(e) => setExpiresAt(e.target.value)}
-                                className="w-full rounded-lg border border-[#e5e7eb] px-2.5 py-2 text-xs focus:outline-none focus:border-[#e42b0c]"
+                                className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs focus:outline-none focus:border-[#1E3A8A]"
                             />
                         </div>
                     </div>
@@ -175,7 +175,7 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                                         ? "bg-red-50 border-red-300 border-l-[#dc2626] text-red-950"
                                         : severity === "warning"
                                         ? "bg-amber-50 border-amber-300 border-l-amber-500 text-amber-950"
-                                        : "bg-[#f5f5f5] border-[#e5e7eb] border-l-[#1f1f1f] text-[#101828]"
+                                        : "bg-[#F8FAFC] border-slate-200 border-l-[#1f1f1f] text-[#0F172A]"
                                 }`}
                             >
                                 <div className="font-bold text-xs">{title || "Untitled Notice"}</div>
@@ -189,7 +189,7 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                     <button
                         type="submit"
                         disabled={publishing}
-                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
                     >
                         {publishing ? (
                             <>
@@ -206,22 +206,22 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                 </form>
 
                 {/* Active / Recent Announcements List (7 cols) */}
-                <div className="lg:col-span-7 bg-white border border-[#e5e7eb] rounded-lg overflow-hidden shadow-2xs">
-                    <div className="px-5 py-4 border-b border-[#e5e7eb] flex items-center justify-between">
-                        <h2 className="text-sm font-bold text-[#101828]">
+                <div className="lg:col-span-7 bg-white border border-slate-200 rounded-lg overflow-hidden shadow-2xs">
+                    <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                        <h2 className="text-sm font-bold text-[#0F172A]">
                             Active & Recent Broadcasts ({announcements.length})
                         </h2>
                     </div>
 
                     {loading ? (
                         <div className="py-16 text-center text-xs text-[#676767]">
-                            <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-[#e42b0c]" />
+                            <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-[#1E3A8A]" />
                             Loading announcements...
                         </div>
                     ) : announcements.length === 0 ? (
                         <div className="py-16 px-4 text-center text-xs text-[#676767]">
                             <Megaphone className="w-8 h-8 mx-auto mb-2 text-[#d4d4d4]" />
-                            <div className="font-semibold text-sm text-[#101828]">
+                            <div className="font-semibold text-sm text-[#0F172A]">
                                 No active platform announcements
                             </div>
                             <p className="mt-1">
@@ -237,7 +237,7 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                                 return (
                                     <div
                                         key={a.id}
-                                        className="p-5 flex items-start justify-between gap-4 hover:bg-[#f5f5f5]/50"
+                                        className="p-5 flex items-start justify-between gap-4 hover:bg-[#F8FAFC]/50"
                                     >
                                         <div className="flex items-start gap-3 min-w-0">
                                             <div className="mt-0.5 shrink-0">
@@ -246,12 +246,12 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                                                 ) : sev === "warning" ? (
                                                     <Megaphone className="w-4 h-4 text-amber-600" />
                                                 ) : (
-                                                    <Info className="w-4 h-4 text-[#101828]" />
+                                                    <Info className="w-4 h-4 text-[#0F172A]" />
                                                 )}
                                             </div>
                                             <div className="min-w-0">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="font-bold text-sm text-[#101828]">
+                                                    <span className="font-bold text-sm text-[#0F172A]">
                                                         {a.title}
                                                     </span>
                                                     <span
@@ -260,7 +260,7 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                                                                 ? "bg-red-100 text-red-800"
                                                                 : sev === "warning"
                                                                 ? "bg-amber-100 text-amber-800"
-                                                                : "bg-[#f5f5f5] border border-[#e5e7eb] text-[#364153]"
+                                                                : "bg-[#F8FAFC] border border-slate-200 text-[#364153]"
                                                         }`}
                                                     >
                                                         {sev}
@@ -290,7 +290,7 @@ export const PlatformAnnouncementsPage: React.FC = () => {
                                         <button
                                             type="button"
                                             onClick={() => handleDelete(a.id)}
-                                            className="p-2 rounded-lg border border-[#e5e7eb] bg-white hover:bg-red-50 hover:border-red-200 hover:text-[#dc2626] text-[#676767] shrink-0 cursor-pointer"
+                                            className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-red-50 hover:border-red-200 hover:text-[#dc2626] text-[#676767] shrink-0 cursor-pointer"
                                             title="Delete announcement"
                                         >
                                             <Trash2 className="w-4 h-4" />

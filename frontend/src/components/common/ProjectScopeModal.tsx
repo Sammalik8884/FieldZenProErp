@@ -153,7 +153,7 @@ export const ProjectScopeModal = () => {
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium mb-1">Project Name <span className="text-destructive">*</span></label>
+                            <label className="block text-sm font-medium mb-1">Project Name</label>
                             <select 
                                 value={selectedSiteId} 
                                 onChange={(e) => setSelectedSiteId(e.target.value ? Number(e.target.value) : "")}
@@ -168,7 +168,7 @@ export const ProjectScopeModal = () => {
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium mb-2">{documentType} Files <span className="text-destructive">*</span></label>
+                            <label className="block text-sm font-medium mb-2">{documentType} Files</label>
                             <div className="border-2 border-dashed border-border rounded-lg p-6 flex flex-col items-center justify-center bg-secondary/30 relative hover:bg-secondary/50 transition-colors">
                                 <input 
                                     type="file" 

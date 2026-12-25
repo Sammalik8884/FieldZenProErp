@@ -104,7 +104,7 @@ export const EditContractModal: React.FC<EditContractModalProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Contract Title / Description <span className="text-red-500">*</span></label>
+                        <label className="text-sm font-medium">Contract Title / Description</label>
                         <input
                             type="text"
                             name="title"
@@ -117,7 +117,7 @@ export const EditContractModal: React.FC<EditContractModalProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Start Date <span className="text-red-500">*</span></label>
+                            <label className="text-sm font-medium">Start Date</label>
                             <input
                                 type="date"
                                 name="startDate"
@@ -128,7 +128,7 @@ export const EditContractModal: React.FC<EditContractModalProps> = ({
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">End Date <span className="text-red-500">*</span></label>
+                            <label className="text-sm font-medium">End Date</label>
                             <input
                                 type="date"
                                 name="endDate"
@@ -142,7 +142,7 @@ export const EditContractModal: React.FC<EditContractModalProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Contract Value ($) <span className="text-red-500">*</span></label>
+                            <label className="text-sm font-medium">Contract Value ($)</label>
                             <input
                                 type="number"
                                 name="contractValue"
@@ -155,7 +155,7 @@ export const EditContractModal: React.FC<EditContractModalProps> = ({
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Status <span className="text-red-500">*</span></label>
+                            <label className="text-sm font-medium">Status</label>
                             <select
                                 name="isActive"
                                 value={formData.isActive ? "true" : "false"}

@@ -337,11 +337,11 @@ const ManageChequesPage: React.FC = () => {
                         <datalist id="datalist-accountName">{Array.from(new Set(cheques.map(c => c.accountName).filter(Boolean))).map(v => <option key={v} value={v} />)}</datalist>
                         <datalist id="datalist-accountNumber">{Array.from(new Set(cheques.map(c => c.accountNumber).filter(Boolean))).map(v => <option key={v} value={v} />)}</datalist>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Cheque Number *</label>
+                            <label className="block text-sm font-medium mb-1">Cheque Number</label>
                             <input required list="datalist-chequeNumber" value={chequeNumber} onChange={e => setChequeNumber(e.target.value)} className="w-full p-2.5 border border-input rounded-lg bg-background" placeholder="e.g. CHQ-001234" />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium mb-1">Initial Amount *</label>
+                            <label className="block text-sm font-medium mb-1">Initial Amount</label>
                             <input required type="number" value={initialAmount} onChange={e => setInitialAmount(e.target.value)} className="w-full p-2.5 border border-input rounded-lg bg-background" placeholder="e.g. 500000" />
                         </div>
                         <div>

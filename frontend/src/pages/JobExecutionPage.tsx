@@ -422,7 +422,7 @@ export const JobExecutionPage = () => {
                             {isJobActive ? (
                                 <form onSubmit={handleComplete} className="space-y-4">
                                     <div>
-                                        <label className="text-sm font-medium text-muted-foreground mb-1 block">Work Performed / Notes *</label>
+                                        <label className="text-sm font-medium text-muted-foreground mb-1 block">Work Performed / Notes</label>
                                         <textarea
                                             required
                                             rows={4}

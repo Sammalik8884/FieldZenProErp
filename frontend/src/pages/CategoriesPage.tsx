@@ -197,7 +197,7 @@ export const CategoriesPage = () => {
 
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 <div>
-                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Category Name *</label>
+                                    <label className="text-xs font-semibold text-muted-foreground mb-1 block">Category Name</label>
                                     <input
                                         type="text" required
                                         value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })}

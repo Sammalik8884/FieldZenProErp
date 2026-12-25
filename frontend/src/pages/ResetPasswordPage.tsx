@@ -66,14 +66,20 @@ export const ResetPasswordPage = () => {
     };
 
     return (
-        <div className="min-h-[100dvh] bg-[#f5f5f5] dark:bg-[#141414] text-[#101828] dark:text-[#f5f5f5] flex flex-col">
-            <header className="h-16 bg-white dark:bg-[#1f1f1f] border-b border-[#e5e7eb] dark:border-[#2a2a2a] px-6 flex items-center justify-between">
-                <a href="/landing" className="text-xl font-semibold tracking-tight text-black dark:text-white">
-                    FzpERP<span className="text-[#e42b0c]">*</span>
+        <div className="min-h-[100dvh] bg-[#F8FAFC] text-[#0F172A] flex flex-col">
+            <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
+                <a href="/landing" className="inline-flex items-center gap-2.5">
+                    <span className="h-9 w-9 rounded-xl bg-[#1E3A8A] text-white font-extrabold text-sm inline-flex items-center justify-center shadow-xs">
+                        FZ
+                    </span>
+                    <span className="text-xl font-extrabold tracking-tight">
+                        <span className="text-[#1E3A8A]">Fzp</span>
+                        <span className="text-[#F97316]">ERP</span>
+                    </span>
                 </a>
                 <Link
                     to="/login"
-                    className="px-3.5 py-2 rounded-lg border border-[#d4d4d4] dark:border-[#3a3a3a] text-xs font-medium uppercase tracking-[0.025em] text-[#101828] dark:text-[#f5f5f5] hover:bg-[#f5f5f5] dark:hover:bg-[#262626]"
+                    className="px-4 py-2 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
                 >
                     Sign In
                 </Link>
@@ -81,21 +87,15 @@ export const ResetPasswordPage = () => {
 
             <main className="flex-1 flex items-center justify-center px-4 py-12">
                 <div className="w-full max-w-[440px]">
-                    <div
-                        className="bg-white dark:bg-[#1f1f1f] border border-[#e5e7eb] dark:border-[#2a2a2a] rounded-lg p-8"
-                        style={{
-                            boxShadow:
-                                "rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
-                        }}
-                    >
+                    <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
                         <div className="mb-6">
-                            <span className="inline-block border border-[#d4d4d4] dark:border-[#3a3a3a] rounded-lg px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.3px] text-[#4a5565] dark:text-[#99a1af] mb-3">
+                            <span className="inline-block bg-[#EFF6FF] border border-[#BFDBFE] rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#1E3A8A] mb-3">
                                 SET NEW PASSWORD
                             </span>
-                            <h1 className="text-[28px] leading-[1.2] font-normal tracking-[-0.025em] text-[#101828] dark:text-white">
+                            <h1 className="text-[26px] leading-[1.2] font-extrabold tracking-[-0.025em] text-[#0F172A]">
                                 Choose a new password
                             </h1>
-                            <p className="text-sm text-[#4a5565] dark:text-[#99a1af] mt-1.5">
+                            <p className="text-sm text-slate-600 mt-1.5">
                                 Enter and confirm your new FzpERP password.
                             </p>
                         </div>
@@ -103,10 +103,10 @@ export const ResetPasswordPage = () => {
                         <form onSubmit={handleSubmit} className="space-y-4">
                             {message && (
                                 <div
-                                    className={`border text-sm p-3.5 rounded-lg flex items-start gap-2.5 ${
+                                    className={`border text-sm p-3.5 rounded-xl flex items-start gap-2.5 font-medium ${
                                         isSuccess
-                                            ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200"
-                                            : "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200"
+                                            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                                            : "bg-amber-50 border-amber-200 text-amber-900"
                                     }`}
                                 >
                                     {isSuccess ? (
@@ -121,7 +121,7 @@ export const ResetPasswordPage = () => {
                             <div className="space-y-1.5">
                                 <label
                                     htmlFor="reset-new-password"
-                                    className="block text-xs font-medium uppercase tracking-[0.3px] text-[#364153] dark:text-[#d4d4d4]"
+                                    className="block text-xs font-bold uppercase tracking-wider text-slate-700"
                                 >
                                     New Password
                                 </label>
@@ -132,13 +132,13 @@ export const ResetPasswordPage = () => {
                                         required
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
-                                        className="w-full h-11 bg-white dark:bg-[#141414] border border-[#d4d4d4] dark:border-[#3a3a3a] rounded-lg pl-4 pr-11 text-sm text-[#101828] dark:text-white focus:outline-none focus:border-[#101828] dark:focus:border-white"
+                                        className="w-full h-11 bg-slate-50 border border-slate-300 rounded-xl pl-4 pr-11 text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#1E3A8A]"
                                         placeholder="Enter new password"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#676767] hover:text-[#101828] p-1"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 p-1"
                                         aria-label="Toggle password visibility"
                                     >
                                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -149,7 +149,7 @@ export const ResetPasswordPage = () => {
                             <div className="space-y-1.5">
                                 <label
                                     htmlFor="reset-confirm-password"
-                                    className="block text-xs font-medium uppercase tracking-[0.3px] text-[#364153] dark:text-[#d4d4d4]"
+                                    className="block text-xs font-bold uppercase tracking-wider text-slate-700"
                                 >
                                     Confirm Password
                                 </label>
@@ -159,7 +159,7 @@ export const ResetPasswordPage = () => {
                                     required
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
-                                    className="w-full h-11 bg-white dark:bg-[#141414] border border-[#d4d4d4] dark:border-[#3a3a3a] rounded-lg px-4 text-sm text-[#101828] dark:text-white focus:outline-none focus:border-[#101828] dark:focus:border-white"
+                                    className="w-full h-11 bg-slate-50 border border-slate-300 rounded-xl px-4 text-sm text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#1E3A8A]"
                                     placeholder="Repeat new password"
                                 />
                             </div>
@@ -167,7 +167,7 @@ export const ResetPasswordPage = () => {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full h-12 mt-2 bg-[#e42b0c] hover:bg-[#c92409] disabled:opacity-60 text-white rounded-lg text-sm font-medium uppercase tracking-[0.025em] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                                className="w-full h-12 mt-2 bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-60 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                             >
                                 {loading ? (
                                     <Loader2 className="h-4 w-4 animate-spin" />

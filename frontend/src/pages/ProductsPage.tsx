@@ -516,7 +516,7 @@ export const ProductsPage = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label className="text-xs font-semibold text-muted-foreground mb-1 block">
-                                        Item Name *
+                                        Item Name
                                     </label>
                                     <input
                                         type="text"
@@ -530,7 +530,7 @@ export const ProductsPage = () => {
                                 </div>
                                 <div>
                                     <label className="text-xs font-semibold text-muted-foreground mb-1 block">
-                                        Category *
+                                        Category
                                     </label>
                                     <select
                                         required

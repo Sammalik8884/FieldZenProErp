@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>About — FieldZenPro</title>
-<meta name="description" content="FieldZenPro was built by field service operators who were tired of tools built by people who'd never touched a work order. Learn our story." />
+<title>About — FzpERP</title>
+<meta name="description" content="FzpERP was built by field service operators who were tired of tools built by people who'd never touched a work order. Learn our story." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
 
 <style>
 /* ================================================================
@@ -19,22 +19,22 @@
    DESIGN TOKENS — Orderful spec exact
 ================================================================ */
 :root {
-  --c-vermillion:  #e42b0c;
-  --g-sunset:      linear-gradient(94deg,#ff0201 -33.85%,#ff7802 -1.54%,#ff0201 73.55%);
+  --c-vermillion:  #1E3A8A;
+  --g-sunset:      linear-gradient(135deg, #1E3A8A 0%, #1E40AF 100%);
   --c-black:       #000000;
-  --c-carbon:      #1f1f1f;
-  --c-900:         #101828;
+  --c-carbon:      #1E3A8A;
+  --c-900:         #0F172A;
   --c-700:         #364153;
   --c-600:         #4a5565;
   --c-steel:       #676767;
   --c-iron:        #8a8a8a;
   --c-mist:        #99a1af;
-  --c-cloud:       #d4d4d4;
-  --c-frost:       #e5e7eb;
+  --c-cloud:       #CBD5E1;
+  --c-frost:       #E2E8F0;
   --c-paper:       #ffffff;
-  --c-vellum:      #f5f5f5;
+  --c-vellum:      #F8FAFC;
   --shadow:        rgba(0,0,0,0.1) 0px 1px 3px 0px,rgba(0,0,0,0.1) 0px 1px 2px -1px;
-  --r:             8px;
+  --r:12px;
   --max:           1200px;
   --font:          'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;
 }
@@ -151,28 +151,28 @@ main{margin-top:64px}
   animation:pdot 2s ease-in-out infinite;flex-shrink:0;
 }
 @keyframes pdot{
-  0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(228,43,12,.3)}
-  50%{opacity:.8;box-shadow:0 0 0 5px rgba(228,43,12,0)}
+  0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(30, 58, 138,.3)}
+  50%{opacity:.8;box-shadow:0 0 0 5px rgba(30, 58, 138,0)}
 }
 /* Page headline — weight 100 at display scale */
 .page-h1{
-  font-size:clamp(48px,6vw,80px);font-weight:100;line-height:.96;
+  font-size:clamp(48px,6vw,80px);font-weight:800;line-height:.96;
   letter-spacing:-2.5px;color:var(--c-900);margin-bottom:32px;
   font-feature-settings:"case" on,"dlig" on;max-width:860px;
 }
-.page-h1 em{font-style:italic;font-weight:200;color:var(--c-steel)}
-.page-h1 strong{font-weight:300}
+.page-h1 em{font-style:italic;font-weight:700;color:var(--c-steel)}
+.page-h1 strong{font-weight:500}
 /* Two-col below headline */
 .hero-cols{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start;margin-top:48px}
 .hero-lede{
-  font-size:20px;font-weight:300;line-height:1.65;color:var(--c-600);max-width:480px;
+  font-size:20px;font-weight:500;line-height:1.65;color:var(--c-600);max-width:480px;
 }
 .hero-lede strong{font-weight:500;color:var(--c-900)}
 /* Right: pullout stat row */
 .hero-stat-row{display:flex;flex-direction:column;gap:32px;border-left:1px solid var(--c-frost);padding-left:48px}
 .hs{display:flex;flex-direction:column;gap:4px}
 .hs-num{
-  font-size:52px;font-weight:200;line-height:1;
+  font-size:52px;font-weight:700;line-height:1;
   letter-spacing:-2px;color:var(--c-900);
 }
 .hs-label{font-size:14px;font-weight:400;color:var(--c-600);line-height:1.4}
@@ -190,8 +190,8 @@ main{margin-top:64px}
 /* Section eyebrow */
 .s-eyebrow{font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.3px;color:var(--c-600);margin-bottom:12px}
 /* Heading */
-.s-h2{font-size:clamp(36px,4.5vw,60px);font-weight:300;line-height:1;letter-spacing:-1.5px;color:var(--c-900)}
-.s-h2-sm{font-size:clamp(32px,3.5vw,48px);font-weight:300;line-height:1.1;letter-spacing:-1.2px;color:var(--c-900)}
+.s-h2{font-size:clamp(36px,4.5vw,60px);font-weight:500;line-height:1;letter-spacing:-1.5px;color:var(--c-900)}
+.s-h2-sm{font-size:clamp(32px,3.5vw,48px);font-weight:500;line-height:1.1;letter-spacing:-1.2px;color:var(--c-900)}
 .s-lede{font-size:18px;font-weight:400;line-height:1.65;color:var(--c-600);max-width:640px;margin-top:16px}
 .s-header{margin-bottom:56px}
 
@@ -200,7 +200,7 @@ main{margin-top:64px}
   display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start;
 }
 .story-prose p{
-  font-size:18px;font-weight:300;line-height:1.75;color:var(--c-600);margin-bottom:24px;
+  font-size:18px;font-weight:500;line-height:1.75;color:var(--c-600);margin-bottom:24px;
 }
 .story-prose p strong{font-weight:500;color:var(--c-900)}
 /* Pull quote — style like Orderful testimonial */
@@ -210,7 +210,7 @@ main{margin-top:64px}
   display:flex;flex-direction:column;gap:16px;
 }
 .pq-mark{font-size:60px;line-height:1;font-family:Georgia,serif;color:var(--c-vermillion);margin-bottom:-12px}
-.pq-text{font-size:24px;font-weight:300;line-height:1.5;color:var(--c-900)}
+.pq-text{font-size:24px;font-weight:500;line-height:1.5;color:var(--c-900)}
 .pq-attr{font-size:14px;font-weight:400;color:var(--c-600);margin-top:8px}
 
 /* ================================================================
@@ -226,12 +226,12 @@ main{margin-top:64px}
   color:rgba(255,255,255,.3);margin-bottom:16px;
 }
 .mission-h2{
-  font-size:clamp(36px,4vw,56px);font-weight:300;line-height:1;
+  font-size:clamp(36px,4vw,56px);font-weight:500;line-height:1;
   letter-spacing:-1.5px;color:#fff;margin-bottom:16px;
 }
 .mission-h2 em{font-style:normal;font-weight:500}
 .mission-body{
-  font-size:18px;font-weight:300;line-height:1.65;
+  font-size:18px;font-weight:500;line-height:1.65;
   color:rgba(255,255,255,.55);max-width:600px;margin-top:16px;
 }
 
@@ -254,10 +254,10 @@ main{margin-top:64px}
   content:'';position:absolute;top:0;left:0;right:0;height:2px;
   background:var(--c-vermillion);transform:scaleX(0);transform-origin:left;transition:transform .3s ease;
 }
-.value-card:hover{border-color:rgba(228,43,12,.2);transform:translateY(-2px)}
+.value-card:hover{border-color:rgba(30, 58, 138,.2);transform:translateY(-2px)}
 .value-card:hover::after{transform:scaleX(1)}
 .vc-num{
-  font-size:40px;font-weight:200;line-height:1;letter-spacing:-1.5px;
+  font-size:40px;font-weight:700;line-height:1;letter-spacing:-1.5px;
   color:var(--c-cloud);
 }
 .vc-title{font-size:24px;font-weight:400;line-height:1.3;color:var(--c-900);letter-spacing:-.025em}
@@ -288,9 +288,9 @@ main{margin-top:64px}
 .contact-wrap{max-width:var(--max);margin:0 auto 96px;padding:0 32px}
 .contact-panel{background:var(--c-carbon);border-radius:var(--r);padding:72px 64px;text-align:center}
 .cp-eyebrow{font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,.3);margin-bottom:12px}
-.cp-h2{font-size:clamp(32px,4vw,52px);font-weight:300;line-height:1;letter-spacing:-1.5px;color:#fff;margin-bottom:16px}
+.cp-h2{font-size:clamp(32px,4vw,52px);font-weight:500;line-height:1;letter-spacing:-1.5px;color:#fff;margin-bottom:16px}
 .cp-h2 em{font-style:normal;font-weight:500}
-.cp-sub{font-size:18px;font-weight:300;line-height:1.65;color:rgba(255,255,255,.5);max-width:480px;margin:0 auto 36px}
+.cp-sub{font-size:18px;font-weight:500;line-height:1.65;color:rgba(255,255,255,.5);max-width:480px;margin:0 auto 36px}
 .cp-actions{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
 .btn-primary-lg{
   display:inline-flex;align-items:center;gap:10px;
@@ -298,7 +298,7 @@ main{margin-top:64px}
   font-size:14px;font-weight:500;text-transform:uppercase;letter-spacing:.025em;
   padding:16px 32px;border-radius:var(--r);transition:background .2s,transform .2s;
 }
-.btn-primary-lg:hover{background:#c82409;transform:translateY(-1px)}
+.btn-primary-lg:hover{background:#1E3A8A;transform:translateY(-1px)}
 .btn-ghost-dark{
   display:inline-flex;align-items:center;gap:8px;
   background:transparent;color:rgba(255,255,255,.65);
@@ -382,7 +382,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
   <div class="nav-wrap">
     <a href="/landing" class="wordmark">
       <div class="wm-badge">FZ</div>
-      <span class="wm-text">FieldZenPro</span>
+      <span class="wm-text">FzpERP</span>
     </a>
     <ul class="nav-links">
       <li><a href="/landing#features">Platform</a></li>
@@ -407,7 +407,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
   <a href="/landing#how-it-works" onclick="closeDrawer()">Deployment</a>
   <a href="/landing#testimonial" onclick="closeDrawer()">Results</a>
   <a href="/landing#pricing" onclick="closeDrawer()">Pricing</a>
-  <a href="/about" onclick="closeDrawer()">About FieldZenPro</a>
+  <a href="/about" onclick="closeDrawer()">About FzpERP</a>
   <a href="/blog" onclick="closeDrawer()">Blog</a>
   <hr />
   <a href="/login" onclick="closeDrawer()" style="font-weight:600">Sign In</a>
@@ -433,7 +433,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
 
     <div class="hero-cols fade d2">
       <p class="hero-lede">
-        FieldZenPro was founded because <strong>existing field service tools were built by software people</strong> who had never touched a work order, dispatched a technician to a basement site with no cell signal, or tried to close a month's invoices from a disconnected system.
+        FzpERP was founded because <strong>existing field service tools were built by software people</strong> who had never touched a work order, dispatched a technician to a basement site with no cell signal, or tried to close a month's invoices from a disconnected system.
         <br><br>
         We've done all three. So we built the tool we always needed.
       </p>
@@ -445,11 +445,11 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
           <div class="hs-label">Year founded — out of field operations frustration</div>
         </div>
         <div class="hs">
-          <div class="hs-num">150<span style="font-size:.55em;font-weight:200">+</span></div>
+          <div class="hs-num">150<span style="font-size:.55em;font-weight:700">+</span></div>
           <div class="hs-label">Field service companies on the platform</div>
         </div>
         <div class="hs">
-          <div class="hs-num">1M<span style="font-size:.5em;font-weight:200">+</span></div>
+          <div class="hs-num">1M<span style="font-size:.5em;font-weight:700">+</span></div>
           <div class="hs-label">Work orders dispatched and completed</div>
         </div>
       </div>
@@ -476,7 +476,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
           Every time they looked for a better solution, they found either enterprise software requiring a six-month implementation and a consultant firm — or simple apps that couldn't handle real-world field complexity: offline zones, multi-warehouse parts, compliance documentation, and customer-facing portals.
         </p>
         <p>
-          So in 2019, they started building FieldZenPro. The goal: a platform <strong>powerful enough for enterprise teams, approachable enough for a 10-person operation growing fast</strong>. No implementation consultants. No arbitrary module limits. No data held hostage.
+          So in 2019, they started building FzpERP. The goal: a platform <strong>powerful enough for enterprise teams, approachable enough for a 10-person operation growing fast</strong>. No implementation consultants. No arbitrary module limits. No data held hostage.
         </p>
       </div>
 
@@ -485,7 +485,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
         <p class="pq-text">
           We didn't set out to build another ERP. We set out to give field teams the operational clarity they deserved — and the software industry had failed to deliver.
         </p>
-        <div class="pq-attr">— FieldZenPro Founding Team</div>
+        <div class="pq-attr">— FzpERP Founding Team</div>
       </div>
     </div>
   </div>
@@ -539,7 +539,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
       <div class="value-card fade d4">
         <div class="vc-num">04</div>
         <div class="vc-title">Scale Without Friction</div>
-        <p class="vc-body">From a 3-person operation to a 300-person enterprise — FieldZenPro grows with you. No re-implementation. No new consultants. No pricing cliff.</p>
+        <p class="vc-body">From a 3-person operation to a 300-person enterprise — FzpERP grows with you. No re-implementation. No new consultants. No pricing cliff.</p>
       </div>
     </div>
   </div>
@@ -561,13 +561,13 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
         <div class="tc-avatar">AK</div>
         <div class="tc-name">Ahmad Karimi</div>
         <div class="tc-role">Co-Founder &amp; CEO</div>
-        <p class="tc-bio">Former field operations director with 12 years running maintenance contracts for industrial facilities. Knows every workflow that FieldZenPro automates — because he used to do it manually.</p>
+        <p class="tc-bio">Former field operations director with 12 years running maintenance contracts for industrial facilities. Knows every workflow that FzpERP automates — because he used to do it manually.</p>
       </div>
       <div class="team-card fade d2">
         <div class="tc-avatar">SR</div>
         <div class="tc-name">Sofia Reyes</div>
         <div class="tc-role">Co-Founder &amp; CTO</div>
-        <p class="tc-bio">Enterprise software architect who spent eight years building offline-capable mobile applications for logistics and utilities companies before co-founding FieldZenPro.</p>
+        <p class="tc-bio">Enterprise software architect who spent eight years building offline-capable mobile applications for logistics and utilities companies before co-founding FzpERP.</p>
       </div>
       <div class="team-card fade d3">
         <div class="tc-avatar">JL</div>
@@ -607,7 +607,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
       <div>
         <div class="f-brand-row">
           <div class="f-badge">FZ</div>
-          <div class="f-wordmark">FieldZenPro</div>
+          <div class="f-wordmark">FzpERP</div>
         </div>
         <p class="f-tagline">Industrial command platform for modern field service engineering teams.</p>
         <a href="mailto:fieldzenpro@gmail.com" class="f-contact">✉ fieldzenpro@gmail.com</a>
@@ -625,7 +625,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
       <div>
         <div class="f-col-h">Company</div>
         <div class="f-links">
-          <a href="/about">About FieldZenPro</a>
+          <a href="/about">About FzpERP</a>
           <a href="/blog">Engineering Blog</a>
           <a href="/careers">Careers</a>
           <a href="mailto:fieldzenpro@gmail.com">Contact Sales</a>
@@ -642,7 +642,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
       </div>
     </div>
     <div class="footer-bottom">
-      <span class="f-copy">© 2026 FieldZenPro. All rights reserved.</span>
+      <span class="f-copy">© 2026 FzpERP. All rights reserved.</span>
     </div>
   </div>
 </footer>

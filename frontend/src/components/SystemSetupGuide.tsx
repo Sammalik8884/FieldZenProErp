@@ -143,7 +143,7 @@ export const SystemSetupGuide = () => {
                                 }`}
                             >
                                 {isActive && (
-                                    <span className="absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-[#e42b0c]" />
+                                    <span className="absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-[#1E3A8A]" />
                                 )}
                                 <div className="h-7 w-7 rounded-lg bg-card border border-border flex items-center justify-center shrink-0 mt-0.5">
                                     {phase.icon}

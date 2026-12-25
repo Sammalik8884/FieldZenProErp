@@ -96,7 +96,7 @@ export const PlatformAnnouncementBanner: React.FC = () => {
                     ? "border-l-4 border-l-[#dc2626]"
                     : isWarning
                     ? "border-l-4 border-l-amber-500"
-                    : "border-l-4 border-l-[#1f1f1f] dark:border-l-[#e42b0c]";
+                    : "border-l-4 border-l-[#1f1f1f] dark:border-l-[#1E3A8A]";
 
                 return (
                     <div
@@ -128,7 +128,7 @@ export const PlatformAnnouncementBanner: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => handleDismiss(item.id)}
-                            className="p-1 rounded-md opacity-60 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+                            className="p-1 rounded-md opacity-60 hover:opacity-100 hover:bg-[#1E40AF]/5 dark:hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
                             title="Dismiss announcement"
                         >
                             <X className="w-4 h-4" />

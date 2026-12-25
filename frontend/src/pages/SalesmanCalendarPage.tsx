@@ -217,7 +217,7 @@ export const SalesmanCalendarPage: React.FC = () => {
                         </div>
 
                         <div className="mb-4">
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Site Name *</label>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Site Name</label>
                             <input 
                                 type="text" 
                                 className="w-full border rounded p-2" 

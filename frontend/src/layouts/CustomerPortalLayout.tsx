@@ -17,8 +17,9 @@ export const CustomerPortalLayout = () => {
                         FZ
                     </div>
                     <div>
-                        <div className="text-sm font-bold text-foreground tracking-tight flex items-baseline">
-                            FzpERP<span className="text-primary font-bold text-sm ml-0.5">*</span>
+                        <div className="text-sm font-extrabold tracking-tight flex items-baseline">
+                            <span className="text-primary">Fzp</span>
+                            <span className="text-orange-500">ERP</span>
                         </div>
                         <div className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">Customer Portal</div>
                     </div>

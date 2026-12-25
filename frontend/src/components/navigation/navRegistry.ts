@@ -772,7 +772,7 @@ export const QUICK_ACTIONS: QuickActionConfig[] = [
     },
     {
         id: "qa-zen-ai",
-        label: "Ask Zen* AI Copilot",
+        label: "Open Zen AI Copilot",
         description: "Query live ERP metrics, quotations, and operational insights",
         icon: Sparkles,
         customEvent: "fzp:open-zen-ai",

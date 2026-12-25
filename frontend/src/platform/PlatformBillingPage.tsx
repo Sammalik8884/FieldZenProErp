@@ -100,7 +100,7 @@ export const PlatformBillingPage: React.FC = () => {
             {/* Header */}
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-[#101828]">
+                    <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
                         Subscriptions & Multi-Currency Billing
                     </h1>
                     <p className="text-sm text-[#4a5565] mt-0.5">
@@ -112,7 +112,7 @@ export const PlatformBillingPage: React.FC = () => {
                     <button
                         type="button"
                         onClick={loadInvoices}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e5e7eb] bg-white hover:bg-[#f5f5f5] text-xs font-semibold text-[#364153] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#364153] cursor-pointer"
                     >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>Refresh</span>
@@ -120,7 +120,7 @@ export const PlatformBillingPage: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => setShowIssueModal(true)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
                     >
                         <Plus className="w-3.5 h-3.5" />
                         <span>+ Issue Invoice</span>
@@ -130,11 +130,11 @@ export const PlatformBillingPage: React.FC = () => {
 
             {/* 3 Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-white border border-[#e5e7eb] rounded-lg p-4 shadow-2xs">
+                <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-2xs">
                     <div className="text-xs font-semibold uppercase tracking-wider text-[#676767]">
                         Total Billed (Filtered)
                     </div>
-                    <div className="text-2xl font-extrabold text-[#101828] mt-1">
+                    <div className="text-2xl font-extrabold text-[#0F172A] mt-1">
                         {totals.map((t) => (
                             <div key={t.currency} data-testid={`billing-total-billed-${t.currency}`}>
                                 {formatCompanyMoney(t.billed, t.currency)}
@@ -142,7 +142,7 @@ export const PlatformBillingPage: React.FC = () => {
                         ))}
                     </div>
                 </div>
-                <div className="bg-white border border-[#e5e7eb] rounded-lg p-4 shadow-2xs">
+                <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-2xs">
                     <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
                         Settled / Collected
                     </div>
@@ -154,11 +154,11 @@ export const PlatformBillingPage: React.FC = () => {
                         ))}
                     </div>
                 </div>
-                <div className="bg-white border border-[#e5e7eb] rounded-lg p-4 shadow-2xs">
+                <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-2xs">
                     <div className="text-xs font-semibold uppercase tracking-wider text-amber-700">
                         Outstanding Receivable
                     </div>
-                    <div className="text-2xl font-extrabold text-[#101828] mt-1">
+                    <div className="text-2xl font-extrabold text-[#0F172A] mt-1">
                         {totals.map((t) => (
                             <div key={t.currency} data-testid={`billing-total-outstanding-${t.currency}`}>
                                 {formatCompanyMoney(t.outstanding, t.currency)}
@@ -169,7 +169,7 @@ export const PlatformBillingPage: React.FC = () => {
             </div>
 
             {/* Filters Bar */}
-            <div className="bg-white border border-[#e5e7eb] rounded-lg p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-2xs">
+            <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-2xs">
                 <div className="flex flex-wrap items-center gap-1.5">
                     {BILLING_STATUS_TABS.map((tab) => (
                         <button
@@ -178,8 +178,8 @@ export const PlatformBillingPage: React.FC = () => {
                             onClick={() => setStatusFilter(tab.key)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                                 statusFilter === tab.key
-                                    ? "bg-[#1f1f1f] text-white"
-                                    : "bg-[#f5f5f5] text-[#4a5565] hover:text-[#101828]"
+                                    ? "bg-[#1E3A8A] text-white"
+                                    : "bg-[#F8FAFC] text-[#4a5565] hover:text-[#0F172A]"
                             }`}
                         >
                             {tab.label}
@@ -194,13 +194,13 @@ export const PlatformBillingPage: React.FC = () => {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Filter by company, period, or reference..."
-                        className="w-full rounded-lg border border-[#e5e7eb] pl-9 pr-8 py-1.5 text-xs focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 pl-9 pr-8 py-1.5 text-xs focus:outline-none focus:border-[#1E3A8A]"
                     />
                     {searchQuery && (
                         <button
                             type="button"
                             onClick={() => setSearchQuery("")}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8a8a8a] hover:text-[#101828]"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8a8a8a] hover:text-[#0F172A]"
                         >
                             <X className="w-3.5 h-3.5" />
                         </button>
@@ -209,10 +209,10 @@ export const PlatformBillingPage: React.FC = () => {
             </div>
 
             {/* Invoices Table */}
-            <div className="bg-white border border-[#e5e7eb] rounded-lg overflow-hidden shadow-2xs">
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-2xs">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                        <thead className="bg-[#f5f5f5] border-b border-[#e5e7eb] text-[#4a5565] uppercase tracking-wider font-semibold">
+                        <thead className="bg-[#F8FAFC] border-b border-slate-200 text-[#4a5565] uppercase tracking-wider font-semibold">
                             <tr>
                                 <th className="px-4 py-3">Invoice</th>
                                 <th className="px-4 py-3">Company</th>
@@ -228,7 +228,7 @@ export const PlatformBillingPage: React.FC = () => {
                             {loading ? (
                                 <tr>
                                     <td colSpan={8} className="py-14 text-center text-[#676767]">
-                                        <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-[#e42b0c]" />
+                                        <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-[#1E3A8A]" />
                                         Loading invoices...
                                     </td>
                                 </tr>
@@ -253,14 +253,14 @@ export const PlatformBillingPage: React.FC = () => {
                                         `Company #${inv.tenantId}`;
 
                                     return (
-                                        <tr key={inv.id} className="hover:bg-[#f5f5f5]/60">
-                                            <td className="px-4 py-3 font-mono font-semibold text-[#101828]">
+                                        <tr key={inv.id} className="hover:bg-[#F8FAFC]/60">
+                                            <td className="px-4 py-3 font-mono font-semibold text-[#0F172A]">
                                                 {inv.invoiceNumber || `INV-${inv.id}`}
                                             </td>
                                             <td className="px-4 py-3">
                                                 <Link
                                                     to={`/platform/companies/${inv.tenantId}`}
-                                                    className="font-bold text-[#101828] hover:text-[#e42b0c]"
+                                                    className="font-bold text-[#0F172A] hover:text-[#1E3A8A]"
                                                 >
                                                     {cName}
                                                 </Link>
@@ -268,7 +268,7 @@ export const PlatformBillingPage: React.FC = () => {
                                             <td className="px-4 py-3 text-[#364153]">
                                                 {inv.periodLabel}
                                             </td>
-                                            <td className="px-4 py-3 font-bold text-[#101828]">
+                                            <td className="px-4 py-3 font-bold text-[#0F172A]">
                                                 {formatCompanyMoney(getInvoiceAmount(inv), getInvoiceCurrency(inv))}
                                             </td>
                                             <td className="px-4 py-3 text-[#364153]">
@@ -292,7 +292,7 @@ export const PlatformBillingPage: React.FC = () => {
                                             <td className="px-4 py-3 text-[#4a5565]">
                                                 {isPaid ? (
                                                     <div>
-                                                        <span className="font-semibold text-[#101828]">
+                                                        <span className="font-semibold text-[#0F172A]">
                                                             {inv.paymentMethod || "Paid"}
                                                         </span>
                                                         {inv.paymentReference && (
@@ -310,7 +310,7 @@ export const PlatformBillingPage: React.FC = () => {
                                                     <button
                                                         type="button"
                                                         onClick={() => setPayTarget(inv)}
-                                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white font-semibold cursor-pointer"
+                                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer"
                                                     >
                                                         <CheckCircle2 className="w-3.5 h-3.5" />
                                                         <span>Record Payment</span>
@@ -432,17 +432,17 @@ const GlobalIssueInvoiceModal: React.FC<{
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
             <form
                 onSubmit={handleSubmit}
-                className="bg-white border border-[#e5e7eb] rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
+                className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
             >
                 <div className="flex items-center justify-between">
-                    <h3 className="text-base font-bold text-[#101828]">Issue New Invoice</h3>
-                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#101828]">
+                    <h3 className="text-base font-bold text-[#0F172A]">Issue New Invoice</h3>
+                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#0F172A]">
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
                 <div>
-                    <label className="block font-semibold text-[#364153] mb-1">Company *</label>
+                    <label className="block font-semibold text-[#364153] mb-1">Company</label>
                     {loadingTenants ? (
                         <div className="py-2 text-[#676767]">Loading companies...</div>
                     ) : (
@@ -450,7 +450,7 @@ const GlobalIssueInvoiceModal: React.FC<{
                             required
                             value={tenantId}
                             onChange={(e) => handleTenantChange(Number(e.target.value))}
-                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1E3A8A]"
                         >
                             {tenants.map((t) => (
                                 <option key={t.id} value={t.id}>
@@ -462,24 +462,24 @@ const GlobalIssueInvoiceModal: React.FC<{
                 </div>
 
                 <div>
-                    <label className="block font-semibold text-[#364153] mb-1">Period Label *</label>
+                    <label className="block font-semibold text-[#364153] mb-1">Period Label</label>
                     <input
                         type="text"
                         required
                         value={periodLabel}
                         onChange={(e) => setPeriodLabel(e.target.value)}
-                        className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                     />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label className="block font-semibold text-[#364153] mb-1">Currency *</label>
+                        <label className="block font-semibold text-[#364153] mb-1">Currency</label>
                         <select
                             data-testid="invoice-currency-select"
                             value={currency}
                             onChange={(e) => setCurrency(e.target.value)}
-                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1E3A8A]"
                         >
                             {CURRENCY_OPTIONS.map((o) => (
                                 <option key={o.value} value={o.value}>
@@ -489,7 +489,7 @@ const GlobalIssueInvoiceModal: React.FC<{
                         </select>
                     </div>
                     <div>
-                        <label className="block font-semibold text-[#364153] mb-1">Amount ({currency}) *</label>
+                        <label className="block font-semibold text-[#364153] mb-1">Amount ({currency})</label>
                         <input
                             data-testid="invoice-amount-input"
                             type="number"
@@ -498,17 +498,17 @@ const GlobalIssueInvoiceModal: React.FC<{
                             step="0.01"
                             value={amount}
                             onChange={(e) => setAmount(Number(e.target.value))}
-                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#e42b0c]"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#1E3A8A]"
                         />
                     </div>
                     <div>
-                        <label className="block font-semibold text-[#364153] mb-1">Due Date *</label>
+                        <label className="block font-semibold text-[#364153] mb-1">Due Date</label>
                         <input
                             type="date"
                             required
                             value={dueDate}
                             onChange={(e) => setDueDate(e.target.value)}
-                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                         />
                     </div>
                 </div>
@@ -520,7 +520,7 @@ const GlobalIssueInvoiceModal: React.FC<{
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder="Optional payment instructions..."
-                        className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-xs focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-[#1E3A8A]"
                     />
                 </div>
 
@@ -528,14 +528,14 @@ const GlobalIssueInvoiceModal: React.FC<{
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-2 rounded-lg border border-[#e5e7eb] font-semibold text-[#364153]"
+                        className="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-[#364153]"
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         disabled={saving || !tenantId}
-                        className="px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white font-semibold cursor-pointer"
+                        className="px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer"
                     >
                         {saving ? "Issuing..." : "Issue Invoice"}
                     </button>

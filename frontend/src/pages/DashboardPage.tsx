@@ -182,11 +182,11 @@ export const DashboardPage: React.FC = () => {
                 <button
                     type="button"
                     onClick={() => window.dispatchEvent(new CustomEvent("fzp:open-zen-ai"))}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#1f1f1f] dark:bg-secondary text-white dark:text-foreground border border-[#1f1f1f] dark:border-border hover:bg-[#2c2c2c] text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#1E3A8A] dark:bg-secondary text-white dark:text-foreground border border-[#1E3A8A] dark:border-border hover:bg-[#1E40AF] text-xs font-semibold transition-colors"
                 >
                     <Sparkles className="h-3.5 w-3.5 text-primary" />
                     <span>
-                        Ask Zen<span className="text-primary font-bold">*</span>
+                        Ask Zen AI
                     </span>
                 </button>
             )}
@@ -328,7 +328,7 @@ export const DashboardPage: React.FC = () => {
                             subtitle="Historical analysis of paid invoices for selected period"
                             data={metrics.revenueOverTime}
                             defaultType="area"
-                            color="#e42b0c"
+                            color="#1E3A8A"
                             allowedTypes={["area", "bar", "line"]}
                             valuePrefix={currencyPrefix}
                             height={310}
@@ -383,7 +383,7 @@ export const DashboardPage: React.FC = () => {
                             subtitle="Paid vs Issued vs Overdue invoices"
                             data={metrics.invoiceStatusBreakdown}
                             defaultType="pie"
-                            color="#e42b0c"
+                            color="#1E3A8A"
                             allowedTypes={["pie", "bar"]}
                             height={250}
                         />

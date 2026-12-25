@@ -121,7 +121,7 @@ export const MaterialReceivingModal = () => {
                 <div className="p-6 overflow-y-auto flex-1">
                     <form id="material-receiving-form" onSubmit={handleSubmit} className="space-y-6">
                         <div>
-                            <label className="block text-sm font-medium mb-1">Site <span className="text-destructive">*</span></label>
+                            <label className="block text-sm font-medium mb-1">Site</label>
                             <select 
                                 value={siteId} 
                                 onChange={(e) => setSiteId(Number(e.target.value))}

@@ -123,7 +123,7 @@ const ArfReturnsPage = () => {
                         <h2 className="text-xl font-bold mb-4">Create ARF Return</h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1">Select ARF *</label>
+                                <label className="block text-sm font-medium mb-1">Select ARF</label>
                                 <select 
                                     value={selectedArfId}
                                     onChange={(e) => setSelectedArfId(e.target.value ? Number(e.target.value) : "")}
@@ -146,7 +146,7 @@ const ArfReturnsPage = () => {
                             )}
 
                             <div>
-                                <label className="block text-sm font-medium mb-1">Return Amount *</label>
+                                <label className="block text-sm font-medium mb-1">Return Amount</label>
                                 <input 
                                     type="number" 
                                     value={returnAmount}
@@ -158,7 +158,7 @@ const ArfReturnsPage = () => {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium mb-1">Details *</label>
+                                <label className="block text-sm font-medium mb-1">Details</label>
                                 <textarea 
                                     value={details}
                                     onChange={(e) => setDetails(e.target.value)}

@@ -151,7 +151,7 @@ const VendorManagementPage: React.FC = () => {
                         <form onSubmit={handleSubmit} className="flex flex-col overflow-hidden">
                             <div className="p-6 overflow-y-auto space-y-4">
                                 <div>
-                                    <label className="block text-sm font-medium mb-1">Vendor Name <span className="text-red-500">*</span></label>
+                                    <label className="block text-sm font-medium mb-1">Vendor Name</label>
                                     <input 
                                         type="text" 
                                         required

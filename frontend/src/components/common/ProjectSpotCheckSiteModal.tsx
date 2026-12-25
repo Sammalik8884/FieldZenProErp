@@ -197,7 +197,7 @@ export const ProjectSpotCheckSiteModal: React.FC<ProjectSpotCheckSiteModalProps>
                         
                         {/* Site Selection */}
                         <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
-                            <label className="block text-sm font-semibold text-foreground mb-2">Select Project Site <span className="text-red-500">*</span></label>
+                            <label className="block text-sm font-semibold text-foreground mb-2">Select Project Site</label>
                             <select
                                 className="w-full sm:w-1/2 p-2.5 bg-background border border-input rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-primary transition-all"
                                 value={siteId}

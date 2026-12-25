@@ -338,7 +338,7 @@ export function DataTable<TData extends RowData>({
                                 onClick={() => onStatusTabChange(tab.key)}
                                 className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors border ${
                                     isActive
-                                        ? "bg-[#1f1f1f] text-white border-[#1f1f1f] dark:bg-white dark:text-[#101828] dark:border-white"
+                                        ? "bg-[#1E3A8A] text-white border-[#1E3A8A] dark:bg-white dark:text-[#0F172A] dark:border-white"
                                         : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-input"
                                 }`}
                             >
@@ -347,7 +347,7 @@ export function DataTable<TData extends RowData>({
                                     <span
                                         className={`px-1.5 py-0.5 rounded text-[10px] font-bold leading-none ${
                                             isActive
-                                                ? "bg-white/15 text-white dark:bg-[#101828]/12 dark:text-[#101828]"
+                                                ? "bg-white/15 text-white dark:bg-[#101828]/12 dark:text-[#0F172A]"
                                                 : "bg-secondary text-muted-foreground"
                                         }`}
                                     >
@@ -467,7 +467,7 @@ export function DataTable<TData extends RowData>({
                                                         type="checkbox"
                                                         checked={col.getIsVisible()}
                                                         onChange={col.getToggleVisibilityHandler()}
-                                                        className="rounded border-input accent-[#e42b0c]"
+                                                        className="rounded border-input accent-[#1E3A8A]"
                                                     />
                                                     <span className="truncate">{label}</span>
                                                 </label>
@@ -498,7 +498,7 @@ export function DataTable<TData extends RowData>({
             {/* Table Scroll Container */}
             <div className="overflow-x-auto max-h-[68vh] custom-scrollbar">
                 <table className="w-full text-sm text-left border-collapse">
-                    <thead className="sticky top-0 z-10 bg-[#f5f5f5] dark:bg-[#1f1f1f] text-[11px] uppercase tracking-[0.04em] font-semibold text-muted-foreground border-b border-border">
+                    <thead className="sticky top-0 z-10 bg-[#F8FAFC] dark:bg-[#1E3A8A] text-[11px] uppercase tracking-[0.04em] font-semibold text-muted-foreground border-b border-border">
                         {table.getHeaderGroups().map((headerGroup) => (
                             <tr key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => {

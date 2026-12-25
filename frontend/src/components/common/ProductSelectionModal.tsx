@@ -310,7 +310,7 @@ export const ProductSelectionModal: React.FC<ProductSelectionModalProps> = ({
                 {/* ── Command Header ── */}
                 <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/40 dark:bg-secondary/40">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#e42b0c]/10 text-[#e42b0c] shrink-0">
+                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#1E3A8A]/10 text-[#1E3A8A] shrink-0">
                             <Search className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
@@ -377,7 +377,7 @@ export const ProductSelectionModal: React.FC<ProductSelectionModalProps> = ({
                                 placeholder="Type brand, item code, model, or keywords..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="bg-card border border-border text-foreground text-sm rounded-lg pl-9 pr-20 py-2 w-full focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/30 focus:border-[#e42b0c] transition-colors"
+                                className="bg-card border border-border text-foreground text-sm rounded-lg pl-9 pr-20 py-2 w-full focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/30 focus:border-[#1E3A8A] transition-colors"
                                 autoFocus
                             />
                             {searchQuery && (
@@ -418,7 +418,7 @@ export const ProductSelectionModal: React.FC<ProductSelectionModalProps> = ({
                                 }}
                                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap border transition-colors ${
                                     selectedCategory === "ALL"
-                                        ? "bg-[#e42b0c] text-white border-[#e42b0c]"
+                                        ? "bg-[#1E3A8A] text-white border-[#1E3A8A]"
                                         : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-foreground/30"
                                 }`}
                             >
@@ -434,7 +434,7 @@ export const ProductSelectionModal: React.FC<ProductSelectionModalProps> = ({
                                     }}
                                     className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors ${
                                         selectedCategory === cat
-                                            ? "bg-[#e42b0c] text-white border-[#e42b0c]"
+                                            ? "bg-[#1E3A8A] text-white border-[#1E3A8A]"
                                             : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-foreground/30"
                                     }`}
                                 >
@@ -465,7 +465,7 @@ export const ProductSelectionModal: React.FC<ProductSelectionModalProps> = ({
                             {loading && products.length === 0 ? (
                                 <tr>
                                     <td colSpan={batchEnabled ? 5 : 4} className="px-6 py-16 text-center">
-                                        <Loader2 className="h-7 w-7 animate-spin mx-auto text-[#e42b0c]" />
+                                        <Loader2 className="h-7 w-7 animate-spin mx-auto text-[#1E3A8A]" />
                                         <p className="text-xs text-muted-foreground mt-2">
                                             Indexing product catalog...
                                         </p>
@@ -504,7 +504,7 @@ export const ProductSelectionModal: React.FC<ProductSelectionModalProps> = ({
                                             }}
                                             className={`cursor-pointer transition-colors ${
                                                 isQueued
-                                                    ? "bg-[#e42b0c]/10 dark:bg-[#e42b0c]/15"
+                                                    ? "bg-[#1E3A8A]/10 dark:bg-[#1E3A8A]/15"
                                                     : isHighlighted
                                                     ? "bg-muted/70 dark:bg-secondary/60"
                                                     : "hover:bg-muted/40"
@@ -520,8 +520,8 @@ export const ProductSelectionModal: React.FC<ProductSelectionModalProps> = ({
                                                         aria-label={`Queue ${item.name}`}
                                                         className={`w-5 h-5 rounded border flex items-center justify-center mx-auto transition-colors ${
                                                             isQueued
-                                                                ? "bg-[#e42b0c] border-[#e42b0c] text-white"
-                                                                : "border-border bg-background hover:border-[#e42b0c]"
+                                                                ? "bg-[#1E3A8A] border-[#1E3A8A] text-white"
+                                                                : "border-border bg-background hover:border-[#1E3A8A]"
                                                         }`}
                                                     >
                                                         {isQueued && <Check className="w-3.5 h-3.5 stroke-[3]" />}
@@ -591,8 +591,8 @@ export const ProductSelectionModal: React.FC<ProductSelectionModalProps> = ({
                                                             }
                                                             className={`p-1.5 rounded-lg border text-xs font-semibold transition-colors ${
                                                                 isQueued
-                                                                    ? "bg-[#e42b0c] text-white border-[#e42b0c]"
-                                                                    : "bg-background text-muted-foreground border-border hover:border-[#e42b0c] hover:text-[#e42b0c]"
+                                                                    ? "bg-[#1E3A8A] text-white border-[#1E3A8A]"
+                                                                    : "bg-background text-muted-foreground border-border hover:border-[#1E3A8A] hover:text-[#1E3A8A]"
                                                             }`}
                                                         >
                                                             {isQueued ? (
@@ -610,8 +610,8 @@ export const ProductSelectionModal: React.FC<ProductSelectionModalProps> = ({
                                                         }}
                                                         className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                                                             isHighlighted && batchQueue.size === 0
-                                                                ? "bg-[#e42b0c] text-white"
-                                                                : "bg-secondary text-foreground hover:bg-[#e42b0c] hover:text-white"
+                                                                ? "bg-[#1E3A8A] text-white"
+                                                                : "bg-secondary text-foreground hover:bg-[#1E3A8A] hover:text-white"
                                                         }`}
                                                     >
                                                         Select
@@ -658,7 +658,7 @@ export const ProductSelectionModal: React.FC<ProductSelectionModalProps> = ({
                             <button
                                 type="button"
                                 onClick={handleCommitBatch}
-                                className="px-3.5 py-1.5 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white font-semibold shadow-xs transition-colors flex items-center gap-1.5"
+                                className="px-3.5 py-1.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white font-semibold shadow-xs transition-colors flex items-center gap-1.5"
                             >
                                 <Plus className="w-3.5 h-3.5" />
                                 Add {batchQueue.size} Selected {batchQueue.size === 1 ? "Item" : "Items"}

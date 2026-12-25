@@ -214,7 +214,7 @@ export const PayrollPage = () => {
                     </button>
                     <button
                         onClick={() => setShowGenerateModal(true)}
-                        className="bg-[#e42b0c] hover:bg-[#cf2609] text-white px-5 py-2 rounded-lg flex items-center gap-2 transition-colors font-semibold text-sm"
+                        className="bg-[#1E3A8A] hover:bg-[#1E40AF] text-white px-5 py-2 rounded-lg flex items-center gap-2 transition-colors font-semibold text-sm"
                     >
                         <Calculator className="h-4 w-4" />
                         <span>Run Payroll</span>
@@ -282,13 +282,13 @@ export const PayrollPage = () => {
                 <div className="inline-flex bg-secondary p-1 rounded-lg border border-border">
                     <button
                         onClick={() => setActiveTab("payslips")}
-                        className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 ${activeTab === "payslips" ? "bg-[#1f1f1f] text-white" : "text-muted-foreground hover:text-foreground"}`}
+                        className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 ${activeTab === "payslips" ? "bg-[#1E3A8A] text-white" : "text-muted-foreground hover:text-foreground"}`}
                     >
                         <FileText className="h-4 w-4" /> Payslips Record
                     </button>
                     <button
                         onClick={() => setActiveTab("profiles")}
-                        className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 ${activeTab === "profiles" ? "bg-[#1f1f1f] text-white" : "text-muted-foreground hover:text-foreground"}`}
+                        className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 ${activeTab === "profiles" ? "bg-[#1E3A8A] text-white" : "text-muted-foreground hover:text-foreground"}`}
                     >
                         <UserCircle className="h-4 w-4" /> Salary Profiles
                     </button>
@@ -491,7 +491,7 @@ export const PayrollPage = () => {
             {showGenerateModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
                     <div className="bg-card border border-border rounded-lg w-full max-w-lg overflow-hidden shadow-xl relative">
-                        <div className="h-1 bg-[#e42b0c]" />
+                        <div className="h-1 bg-[#1E3A8A]" />
 
                         <div className="p-8">
                             <div className="flex justify-between items-center mb-8">
@@ -555,7 +555,7 @@ export const PayrollPage = () => {
                                 <button
                                     type="submit"
                                     disabled={processingId === -1}
-                                    className="w-full bg-[#e42b0c] hover:bg-[#cf2609] text-white py-3 rounded-lg font-semibold text-sm transition-colors flex justify-center items-center gap-2 disabled:opacity-50"
+                                    className="w-full bg-[#1E3A8A] hover:bg-[#1E40AF] text-white py-3 rounded-lg font-semibold text-sm transition-colors flex justify-center items-center gap-2 disabled:opacity-50"
                                 >
                                     {processingId === -1 ? (
                                         <><Loader2 className="animate-spin h-5 w-5" /> Processing Engine...</>
@@ -573,7 +573,7 @@ export const PayrollPage = () => {
             {showProfileModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
                     <div className="bg-card border border-border rounded-lg w-full max-w-lg overflow-hidden shadow-xl relative">
-                        <div className="h-1 bg-[#1f1f1f]" />
+                        <div className="h-1 bg-[#1E3A8A]" />
 
                         <div className="p-8">
                             <div className="flex justify-between items-center mb-8">

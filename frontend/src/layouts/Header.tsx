@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Bell, Search, Menu, Sun, Moon, ChevronRight, Check, Sparkles } from "lucide-react";
-import { useTheme } from "../providers/ThemeProvider";
+import { Bell, Search, Menu, ChevronRight, Check, Sparkles } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { notificationService, NotificationDto } from "../services/notificationService";
 import { useAuth } from "../auth/AuthContext";
@@ -12,7 +11,6 @@ interface HeaderProps {
 }
 
 export const Header = ({ onMenuClick }: HeaderProps) => {
-    const { theme, setTheme } = useTheme();
     const navigate = useNavigate();
     const location = useLocation();
     const { hasRole, hasCapability, isModuleEnabled } = useAuth();
@@ -161,34 +159,22 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                 </button>
             </div>
 
-            {/* Right: Ask Zen*, Theme Toggle, Notifications */}
+            {/* Right: Zen AI Copilot & Notifications */}
             <div className="flex items-center gap-2 shrink-0">
                 {aiCopilotEnabled && (
                     <button
                         type="button"
                         onClick={openZenAi}
-                        className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-[#1f1f1f] dark:bg-secondary text-white dark:text-foreground border border-[#1f1f1f] dark:border-border hover:bg-[#2c2c2c] dark:hover:border-muted-foreground/40 text-xs font-semibold transition-colors elevation-1"
-                        title="Ask Zen* AI Copilot (Ctrl+J)"
+                        className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 hover:border-primary/40 text-xs font-extrabold transition-colors"
+                        title="Open Zen AI Copilot (Ctrl+J)"
                     >
-                        <Sparkles className="h-3.5 w-3.5 text-primary shrink-0" />
-                        <span>
-                            Ask Zen<span className="text-primary font-bold">*</span>
-                        </span>
-                        <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-white/10 dark:bg-background border border-white/15 dark:border-border text-[10px] font-medium text-white/80 dark:text-muted-foreground">
+                        <Sparkles className="h-4 w-4 text-orange-500 shrink-0" />
+                        <span>Ask Zen AI</span>
+                        <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-600">
                             Ctrl J
                         </kbd>
                     </button>
                 )}
-
-                <button
-                    type="button"
-                    onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                    className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-                    title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-                    aria-label="Toggle color theme"
-                >
-                    {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                </button>
 
                 <div className="relative" ref={notifRef}>
                     <button
@@ -200,7 +186,7 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                     >
                         <Bell className="h-4 w-4" />
                         {unreadCount > 0 && (
-                            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-md bg-primary text-[10px] font-bold text-primary-foreground border border-card">
+                            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-orange-500 text-[10px] font-extrabold text-white border border-card">
                                 {unreadCount > 9 ? "9+" : unreadCount}
                             </span>
                         )}

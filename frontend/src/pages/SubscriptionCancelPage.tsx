@@ -6,7 +6,7 @@ export const SubscriptionCancelPage: React.FC = () => {
     const navigate = useNavigate();
 
     return (
-        <div className="flex min-h-[100dvh] items-center justify-center bg-[#f5f5f5] p-4 dark:bg-[#141414]">
+        <div className="flex min-h-[100dvh] items-center justify-center bg-[#F8FAFC] p-4 dark:bg-[#141414]">
             <div
                 className="w-full max-w-md rounded-lg border border-border bg-card p-8 text-center"
                 style={{ boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px" }}

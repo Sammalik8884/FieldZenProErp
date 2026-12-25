@@ -330,7 +330,7 @@ export const SitesPage = () => {
                         <form onSubmit={handleSubmit} className="p-5 space-y-3.5">
                             <div>
                                 <label className="text-xs font-semibold text-muted-foreground mb-1 block">
-                                    Customer *
+                                    Customer
                                 </label>
                                 <select
                                     required
@@ -356,7 +356,7 @@ export const SitesPage = () => {
 
                             <div>
                                 <label className="text-xs font-semibold text-muted-foreground mb-1 block">
-                                    Site Name *
+                                    Site Name
                                 </label>
                                 <input
                                     type="text"
@@ -372,7 +372,7 @@ export const SitesPage = () => {
 
                             <div>
                                 <label className="text-xs font-semibold text-muted-foreground mb-1 block">
-                                    Address *
+                                    Address
                                 </label>
                                 <input
                                     type="text"

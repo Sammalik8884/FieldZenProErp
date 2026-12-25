@@ -112,7 +112,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
 
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Customer <span className="text-red-500">*</span></label>
+                        <label className="text-sm font-medium">Customer</label>
                         <select
                             name="customerId"
                             value={formData.customerId}
@@ -130,7 +130,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Contract Description / Title <span className="text-red-500">*</span></label>
+                        <label className="text-sm font-medium">Contract Description / Title</label>
                         <input
                             type="text"
                             name="description"
@@ -144,7 +144,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">Start Date <span className="text-red-500">*</span></label>
+                            <label className="text-sm font-medium">Start Date</label>
                             <input
                                 type="date"
                                 name="startDate"
@@ -155,7 +155,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">End Date <span className="text-red-500">*</span></label>
+                            <label className="text-sm font-medium">End Date</label>
                             <input
                                 type="date"
                                 name="endDate"
@@ -168,7 +168,7 @@ export const ContractModal: React.FC<ContractModalProps> = ({
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium">Contract Value ($) <span className="text-red-500">*</span></label>
+                        <label className="text-sm font-medium">Contract Value ($)</label>
                         <input
                             type="number"
                             name="value"

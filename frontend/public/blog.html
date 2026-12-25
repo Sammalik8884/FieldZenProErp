@@ -3,22 +3,22 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Blog — FieldZenPro | Field Service Operations Insights</title>
+<title>Blog — FzpERP | Field Service Operations Insights</title>
 <meta name="description" content="Expert insights on field service operations, work order management, digital checklists, invoicing automation, and ERP for maintenance companies." />
 <meta name="keywords" content="field service blog, FM software tips, maintenance management, work order best practices, ERP insights" />
 <meta name="robots" content="index, follow" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,300&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --c-vermillion:#e42b0c;--g-sunset:linear-gradient(94deg,#ff0201 -33.85%,#ff7802 -1.54%,#ff0201 73.55%);
-  --c-black:#000000;--c-carbon:#1f1f1f;--c-900:#101828;--c-700:#364153;--c-600:#4a5565;
-  --c-steel:#676767;--c-iron:#8a8a8a;--c-mist:#99a1af;--c-cloud:#d4d4d4;
-  --c-frost:#e5e7eb;--c-paper:#ffffff;--c-vellum:#f5f5f5;
+  --c-vermillion:#1E3A8A;--g-sunset:linear-gradient(135deg, #1E3A8A 0%, #1E40AF 100%);
+  --c-black:#000000;--c-carbon:#1E3A8A;--c-900:#0F172A;--c-700:#364153;--c-600:#4a5565;
+  --c-steel:#676767;--c-iron:#8a8a8a;--c-mist:#99a1af;--c-cloud:#CBD5E1;
+  --c-frost:#E2E8F0;--c-paper:#ffffff;--c-vellum:#F8FAFC;
   --shadow:rgba(0,0,0,0.1) 0px 1px 3px 0px,rgba(0,0,0,0.1) 0px 1px 2px -1px;
-  --r:8px;--max:1200px;--font:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --r:12px;--max:1200px;--font:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;
 }
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{font-family:var(--font);background:var(--c-vellum);color:var(--c-900);line-height:1.5;overflow-x:hidden;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
@@ -65,10 +65,10 @@ main{margin-top:64px}
 .page-hero-card{max-width:var(--max);margin:0 auto;background:var(--c-paper);border:1px solid var(--c-frost);border-radius:var(--r);box-shadow:var(--shadow);padding:72px 72px 64px}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--c-cloud);border-radius:var(--r);padding:4px 12px;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.3px;color:var(--c-600);margin-bottom:32px}
 .eyebrow-dot{width:6px;height:6px;border-radius:50%;background:var(--c-vermillion);animation:pdot 2s ease-in-out infinite;flex-shrink:0}
-@keyframes pdot{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(228,43,12,.3)}50%{opacity:.8;box-shadow:0 0 0 5px rgba(228,43,12,0)}}
-.page-h1{font-size:clamp(48px,6vw,80px);font-weight:100;line-height:.96;letter-spacing:-2.5px;color:var(--c-900);margin-bottom:16px;font-feature-settings:"case" on,"dlig" on}
-.page-h1 em{font-style:italic;font-weight:200;color:var(--c-steel)}
-.page-sub{font-size:18px;font-weight:300;line-height:1.65;color:var(--c-600);max-width:580px;margin-top:16px}
+@keyframes pdot{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(30, 58, 138,.3)}50%{opacity:.8;box-shadow:0 0 0 5px rgba(30, 58, 138,0)}}
+.page-h1{font-size:clamp(48px,6vw,80px);font-weight:800;line-height:.96;letter-spacing:-2.5px;color:var(--c-900);margin-bottom:16px;font-feature-settings:"case" on,"dlig" on}
+.page-h1 em{font-style:italic;font-weight:700;color:var(--c-steel)}
+.page-sub{font-size:18px;font-weight:500;line-height:1.65;color:var(--c-600);max-width:580px;margin-top:16px}
 
 /* CONTENT AREA */
 .content-wrap{max-width:var(--max);margin:0 auto;padding:72px 32px 96px;display:grid;grid-template-columns:1fr 320px;gap:64px;align-items:start}
@@ -80,9 +80,9 @@ main{margin-top:64px}
   transition:border-color .2s,transform .22s;position:relative;overflow:hidden;
 }
 .featured-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--c-vermillion);transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
-.featured-card:hover{border-color:rgba(228,43,12,.2);transform:translateY(-2px)}
+.featured-card:hover{border-color:rgba(30, 58, 138,.2);transform:translateY(-2px)}
 .featured-card:hover::after{transform:scaleX(1)}
-.featured-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--c-vermillion);background:rgba(228,43,12,.08);border:1px solid rgba(228,43,12,.15);padding:3px 10px;border-radius:var(--r);margin-bottom:16px}
+.featured-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--c-vermillion);background:rgba(30, 58, 138,.08);border:1px solid rgba(30, 58, 138,.15);padding:3px 10px;border-radius:var(--r);margin-bottom:16px}
 .post-title-lg{font-size:28px;font-weight:400;line-height:1.3;color:var(--c-900);letter-spacing:-.025em;margin-bottom:12px}
 .post-excerpt{font-size:16px;font-weight:400;line-height:1.65;color:var(--c-600);margin-bottom:20px}
 .post-meta{display:flex;align-items:center;gap:14px;font-size:12px;font-weight:500;color:var(--c-iron);flex-wrap:wrap}
@@ -95,7 +95,7 @@ main{margin-top:64px}
   transition:border-color .2s,transform .22s;position:relative;overflow:hidden;
 }
 .post-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--c-vermillion);transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
-.post-card:hover{border-color:rgba(228,43,12,.2);transform:translateY(-2px)}
+.post-card:hover{border-color:rgba(30, 58, 138,.2);transform:translateY(-2px)}
 .post-card:hover::after{transform:scaleX(1)}
 .post-tag{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:3px 10px;border-radius:var(--r);border:1px solid var(--c-frost);background:var(--c-vellum);color:var(--c-600);margin-bottom:12px}
 .post-title{font-size:20px;font-weight:400;line-height:1.35;color:var(--c-900);letter-spacing:-.02em;margin-bottom:8px}
@@ -113,7 +113,7 @@ main{margin-top:64px}
 /* Newsletter box */
 .newsletter-card{background:var(--c-carbon);border-radius:var(--r);padding:28px}
 .newsletter-h{font-size:16px;font-weight:400;color:#fff;margin-bottom:8px;letter-spacing:-.02em}
-.newsletter-p{font-size:14px;font-weight:300;color:rgba(255,255,255,.5);line-height:1.6;margin-bottom:20px}
+.newsletter-p{font-size:14px;font-weight:500;color:rgba(255,255,255,.5);line-height:1.6;margin-bottom:20px}
 .newsletter-input{
   width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
   border-radius:var(--r);padding:10px 14px;font-size:14px;color:#fff;font-family:var(--font);
@@ -126,11 +126,11 @@ main{margin-top:64px}
   padding:11px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.025em;
   font-family:var(--font);cursor:pointer;border:none;transition:background .2s;
 }
-.newsletter-btn:hover{background:#c82409}
+.newsletter-btn:hover{background:#1E3A8A}
 /* Topic tags */
 .topic-tags{display:flex;flex-wrap:wrap;gap:6px}
 .topic-tag{font-size:12px;font-weight:500;padding:4px 12px;border-radius:var(--r);border:1px solid var(--c-frost);color:var(--c-700);background:var(--c-vellum);transition:all .15s;cursor:default}
-.topic-tag:hover{border-color:rgba(228,43,12,.3);color:var(--c-vermillion)}
+.topic-tag:hover{border-color:rgba(30, 58, 138,.3);color:var(--c-vermillion)}
 
 /* FOOTER */
 footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80px 32px 48px}
@@ -184,7 +184,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
   <div class="nav-wrap">
     <a href="/landing" class="wordmark">
       <div class="wm-badge">FZ</div>
-      <span class="wm-text">FieldZenPro</span>
+      <span class="wm-text">FzpERP</span>
     </a>
     <ul class="nav-links">
       <li><a href="/landing#features">Platform</a></li>
@@ -299,7 +299,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
 
     <a href="#" class="post-card fade d5">
       <div class="post-tag">Product</div>
-      <div class="post-title">FieldZenPro v2.0: Full Mobile Responsiveness is Here</div>
+      <div class="post-title">FzpERP v2.0: Full Mobile Responsiveness is Here</div>
       <p class="post-body">We've completely rearchitected the frontend to work beautifully on any screen — from the dispatch desk to the field technician's phone.</p>
       <div class="post-meta">
         <span>February 20, 2026</span>
@@ -312,7 +312,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
     <a href="#" class="post-card fade d6">
       <div class="post-tag">Engineering</div>
       <div class="post-title">Building a Multi-Tenant SaaS on Azure: Lessons Learned</div>
-      <p class="post-body">From tenant isolation patterns, JWT auth, and Azure Key Vault secrets management — here's the architecture behind FieldZenPro's backend.</p>
+      <p class="post-body">From tenant isolation patterns, JWT auth, and Azure Key Vault secrets management — here's the architecture behind FzpERP's backend.</p>
       <div class="post-meta">
         <span>January 2026</span>
         <span class="post-meta-sep">·</span>
@@ -360,9 +360,9 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
     </div>
 
     <div class="sidebar-card fade d3">
-      <div class="sidebar-h">FieldZenPro</div>
+      <div class="sidebar-h">FzpERP</div>
       <p style="font-size:14px;color:var(--c-600);line-height:1.6;margin-bottom:16px">The industrial command platform built for field service teams that move fast and bill precisely.</p>
-      <a href="/signup" style="display:inline-flex;align-items:center;gap:7px;background:var(--c-vermillion);color:#fff;font-size:13px;font-weight:500;text-transform:uppercase;letter-spacing:.025em;padding:11px 20px;border-radius:var(--r);transition:background .2s" onmouseover="this.style.background='#c82409'" onmouseout="this.style.background='#e42b0c'">Start Free Trial →</a>
+      <a href="/signup" style="display:inline-flex;align-items:center;gap:7px;background:var(--c-vermillion);color:#fff;font-size:13px;font-weight:500;text-transform:uppercase;letter-spacing:.025em;padding:11px 20px;border-radius:var(--r);transition:background .2s" onmouseover="this.style.background='#1E3A8A'" onmouseout="this.style.background='#1E3A8A'">Start Free Trial →</a>
     </div>
 
   </aside>
@@ -376,7 +376,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
       <div>
         <div class="f-brand-row">
           <div class="f-badge">FZ</div>
-          <div class="f-wordmark">FieldZenPro</div>
+          <div class="f-wordmark">FzpERP</div>
         </div>
         <p class="f-tagline">Industrial command platform for modern field service engineering teams.</p>
         <a href="mailto:fieldzenpro@gmail.com" class="f-contact">✉ fieldzenpro@gmail.com</a>
@@ -393,7 +393,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
       <div>
         <div class="f-col-h">Company</div>
         <div class="f-links">
-          <a href="/about">About FieldZenPro</a>
+          <a href="/about">About FzpERP</a>
           <a href="/blog">Engineering Blog</a>
           <a href="/careers">Careers</a>
           <a href="mailto:fieldzenpro@gmail.com">Contact</a>
@@ -410,7 +410,7 @@ footer{background:var(--c-paper);border-top:1px solid var(--c-frost);padding:80p
       </div>
     </div>
     <div class="footer-bottom">
-      <span class="f-copy">© 2026 FieldZenPro. All rights reserved.</span>
+      <span class="f-copy">© 2026 FzpERP. All rights reserved.</span>
       <div class="f-badges">
         <span class="f-badge-pill">SOC 2 Ready</span>
         <span class="f-badge-pill">GDPR</span>

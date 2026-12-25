@@ -118,7 +118,7 @@ export const ToolsListModal = () => {
                 <div className="p-6 overflow-y-auto flex-1">
                     <form id="tools-list-form" onSubmit={handleSubmit} className="space-y-6">
                         <div>
-                            <label className="block text-sm font-medium mb-1">Location <span className="text-destructive">*</span></label>
+                            <label className="block text-sm font-medium mb-1">Location</label>
                             <input
                                 type="text"
                                 list="tools-list-city-options"

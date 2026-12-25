@@ -201,33 +201,33 @@ export const PlatformLoginPage: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#f5f5f5] text-[#101828] flex flex-col justify-between">
+        <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col justify-between">
             {/* Top Carbon Bar */}
-            <header className="bg-[#1f1f1f] text-white border-b border-black/30 px-6 py-4 flex items-center justify-between">
+            <header className="bg-white text-[#0F172A] border-b border-slate-200 px-6 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                     <div className="text-lg font-extrabold tracking-tight">
-                        FzpERP<span className="text-[#e42b0c]">*</span>
+                        <span className="text-[#1E3A8A]">Fzp</span><span className="text-[#F97316]">ERP</span>
                     </div>
-                    <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded-md bg-white/10 text-white/90 border border-white/15">
+                    <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded-md bg-[#EFF6FF] text-[#1E3A8A] border border-[#BFDBFE]">
                         PLATFORM CONTROL
                     </span>
                 </div>
-                <span className="text-xs text-[#99a1af] hidden sm:inline">
+                <span className="text-xs text-slate-500 hidden sm:inline">
                     Multi-Tenant Command Deck · Hardware/TOTP Protected
                 </span>
             </header>
 
             {/* Centered Paper Card */}
             <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-                <div className="w-full max-w-md bg-white border border-[#e5e7eb] rounded-lg shadow-sm p-6 sm:p-8">
+                <div className="w-full max-w-md bg-white border border-slate-200 rounded-lg shadow-sm p-6 sm:p-8">
                     {phase.step === "credentials" && (
                         <>
                             <div className="mb-6">
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#d4d4d4] text-[11px] font-semibold uppercase tracking-wider text-[#4a5565] mb-3">
-                                    <Lock className="w-3.5 h-3.5 text-[#e42b0c]" />
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 text-[11px] font-semibold uppercase tracking-wider text-[#4a5565] mb-3">
+                                    <Lock className="w-3.5 h-3.5 text-[#1E3A8A]" />
                                     Super Admin Authentication
                                 </div>
-                                <h1 className="text-2xl font-bold tracking-tight text-[#101828]">
+                                <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
                                     Platform Control Center
                                 </h1>
                                 <p className="text-sm text-[#4a5565] mt-1">
@@ -254,7 +254,7 @@ export const PlatformLoginPage: React.FC = () => {
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         placeholder="owner@fieldzenpro.com"
-                                        className="w-full rounded-lg border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-sm text-[#101828] focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/30 focus:border-[#e42b0c]"
+                                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/30 focus:border-[#1E3A8A]"
                                     />
                                 </div>
 
@@ -269,14 +269,14 @@ export const PlatformLoginPage: React.FC = () => {
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         placeholder="••••••••••••"
-                                        className="w-full rounded-lg border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-sm text-[#101828] focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/30 focus:border-[#e42b0c]"
+                                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/30 focus:border-[#1E3A8A]"
                                     />
                                 </div>
 
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full mt-2 bg-[#e42b0c] hover:bg-[#cf2609] disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                                    className="w-full mt-2 bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
                                 >
                                     {loading ? (
                                         <>
@@ -294,20 +294,20 @@ export const PlatformLoginPage: React.FC = () => {
                     {phase.step === "enroll_totp" && (
                         <>
                             <div className="mb-5">
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#d4d4d4] text-[11px] font-semibold uppercase tracking-wider text-[#4a5565] mb-3">
-                                    <ShieldCheck className="w-3.5 h-3.5 text-[#e42b0c]" />
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 text-[11px] font-semibold uppercase tracking-wider text-[#4a5565] mb-3">
+                                    <ShieldCheck className="w-3.5 h-3.5 text-[#1E3A8A]" />
                                     Mandatory Authenticator Setup
                                 </div>
-                                <h1 className="text-xl font-bold tracking-tight text-[#101828]">
+                                <h1 className="text-xl font-bold tracking-tight text-[#0F172A]">
                                     Enroll Two-Factor Authentication
                                 </h1>
                                 <p className="text-xs text-[#4a5565] mt-1 leading-relaxed">
                                     Scan the offline QR code below using Google Authenticator, Microsoft Authenticator, or 1Password for{" "}
-                                    <strong className="text-[#101828]">{phase.email}</strong>.
+                                    <strong className="text-[#0F172A]">{phase.email}</strong>.
                                 </p>
                             </div>
 
-                            <div className="bg-[#f5f5f5] border border-[#e5e7eb] rounded-lg p-4 mb-4 flex flex-col items-center gap-3">
+                            <div className="bg-[#F8FAFC] border border-slate-200 rounded-lg p-4 mb-4 flex flex-col items-center gap-3">
                                 <QrCodeSvg value={phase.otpauthUri} size={176} />
 
                                 <div className="w-full">
@@ -315,20 +315,20 @@ export const PlatformLoginPage: React.FC = () => {
                                         <span>Manual Base32 Setup Key</span>
                                         <a
                                             href={phase.otpauthUri}
-                                            className="inline-flex items-center gap-1 text-[#e42b0c] hover:underline normal-case font-semibold"
+                                            className="inline-flex items-center gap-1 text-[#1E3A8A] hover:underline normal-case font-semibold"
                                         >
                                             Open App
                                             <ExternalLink className="w-3 h-3" />
                                         </a>
                                     </div>
-                                    <div className="flex items-center gap-2 bg-white border border-[#e5e7eb] rounded-lg px-3 py-2">
-                                        <code className="flex-1 text-xs font-mono font-semibold text-[#101828] select-all break-all">
+                                    <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2">
+                                        <code className="flex-1 text-xs font-mono font-semibold text-[#0F172A] select-all break-all">
                                             {formatSecretKey(phase.secretBase32)}
                                         </code>
                                         <button
                                             type="button"
                                             onClick={() => handleCopySecret(phase.secretBase32)}
-                                            className="p-1.5 rounded-md border border-[#e5e7eb] hover:bg-[#f5f5f5] text-[#364153] shrink-0 cursor-pointer"
+                                            className="p-1.5 rounded-md border border-slate-200 hover:bg-[#F8FAFC] text-[#364153] shrink-0 cursor-pointer"
                                             title="Copy Base32 Secret"
                                         >
                                             {copiedSecret ? (
@@ -362,7 +362,7 @@ export const PlatformLoginPage: React.FC = () => {
                                         value={code}
                                         onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))}
                                         placeholder="000000"
-                                        className="w-full rounded-lg border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.35em] font-bold text-[#101828] focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/30 focus:border-[#e42b0c]"
+                                        className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.35em] font-bold text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/30 focus:border-[#1E3A8A]"
                                     />
                                 </div>
 
@@ -373,14 +373,14 @@ export const PlatformLoginPage: React.FC = () => {
                                             setPhase({ step: "credentials" });
                                             setError("");
                                         }}
-                                        className="px-4 py-2.5 rounded-lg border border-[#e5e7eb] bg-white hover:bg-[#f5f5f5] text-xs font-semibold text-[#364153] cursor-pointer"
+                                        className="px-4 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#364153] cursor-pointer"
                                     >
                                         Back
                                     </button>
                                     <button
                                         type="submit"
                                         disabled={loading || code.length < 6}
-                                        className="flex-1 bg-[#e42b0c] hover:bg-[#cf2609] disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                                        className="flex-1 bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
                                     >
                                         {loading ? (
                                             <>
@@ -399,15 +399,15 @@ export const PlatformLoginPage: React.FC = () => {
                     {phase.step === "require_totp" && (
                         <>
                             <div className="mb-6">
-                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#d4d4d4] text-[11px] font-semibold uppercase tracking-wider text-[#4a5565] mb-3">
-                                    <KeyRound className="w-3.5 h-3.5 text-[#e42b0c]" />
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 text-[11px] font-semibold uppercase tracking-wider text-[#4a5565] mb-3">
+                                    <KeyRound className="w-3.5 h-3.5 text-[#1E3A8A]" />
                                     Step 2 of 2 · TOTP Challenge
                                 </div>
-                                <h1 className="text-xl font-bold tracking-tight text-[#101828]">
+                                <h1 className="text-xl font-bold tracking-tight text-[#0F172A]">
                                     Two-Factor Verification
                                 </h1>
                                 <p className="text-xs text-[#4a5565] mt-1">
-                                    Signed in as <strong className="text-[#101828]">{phase.email}</strong>.{" "}
+                                    Signed in as <strong className="text-[#0F172A]">{phase.email}</strong>.{" "}
                                     {useRecoveryMode
                                         ? "Enter one of your 10 single-use recovery codes."
                                         : "Enter the 6-digit code from your authenticator app."}
@@ -433,7 +433,7 @@ export const PlatformLoginPage: React.FC = () => {
                                                 setCode("");
                                                 setError("");
                                             }}
-                                            className="text-xs font-semibold text-[#e42b0c] hover:underline cursor-pointer"
+                                            className="text-xs font-semibold text-[#1E3A8A] hover:underline cursor-pointer"
                                         >
                                             {useRecoveryMode ? "Use 6-digit TOTP instead" : "Use a recovery code"}
                                         </button>
@@ -447,7 +447,7 @@ export const PlatformLoginPage: React.FC = () => {
                                             value={code}
                                             onChange={(e) => setCode(e.target.value.toUpperCase())}
                                             placeholder="XXXX-XXXX"
-                                            className="w-full rounded-lg border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-center font-mono text-base tracking-widest font-bold text-[#101828] focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/30 focus:border-[#e42b0c]"
+                                            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-center font-mono text-base tracking-widest font-bold text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/30 focus:border-[#1E3A8A]"
                                         />
                                     ) : (
                                         <input
@@ -459,7 +459,7 @@ export const PlatformLoginPage: React.FC = () => {
                                             value={code}
                                             onChange={(e) => setCode(e.target.value.trim())}
                                             placeholder="000000"
-                                            className="w-full rounded-lg border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.35em] font-bold text-[#101828] focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/30 focus:border-[#e42b0c]"
+                                            className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.35em] font-bold text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/30 focus:border-[#1E3A8A]"
                                         />
                                     )}
                                 </div>
@@ -472,14 +472,14 @@ export const PlatformLoginPage: React.FC = () => {
                                             setCode("");
                                             setError("");
                                         }}
-                                        className="px-4 py-2.5 rounded-lg border border-[#e5e7eb] bg-white hover:bg-[#f5f5f5] text-xs font-semibold text-[#364153] cursor-pointer"
+                                        className="px-4 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#364153] cursor-pointer"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         type="submit"
                                         disabled={loading || !code.trim()}
-                                        className="flex-1 bg-[#e42b0c] hover:bg-[#cf2609] disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                                        className="flex-1 bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
                                     >
                                         {loading ? (
                                             <>
@@ -502,7 +502,7 @@ export const PlatformLoginPage: React.FC = () => {
                                     <ShieldCheck className="w-3.5 h-3.5" />
                                     Save Emergency Recovery Codes
                                 </div>
-                                <h1 className="text-xl font-bold tracking-tight text-[#101828]">
+                                <h1 className="text-xl font-bold tracking-tight text-[#0F172A]">
                                     10 Single-Use Recovery Codes
                                 </h1>
                                 <p className="text-xs text-[#4a5565] mt-1 leading-relaxed">
@@ -510,12 +510,12 @@ export const PlatformLoginPage: React.FC = () => {
                                 </p>
                             </div>
 
-                            <div className="bg-[#f5f5f5] border border-[#e5e7eb] rounded-lg p-3.5 mb-4">
+                            <div className="bg-[#F8FAFC] border border-slate-200 rounded-lg p-3.5 mb-4">
                                 <div className="grid grid-cols-2 gap-2">
                                     {phase.recoveryCodes.map((rc, idx) => (
                                         <div
                                             key={rc}
-                                            className="bg-white border border-[#e5e7eb] rounded-md px-2.5 py-1.5 font-mono text-xs font-semibold text-[#101828] flex items-center justify-between"
+                                            className="bg-white border border-slate-200 rounded-md px-2.5 py-1.5 font-mono text-xs font-semibold text-[#0F172A] flex items-center justify-between"
                                         >
                                             <span className="text-[#8a8a8a] text-[10px] mr-1.5">
                                                 {String(idx + 1).padStart(2, "0")}.
@@ -530,7 +530,7 @@ export const PlatformLoginPage: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => handleCopyRecoveryCodes(phase.recoveryCodes)}
-                                    className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#e5e7eb] bg-white hover:bg-[#f5f5f5] text-xs font-semibold text-[#101828] cursor-pointer"
+                                    className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] cursor-pointer"
                                 >
                                     {copiedCodes ? (
                                         <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -544,7 +544,7 @@ export const PlatformLoginPage: React.FC = () => {
                                     onClick={() =>
                                         handleDownloadRecoveryCodes(phase.email, phase.recoveryCodes)
                                     }
-                                    className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#e5e7eb] bg-white hover:bg-[#f5f5f5] text-xs font-semibold text-[#101828] cursor-pointer"
+                                    className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] cursor-pointer"
                                 >
                                     <Download className="w-3.5 h-3.5" />
                                     Download .txt
@@ -556,7 +556,7 @@ export const PlatformLoginPage: React.FC = () => {
                                     type="checkbox"
                                     checked={savedConfirmed}
                                     onChange={(e) => setSavedConfirmed(e.target.checked)}
-                                    className="mt-0.5 rounded border-[#d4d4d4] accent-[#e42b0c]"
+                                    className="mt-0.5 rounded border-slate-300 accent-[#1E3A8A]"
                                 />
                                 <span>
                                     I have copied or downloaded these 10 single-use recovery codes to a safe offline location.
@@ -567,7 +567,7 @@ export const PlatformLoginPage: React.FC = () => {
                                 type="button"
                                 disabled={!savedConfirmed}
                                 onClick={() => navigate("/platform", { replace: true })}
-                                className="w-full bg-[#e42b0c] hover:bg-[#cf2609] disabled:opacity-50 text-white font-semibold text-sm py-2.5 px-4 rounded-lg transition-colors cursor-pointer"
+                                className="w-full bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-50 text-white font-semibold text-sm py-2.5 px-4 rounded-lg transition-colors cursor-pointer"
                             >
                                 Enter Platform Control Center
                             </button>

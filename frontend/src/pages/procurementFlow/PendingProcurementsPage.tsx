@@ -282,7 +282,7 @@ const PendingProcurementsPage: React.FC = () => {
                                     
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                                         <div>
-                                            <label className="block text-sm font-medium mb-1">Vendor Name *</label>
+                                            <label className="block text-sm font-medium mb-1">Vendor Name</label>
                                             <input type="text" value={vendor.vendorName} onChange={(e) => updateVendorField(vendor.id, 'vendorName', e.target.value)} className="w-full p-2 border rounded-md" placeholder="e.g. ABC Suppliers" />
                                         </div>
                                         <div>

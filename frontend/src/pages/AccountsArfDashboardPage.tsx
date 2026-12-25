@@ -645,7 +645,7 @@ const AccountsArfDashboardPage = () => {
                                                             <div><label className="block text-muted-foreground mb-1">Date Fund Released</label><input name="dateOfFundReleased" type="date" required className="w-full p-2 rounded border border-input bg-background" /></div>
                                                             <div><label className="block text-muted-foreground mb-1">Released Amount (Max: {formatMoney(remaining)})</label><input name="releasedAmount" type="number" max={remaining} value={releasedAmountInput} onChange={(e) => setReleasedAmountInput(e.target.value ? Number(e.target.value) : '')} required className="w-full p-2 rounded border border-input bg-background" /></div>
                                                             <div>
-                                                                <label className="block text-primary font-semibold mb-1">Remarks *</label>
+                                                                <label className="block text-primary font-semibold mb-1">Remarks</label>
                                                                 <RemarkSelect name="remarks" />
                                                             </div>
                                                             <div>
@@ -882,7 +882,7 @@ const AccountsArfDashboardPage = () => {
                     >
                         <button
                             onClick={() => setSelectedImage(null)}
-                            className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-black/80 text-white rounded-full transition-colors z-10"
+                            className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-[#1E40AF]/80 text-white rounded-full transition-colors z-10"
                         >
                             <X className="h-6 w-6" />
                         </button>
@@ -891,7 +891,7 @@ const AccountsArfDashboardPage = () => {
                             download
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="absolute top-4 right-16 p-2 bg-black/50 hover:bg-black/80 text-white rounded-full transition-colors z-10 flex items-center gap-2 px-4"
+                            className="absolute top-4 right-16 p-2 bg-black/50 hover:bg-[#1E40AF]/80 text-white rounded-full transition-colors z-10 flex items-center gap-2 px-4"
                             onClick={(e) => e.stopPropagation()}
                         >
                             <Download className="h-4 w-4" />

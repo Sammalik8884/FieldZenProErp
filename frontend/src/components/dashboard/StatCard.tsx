@@ -21,7 +21,7 @@ const iconToneMap: Record<string, string> = {
     rose: "text-[#dc2626] dark:text-red-400",
     violet: "text-slate-700 dark:text-slate-200",
     cyan: "text-slate-700 dark:text-slate-200",
-    orange: "text-[#e42b0c]",
+    orange: "text-[#1E3A8A]",
 };
 
 export const StatCard: React.FC<StatCardProps> = ({

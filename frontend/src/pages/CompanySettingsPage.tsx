@@ -539,14 +539,14 @@ export const CompanySettingsPage: React.FC = () => {
     );
 
     const inputClass =
-        "w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/30 focus:border-[#e42b0c] transition-colors";
+        "w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/30 focus:border-[#1E3A8A] transition-colors";
     const labelClass = "block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5";
     const sectionCardClass = "bg-card border border-border rounded-lg p-6 shadow-xs";
 
     if (loading) {
         return (
             <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-muted-foreground">
-                <Loader2 className="h-7 w-7 animate-spin text-[#e42b0c]" />
+                <Loader2 className="h-7 w-7 animate-spin text-[#1E3A8A]" />
                 <p className="text-sm font-medium">Loading company configuration...</p>
             </div>
         );
@@ -554,11 +554,11 @@ export const CompanySettingsPage: React.FC = () => {
 
     return (
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 space-y-6 animate-in fade-in duration-300">
-            {/* Orderful Command Deck Header */}
+            {/* FzpERP Workspace Header */}
             <div className="bg-card border border-border rounded-lg p-6 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div className="space-y-1.5">
                     <div className="inline-flex items-center gap-2 rounded-lg border border-border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        <Building2 className="h-3.5 w-3.5 text-[#e42b0c]" />
+                        <Building2 className="h-3.5 w-3.5 text-[#1E3A8A]" />
                         <span>Tenant Workspace Configuration</span>
                     </div>
                     <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
@@ -584,7 +584,7 @@ export const CompanySettingsPage: React.FC = () => {
                         type="button"
                         onClick={() => handleSaveSettings()}
                         disabled={saving}
-                        className="inline-flex items-center gap-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white px-5 py-2.5 text-sm font-semibold tracking-wide shadow-xs transition-all disabled:opacity-60"
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white px-5 py-2.5 text-sm font-semibold tracking-wide shadow-xs transition-all disabled:opacity-60"
                     >
                         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                         <span>{saving ? "Saving..." : "Save Settings"}</span>
@@ -599,7 +599,7 @@ export const CompanySettingsPage: React.FC = () => {
                     onClick={() => setActiveTab("branding")}
                     className={`flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all ${
                         activeTab === "branding"
-                            ? "bg-[#e42b0c] text-white shadow-xs"
+                            ? "bg-[#1E3A8A] text-white shadow-xs"
                             : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
                     }`}
                 >
@@ -611,7 +611,7 @@ export const CompanySettingsPage: React.FC = () => {
                     onClick={() => setActiveTab("taxes")}
                     className={`flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all ${
                         activeTab === "taxes"
-                            ? "bg-[#e42b0c] text-white shadow-xs"
+                            ? "bg-[#1E3A8A] text-white shadow-xs"
                             : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
                     }`}
                 >
@@ -623,7 +623,7 @@ export const CompanySettingsPage: React.FC = () => {
                     onClick={() => setActiveTab("capabilities")}
                     className={`flex-1 min-w-[220px] inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all ${
                         activeTab === "capabilities"
-                            ? "bg-[#e42b0c] text-white shadow-xs"
+                            ? "bg-[#1E3A8A] text-white shadow-xs"
                             : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
                     }`}
                 >
@@ -638,7 +638,7 @@ export const CompanySettingsPage: React.FC = () => {
                     {/* Corporate & Legal Profile */}
                     <div className={sectionCardClass}>
                         <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-border">
-                            <Globe className="h-5 w-5 text-[#e42b0c]" />
+                            <Globe className="h-5 w-5 text-[#1E3A8A]" />
                             <div>
                                 <h2 className="text-base font-bold text-foreground">Corporate & Tax Identity</h2>
                                 <p className="text-xs text-muted-foreground">
@@ -787,7 +787,7 @@ export const CompanySettingsPage: React.FC = () => {
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         <div className={sectionCardClass}>
                             <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-border">
-                                <FileSignature className="h-5 w-5 text-[#e42b0c]" />
+                                <FileSignature className="h-5 w-5 text-[#1E3A8A]" />
                                 <div>
                                     <h2 className="text-base font-bold text-foreground">Executive / Supply Signatory</h2>
                                     <p className="text-xs text-muted-foreground">
@@ -861,7 +861,7 @@ export const CompanySettingsPage: React.FC = () => {
 
                         <div className={sectionCardClass}>
                             <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-border">
-                                <FileSignature className="h-5 w-5 text-[#e42b0c]" />
+                                <FileSignature className="h-5 w-5 text-[#1E3A8A]" />
                                 <div>
                                     <h2 className="text-base font-bold text-foreground">Estimation Signatory</h2>
                                     <p className="text-xs text-muted-foreground">
@@ -918,7 +918,7 @@ export const CompanySettingsPage: React.FC = () => {
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         <div className={sectionCardClass}>
                             <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-border">
-                                <Landmark className="h-5 w-5 text-[#e42b0c]" />
+                                <Landmark className="h-5 w-5 text-[#1E3A8A]" />
                                 <div>
                                     <h2 className="text-base font-bold text-foreground">Primary Bank Account</h2>
                                     <p className="text-xs text-muted-foreground">
@@ -1013,7 +1013,7 @@ export const CompanySettingsPage: React.FC = () => {
                         <button
                             type="submit"
                             disabled={saving}
-                            className="inline-flex items-center gap-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white px-6 py-2.5 text-sm font-semibold shadow-xs transition-all disabled:opacity-60"
+                            className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white px-6 py-2.5 text-sm font-semibold shadow-xs transition-all disabled:opacity-60"
                         >
                             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                             <span>{saving ? "Saving..." : "Save Branding & Identity"}</span>
@@ -1027,7 +1027,7 @@ export const CompanySettingsPage: React.FC = () => {
                 <form onSubmit={handleSaveSettings} className="space-y-6">
                     <div className={sectionCardClass}>
                         <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-border">
-                            <Percent className="h-5 w-5 text-[#e42b0c]" />
+                            <Percent className="h-5 w-5 text-[#1E3A8A]" />
                             <div>
                                 <h2 className="text-base font-bold text-foreground">Locale & Default Tax Rates</h2>
                                 <p className="text-xs text-muted-foreground">
@@ -1107,7 +1107,7 @@ export const CompanySettingsPage: React.FC = () => {
 
                     <div className={sectionCardClass}>
                         <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-border">
-                            <Hash className="h-5 w-5 text-[#e42b0c]" />
+                            <Hash className="h-5 w-5 text-[#1E3A8A]" />
                             <div>
                                 <h2 className="text-base font-bold text-foreground">Document Numbering Prefixes</h2>
                                 <p className="text-xs text-muted-foreground">
@@ -1153,7 +1153,7 @@ export const CompanySettingsPage: React.FC = () => {
                         <button
                             type="submit"
                             disabled={saving}
-                            className="inline-flex items-center gap-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white px-6 py-2.5 text-sm font-semibold shadow-xs transition-all disabled:opacity-60"
+                            className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white px-6 py-2.5 text-sm font-semibold shadow-xs transition-all disabled:opacity-60"
                         >
                             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                             <span>{saving ? "Saving..." : "Save Taxes & Prefixes"}</span>
@@ -1169,7 +1169,7 @@ export const CompanySettingsPage: React.FC = () => {
                     <div className={sectionCardClass}>
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-5 border-b border-border">
                             <div className="flex items-center gap-2.5">
-                                <ShieldCheck className="h-5 w-5 text-[#e42b0c]" />
+                                <ShieldCheck className="h-5 w-5 text-[#1E3A8A]" />
                                 <div>
                                     <h2 className="text-base font-bold text-foreground">Role × Capability Access Matrix</h2>
                                     <p className="text-xs text-muted-foreground">
@@ -1178,7 +1178,7 @@ export const CompanySettingsPage: React.FC = () => {
                                 </div>
                             </div>
                             <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary/40 px-3 py-1 text-xs font-medium text-muted-foreground">
-                                <Check className="h-3.5 w-3.5 text-[#e42b0c]" />
+                                <Check className="h-3.5 w-3.5 text-[#1E3A8A]" />
                                 CEO role holds all capabilities automatically
                             </span>
                         </div>
@@ -1230,17 +1230,17 @@ export const CompanySettingsPage: React.FC = () => {
                                                                 onClick={() => handleToggleRoleCapability(role, capKey, granted)}
                                                                 aria-pressed={granted}
                                                                 title={`${granted ? "Revoke" : "Grant"} ${capKey} for ${role}`}
-                                                                className={`inline-flex h-8 w-12 items-center rounded-lg p-1 transition-colors focus:outline-none focus:ring-2 focus:ring-[#e42b0c]/40 ${
+                                                                className={`inline-flex h-8 w-12 items-center rounded-lg p-1 transition-colors focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/40 ${
                                                                     granted
-                                                                        ? "bg-[#e42b0c] justify-end"
+                                                                        ? "bg-[#1E3A8A] justify-end"
                                                                         : "bg-secondary border border-border justify-start"
                                                                 } ${isBusy ? "opacity-50 cursor-wait" : "cursor-pointer"}`}
                                                             >
                                                                 <span className="h-6 w-5 rounded-[5px] bg-white shadow-xs flex items-center justify-center">
                                                                     {isBusy ? (
-                                                                        <Loader2 className="h-3 w-3 animate-spin text-[#101828]" />
+                                                                        <Loader2 className="h-3 w-3 animate-spin text-[#0F172A]" />
                                                                     ) : granted ? (
-                                                                        <Check className="h-3 w-3 text-[#e42b0c]" />
+                                                                        <Check className="h-3 w-3 text-[#1E3A8A]" />
                                                                     ) : (
                                                                         <X className="h-3 w-3 text-slate-400" />
                                                                     )}
@@ -1260,7 +1260,7 @@ export const CompanySettingsPage: React.FC = () => {
                     {/* Per-User Capability Overrides */}
                     <div className={sectionCardClass}>
                         <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-border">
-                            <UserCheck className="h-5 w-5 text-[#e42b0c]" />
+                            <UserCheck className="h-5 w-5 text-[#1E3A8A]" />
                             <div>
                                 <h2 className="text-base font-bold text-foreground">Per-User Capability Overrides</h2>
                                 <p className="text-xs text-muted-foreground">
@@ -1317,7 +1317,7 @@ export const CompanySettingsPage: React.FC = () => {
                                     onClick={() =>
                                         handleSaveUserOverride(selectedUserId, selectedOverrideCap, selectedOverrideGrant)
                                     }
-                                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50"
+                                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50"
                                 >
                                     {savingUserOverride ? (
                                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -1393,7 +1393,7 @@ export const CompanySettingsPage: React.FC = () => {
                     {/* Workflow Notification Routing */}
                     <form onSubmit={handleSaveSettings} className={sectionCardClass}>
                         <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-border">
-                            <Mail className="h-5 w-5 text-[#e42b0c]" />
+                            <Mail className="h-5 w-5 text-[#1E3A8A]" />
                             <div>
                                 <h2 className="text-base font-bold text-foreground">Workflow Notification Routing</h2>
                                 <p className="text-xs text-muted-foreground">
@@ -1459,7 +1459,7 @@ export const CompanySettingsPage: React.FC = () => {
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="inline-flex items-center gap-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white px-6 py-2.5 text-sm font-semibold shadow-xs transition-all disabled:opacity-60"
+                                className="inline-flex items-center gap-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white px-6 py-2.5 text-sm font-semibold shadow-xs transition-all disabled:opacity-60"
                             >
                                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                                 <span>{saving ? "Saving..." : "Save Workflow Routing"}</span>

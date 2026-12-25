@@ -791,11 +791,11 @@ export const QuotationsPage = () => {
                                         new CustomEvent("fzp:open-zen-ai", { detail: { tab: "boq" } })
                                     )
                                 }
-                                className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[#1f1f1f] dark:bg-secondary text-white dark:text-foreground border border-[#1f1f1f] dark:border-border hover:bg-[#2c2c2c] dark:hover:border-muted-foreground/40 text-xs font-semibold transition-colors elevation-1"
+                                className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-[#1E3A8A] dark:bg-secondary text-white dark:text-foreground border border-[#1E3A8A] dark:border-border hover:bg-[#1E40AF] dark:hover:border-muted-foreground/40 text-xs font-semibold transition-colors elevation-1"
                             >
-                                <FileSpreadsheet className="h-3.5 w-3.5 text-[#e42b0c] shrink-0" />
+                                <FileSpreadsheet className="h-3.5 w-3.5 text-[#1E3A8A] shrink-0" />
                                 <span>
-                                    Generate from BOQ (Zen<span className="text-[#e42b0c] font-bold">*</span>)
+                                    Generate from BOQ (Zen AI)
                                 </span>
                             </button>
                         )}

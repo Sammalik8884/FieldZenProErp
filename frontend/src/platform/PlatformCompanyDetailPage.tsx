@@ -196,7 +196,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
     if (loading && !tenant) {
         return (
             <div className="py-24 flex items-center justify-center gap-2 text-sm text-[#4a5565]">
-                <Loader2 className="w-5 h-5 animate-spin text-[#e42b0c]" />
+                <Loader2 className="w-5 h-5 animate-spin text-[#1E3A8A]" />
                 <span>Loading company workspace profile...</span>
             </div>
         );
@@ -204,11 +204,11 @@ export const PlatformCompanyDetailPage: React.FC = () => {
 
     if (!tenant) {
         return (
-            <div className="bg-white border border-[#e5e7eb] rounded-lg p-8 text-center">
-                <p className="text-sm font-semibold text-[#101828]">Company not found.</p>
+            <div className="bg-white border border-slate-200 rounded-lg p-8 text-center">
+                <p className="text-sm font-semibold text-[#0F172A]">Company not found.</p>
                 <Link
                     to="/platform/companies"
-                    className="inline-flex items-center gap-1.5 mt-3 text-xs font-semibold text-[#e42b0c] hover:underline"
+                    className="inline-flex items-center gap-1.5 mt-3 text-xs font-semibold text-[#1E3A8A] hover:underline"
                 >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Return to Companies Directory
@@ -385,7 +385,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
             <div>
                 <Link
                     to="/platform/companies"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4a5565] hover:text-[#101828]"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4a5565] hover:text-[#0F172A]"
                 >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Back to Companies Directory</span>
@@ -393,11 +393,11 @@ export const PlatformCompanyDetailPage: React.FC = () => {
             </div>
 
             {/* Company Header Card */}
-            <div className="bg-white border border-[#e5e7eb] rounded-lg p-5 sm:p-6 shadow-2xs space-y-5">
+            <div className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6 shadow-2xs space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <h1 className="text-2xl font-bold tracking-tight text-[#101828]">
+                            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
                                 {tenant.companyName}
                             </h1>
                             <span className="font-mono text-xs text-[#8a8a8a]">#{tenant.id}</span>
@@ -407,8 +407,8 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 {statusMeta.label}
                             </span>
                             {isFlagship && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#1f1f1f] text-white text-[11px] font-bold uppercase tracking-wider">
-                                    <Lock className="w-3 h-3 text-[#e42b0c]" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-[#1E3A8A] text-white text-[11px] font-bold uppercase tracking-wider">
+                                    <Lock className="w-3 h-3 text-[#1E3A8A]" />
                                     Flagship Protected
                                 </span>
                             )}
@@ -417,7 +417,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#4a5565]">
                             <span>
                                 Plan:{" "}
-                                <strong className="text-[#101828]">
+                                <strong className="text-[#0F172A]">
                                     {tenant.planTier} ({formatCompanyMoney(getTenantFee(tenant), tenantDisplayCurrency)} /{" "}
                                     {tenant.billingCycle || "Monthly"})
                                 </strong>
@@ -431,7 +431,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                             )}
                             <span>
                                 Expires:{" "}
-                                <strong className="text-[#101828]">
+                                <strong className="text-[#0F172A]">
                                     {formatPlatformDate(tenant.subscriptionExpiresAt)}
                                 </strong>
                             </span>
@@ -451,7 +451,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                             type="button"
                             onClick={handleExportZip}
                             disabled={exportingZip}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#e5e7eb] bg-white hover:bg-[#f5f5f5] text-xs font-semibold text-[#101828] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] cursor-pointer"
                         >
                             {exportingZip ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -498,7 +498,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 type="button"
                                 disabled={actionLoading}
                                 onClick={handleRestore}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1f1f1f] hover:bg-black text-white text-xs font-semibold cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
                             >
                                 <ArchiveRestore className="w-3.5 h-3.5" />
                                 <span>Restore from Trash</span>
@@ -527,55 +527,55 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                 </div>
 
                 {/* Usage Counters Strip */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-4 border-t border-[#e5e7eb]">
-                    <div className="rounded-lg bg-[#f5f5f5] border border-[#e5e7eb] px-3.5 py-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-4 border-t border-slate-200">
+                    <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-[#676767]">
                             Active Seats
                         </div>
-                        <div className="text-lg font-extrabold text-[#101828] mt-0.5">
+                        <div className="text-lg font-extrabold text-[#0F172A] mt-0.5">
                             {tenant.activeUsersCount}{" "}
                             <span className="text-xs font-medium text-[#676767]">
                                 / {tenant.maxUsers}
                             </span>
                         </div>
                     </div>
-                    <div className="rounded-lg bg-[#f5f5f5] border border-[#e5e7eb] px-3.5 py-2.5">
+                    <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-[#676767]">
                             Quotations
                         </div>
-                        <div className="text-lg font-extrabold text-[#101828] mt-0.5">
+                        <div className="text-lg font-extrabold text-[#0F172A] mt-0.5">
                             {(tenant.quotationsCount ?? 0).toLocaleString()}
                         </div>
                     </div>
-                    <div className="rounded-lg bg-[#f5f5f5] border border-[#e5e7eb] px-3.5 py-2.5">
+                    <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-[#676767]">
                             Work Orders
                         </div>
-                        <div className="text-lg font-extrabold text-[#101828] mt-0.5">
+                        <div className="text-lg font-extrabold text-[#0F172A] mt-0.5">
                             {(tenant.workOrdersCount ?? 0).toLocaleString()}
                         </div>
                     </div>
-                    <div className="rounded-lg bg-[#f5f5f5] border border-[#e5e7eb] px-3.5 py-2.5">
+                    <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-[#676767]">
                             Invoices
                         </div>
-                        <div className="text-lg font-extrabold text-[#101828] mt-0.5">
+                        <div className="text-lg font-extrabold text-[#0F172A] mt-0.5">
                             {(tenant.invoicesCount ?? 0).toLocaleString()}
                         </div>
                     </div>
-                    <div className="rounded-lg bg-[#f5f5f5] border border-[#e5e7eb] px-3.5 py-2.5">
+                    <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-[#676767]">
                             ARF Requests
                         </div>
-                        <div className="text-lg font-extrabold text-[#101828] mt-0.5">
+                        <div className="text-lg font-extrabold text-[#0F172A] mt-0.5">
                             {(tenant.arfsCount ?? 0).toLocaleString()}
                         </div>
                     </div>
-                    <div className="rounded-lg bg-[#f5f5f5] border border-[#e5e7eb] px-3.5 py-2.5">
+                    <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-[#676767]">
                             Expenses
                         </div>
-                        <div className="text-lg font-extrabold text-[#101828] mt-0.5">
+                        <div className="text-lg font-extrabold text-[#0F172A] mt-0.5">
                             {(tenant.expensesCount ?? 0).toLocaleString()}
                         </div>
                     </div>
@@ -583,14 +583,14 @@ export const PlatformCompanyDetailPage: React.FC = () => {
             </div>
 
             {/* 4 Navigation Tabs */}
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-[#e5e7eb] pb-2">
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2">
                 <button
                     type="button"
                     onClick={() => setActiveTab("config")}
                     className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                         activeTab === "config"
-                            ? "bg-[#1f1f1f] text-white"
-                            : "bg-white border border-[#e5e7eb] text-[#4a5565] hover:text-[#101828]"
+                            ? "bg-[#1E3A8A] text-white"
+                            : "bg-white border border-slate-200 text-[#4a5565] hover:text-[#0F172A]"
                     }`}
                 >
                     <Sliders className="w-3.5 h-3.5" />
@@ -601,8 +601,8 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                     onClick={() => setActiveTab("users")}
                     className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                         activeTab === "users"
-                            ? "bg-[#1f1f1f] text-white"
-                            : "bg-white border border-[#e5e7eb] text-[#4a5565] hover:text-[#101828]"
+                            ? "bg-[#1E3A8A] text-white"
+                            : "bg-white border border-slate-200 text-[#4a5565] hover:text-[#0F172A]"
                     }`}
                 >
                     <Users className="w-3.5 h-3.5" />
@@ -613,8 +613,8 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                     onClick={() => setActiveTab("billing")}
                     className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                         activeTab === "billing"
-                            ? "bg-[#1f1f1f] text-white"
-                            : "bg-white border border-[#e5e7eb] text-[#4a5565] hover:text-[#101828]"
+                            ? "bg-[#1E3A8A] text-white"
+                            : "bg-white border border-slate-200 text-[#4a5565] hover:text-[#0F172A]"
                     }`}
                 >
                     <Banknote className="w-3.5 h-3.5" />
@@ -638,10 +638,10 @@ export const PlatformCompanyDetailPage: React.FC = () => {
             {activeTab === "config" && (
                 <form onSubmit={handleSaveConfig} className="space-y-6">
                     {/* Profile & Plan Card */}
-                    <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 shadow-2xs space-y-5">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e7eb] pb-3">
+                    <div className="bg-white border border-slate-200 rounded-lg p-6 shadow-2xs space-y-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                             <div>
-                                <h2 className="text-base font-bold text-[#101828]">
+                                <h2 className="text-base font-bold text-[#0F172A]">
                                     Company Profile, {billingCurrency} Subscription &amp; Quotas
                                 </h2>
                                 <p className="text-xs text-[#676767]">
@@ -662,8 +662,8 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                         }}
                                         className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold cursor-pointer ${
                                             planTier === p.tier
-                                                ? "border-[#e42b0c] bg-[#e42b0c]/10 text-[#e42b0c]"
-                                                : "border-[#e5e7eb] bg-[#f5f5f5] text-[#4a5565] hover:text-[#101828]"
+                                                ? "border-[#1E3A8A] bg-[#1E3A8A]/10 text-[#1E3A8A]"
+                                                : "border-slate-200 bg-[#F8FAFC] text-[#4a5565] hover:text-[#0F172A]"
                                         }`}
                                     >
                                         Apply {p.label}
@@ -682,7 +682,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     required
                                     value={companyName}
                                     onChange={(e) => setCompanyName(e.target.value)}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                                 />
                             </div>
                             <div>
@@ -694,7 +694,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     value={contactEmail}
                                     onChange={(e) => setContactEmail(e.target.value)}
                                     placeholder="billing@company.pk"
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                                 />
                             </div>
                             <div>
@@ -709,7 +709,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                         setCountryCode(next);
                                         setBillingCurrency(nextProf.defaultCurrency);
                                     }}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1E3A8A]"
                                 >
                                     {COUNTRY_OPTIONS.map((opt) => (
                                         <option key={opt.value} value={opt.value}>
@@ -725,7 +725,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 <select
                                     value={billingCurrency}
                                     onChange={(e) => setBillingCurrency(e.target.value)}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1E3A8A]"
                                 >
                                     {CURRENCY_OPTIONS.map((opt) => (
                                         <option key={opt.value} value={opt.value}>
@@ -743,7 +743,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     value={contactPhone}
                                     onChange={(e) => setContactPhone(e.target.value)}
                                     placeholder={detailProfile.phonePlaceholder}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                                 />
                             </div>
                             <div>
@@ -755,7 +755,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     list="fzp-detail-cities"
                                     value={city}
                                     onChange={(e) => setCity(e.target.value)}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                                 />
                                 <datalist id="fzp-detail-cities">
                                     {detailProfile.sampleCities.map((c) => (
@@ -771,7 +771,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     type="text"
                                     value={ntnNumber}
                                     onChange={(e) => setNtnNumber(e.target.value)}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                                 />
                             </div>
                             <div>
@@ -781,7 +781,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 <select
                                     value={planTier}
                                     onChange={(e) => setPlanTier(e.target.value)}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1E3A8A]"
                                 >
                                     <option value="Starter">Starter</option>
                                     <option value="Growth">Growth</option>
@@ -800,7 +800,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     step={billingCurrency === "PKR" ? 500 : 1}
                                     value={monthlyFeePkr}
                                     onChange={(e) => setMonthlyFeePkr(Number(e.target.value))}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#1E3A8A]"
                                 />
                             </div>
                             <div>
@@ -810,7 +810,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 <select
                                     value={billingCycle}
                                     onChange={(e) => setBillingCycle(e.target.value)}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1E3A8A]"
                                 >
                                     <option value="Monthly">Monthly</option>
                                     <option value="Quarterly">Quarterly</option>
@@ -830,7 +830,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                                     addDaysToDateInput(cur, 30)
                                                 )
                                             }
-                                            className="text-[10px] font-bold text-[#e42b0c] hover:underline cursor-pointer"
+                                            className="text-[10px] font-bold text-[#1E3A8A] hover:underline cursor-pointer"
                                         >
                                             +30d
                                         </button>
@@ -841,7 +841,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                                     addDaysToDateInput(cur, 365)
                                                 )
                                             }
-                                            className="text-[10px] font-bold text-[#e42b0c] hover:underline cursor-pointer"
+                                            className="text-[10px] font-bold text-[#1E3A8A] hover:underline cursor-pointer"
                                         >
                                             +1yr
                                         </button>
@@ -851,7 +851,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     type="date"
                                     value={subscriptionExpiresAt}
                                     onChange={(e) => setSubscriptionExpiresAt(e.target.value)}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                                 />
                             </div>
 
@@ -864,7 +864,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     min={1}
                                     value={maxUsers}
                                     onChange={(e) => setMaxUsers(Number(e.target.value))}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                                 />
                             </div>
                             <div>
@@ -877,7 +877,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     max={25}
                                     value={maxSessionsPerUser}
                                     onChange={(e) => setMaxSessionsPerUser(Number(e.target.value))}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                                 />
                             </div>
                             <div>
@@ -889,7 +889,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     min={0}
                                     value={aiMonthlyQuota}
                                     onChange={(e) => setAiMonthlyQuota(Number(e.target.value))}
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                                 />
                             </div>
                         </div>
@@ -905,14 +905,14 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     value={notes}
                                     onChange={(e) => setNotes(e.target.value)}
                                     placeholder="Contract terms, commercial contacts, bank account reference notes..."
-                                    className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-xs focus:outline-none focus:border-[#e42b0c]"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-[#1E3A8A]"
                                 />
                             </div>
 
                             <div className="lg:col-span-4 flex items-center">
-                                <label className="w-full flex items-center justify-between gap-3 rounded-lg border border-[#e5e7eb] bg-[#f5f5f5] p-3.5 cursor-pointer select-none">
+                                <label className="w-full flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3.5 cursor-pointer select-none">
                                     <div>
-                                        <div className="text-xs font-bold text-[#101828]">
+                                        <div className="text-xs font-bold text-[#0F172A]">
                                             Auto-Suspend on Overdue
                                         </div>
                                         <div className="text-[11px] text-[#676767] mt-0.5">
@@ -923,7 +923,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                         type="checkbox"
                                         checked={autoSuspendOnOverdue}
                                         onChange={(e) => setAutoSuspendOnOverdue(e.target.checked)}
-                                        className="w-4 h-4 accent-[#e42b0c]"
+                                        className="w-4 h-4 accent-[#1E3A8A]"
                                     />
                                 </label>
                             </div>
@@ -931,10 +931,10 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                     </div>
 
                     {/* 10 Module Switch Cards */}
-                    <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 shadow-2xs space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e7eb] pb-3">
+                    <div className="bg-white border border-slate-200 rounded-lg p-6 shadow-2xs space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                             <div>
-                                <h2 className="text-base font-bold text-[#101828]">
+                                <h2 className="text-base font-bold text-[#0F172A]">
                                     Module Switchboard ({enabledModules.length} / 10 Active)
                                 </h2>
                                 <p className="text-xs text-[#676767]">
@@ -945,14 +945,14 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setEnabledModules([...ALL_MODULE_KEYS])}
-                                    className="px-2.5 py-1 rounded-md border border-[#e5e7eb] hover:bg-[#f5f5f5] font-semibold text-[#101828] cursor-pointer"
+                                    className="px-2.5 py-1 rounded-md border border-slate-200 hover:bg-[#F8FAFC] font-semibold text-[#0F172A] cursor-pointer"
                                 >
                                     Enable All 10
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setEnabledModules([])}
-                                    className="px-2.5 py-1 rounded-md border border-[#e5e7eb] hover:bg-[#f5f5f5] font-semibold text-[#676767] cursor-pointer"
+                                    className="px-2.5 py-1 rounded-md border border-slate-200 hover:bg-[#F8FAFC] font-semibold text-[#676767] cursor-pointer"
                                 >
                                     Disable All
                                 </button>
@@ -969,15 +969,15 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                         className={`rounded-lg border p-4 flex items-start justify-between gap-4 cursor-pointer transition-all select-none ${
                                             enabled
                                                 ? "border-[#101828] bg-white shadow-2xs"
-                                                : "border-[#e5e7eb] bg-[#f5f5f5]/70 opacity-75 hover:opacity-100"
+                                                : "border-slate-200 bg-[#F8FAFC]/70 opacity-75 hover:opacity-100"
                                         }`}
                                     >
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2">
-                                                <span className="font-bold text-sm text-[#101828]">
+                                                <span className="font-bold text-sm text-[#0F172A]">
                                                     {mod.title}
                                                 </span>
-                                                <code className="px-1.5 py-0.5 rounded bg-[#f5f5f5] border border-[#e5e7eb] text-[10px] font-mono text-[#4a5565]">
+                                                <code className="px-1.5 py-0.5 rounded bg-[#F8FAFC] border border-slate-200 text-[10px] font-mono text-[#4a5565]">
                                                     {mod.key}
                                                 </code>
                                             </div>
@@ -991,7 +991,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                             role="switch"
                                             aria-checked={enabled}
                                             className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
-                                                enabled ? "bg-[#e42b0c] justify-end" : "bg-[#d4d4d4] justify-start"
+                                                enabled ? "bg-[#1E3A8A] justify-end" : "bg-[#d4d4d4] justify-start"
                                             }`}
                                         >
                                             <span className="w-5 h-5 rounded-full bg-white shadow-xs block" />
@@ -1001,11 +1001,11 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                             })}
                         </div>
 
-                        <div className="pt-4 border-t border-[#e5e7eb] flex justify-end">
+                        <div className="pt-4 border-t border-slate-200 flex justify-end">
                             <button
                                 type="submit"
                                 disabled={savingConfig}
-                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] disabled:opacity-60 text-white text-sm font-semibold shadow-xs cursor-pointer"
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-60 text-white text-sm font-semibold shadow-xs cursor-pointer"
                             >
                                 {savingConfig ? (
                                     <>
@@ -1026,10 +1026,10 @@ export const PlatformCompanyDetailPage: React.FC = () => {
 
             {/* ── TAB 2: Users & Audited Impersonation ────────────────────────── */}
             {activeTab === "users" && (
-                <div className="bg-white border border-[#e5e7eb] rounded-lg overflow-hidden shadow-2xs">
-                    <div className="px-6 py-4 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
+                <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-2xs">
+                    <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 className="text-base font-bold text-[#101828]">
+                            <h2 className="text-base font-bold text-[#0F172A]">
                                 Workspace Users & Audited Support Impersonation
                             </h2>
                             <p className="text-xs text-[#676767]">
@@ -1040,7 +1040,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setAddUserModalOpen(true)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white text-xs font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
                         >
                             <UserPlus className="w-3.5 h-3.5" />
                             <span>+ Add User</span>
@@ -1049,7 +1049,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
 
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
-                            <thead className="bg-[#f5f5f5] border-b border-[#e5e7eb] text-[#4a5565] uppercase tracking-wider font-semibold">
+                            <thead className="bg-[#F8FAFC] border-b border-slate-200 text-[#4a5565] uppercase tracking-wider font-semibold">
                                 <tr>
                                     <th className="px-5 py-3">User</th>
                                     <th className="px-5 py-3">Roles</th>
@@ -1061,7 +1061,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 {usersLoading ? (
                                     <tr>
                                         <td colSpan={4} className="py-12 text-center text-[#676767]">
-                                            <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-[#e42b0c]" />
+                                            <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-[#1E3A8A]" />
                                             Loading company users...
                                         </td>
                                     </tr>
@@ -1073,9 +1073,9 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                     </tr>
                                 ) : (
                                     users.map((u) => (
-                                        <tr key={u.id} className="hover:bg-[#f5f5f5]/60">
+                                        <tr key={u.id} className="hover:bg-[#F8FAFC]/60">
                                             <td className="px-5 py-3.5">
-                                                <div className="font-bold text-sm text-[#101828]">
+                                                <div className="font-bold text-sm text-[#0F172A]">
                                                     {u.fullName || "Unnamed User"}
                                                 </div>
                                                 <div className="text-[11px] text-[#676767]">
@@ -1088,7 +1088,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                                     {(u.roles || []).map((r) => (
                                                         <span
                                                             key={r}
-                                                            className="px-2 py-0.5 rounded bg-[#f5f5f5] border border-[#e5e7eb] font-semibold text-[#364153]"
+                                                            className="px-2 py-0.5 rounded bg-[#F8FAFC] border border-slate-200 font-semibold text-[#364153]"
                                                         >
                                                             {r}
                                                         </span>
@@ -1112,16 +1112,16 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                                         type="button"
                                                         disabled={!u.isActive || isDeleted}
                                                         onClick={() => setImpersonateTarget(u)}
-                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1f1f1f] hover:bg-black disabled:opacity-40 text-white font-semibold cursor-pointer"
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-40 text-white font-semibold cursor-pointer"
                                                     >
-                                                        <Eye className="w-3.5 h-3.5 text-[#e42b0c]" />
+                                                        <Eye className="w-3.5 h-3.5 text-[#1E3A8A]" />
                                                         <span>Impersonate</span>
                                                     </button>
 
                                                     <button
                                                         type="button"
                                                         onClick={() => setResetPwdUser(u)}
-                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#e5e7eb] bg-white hover:bg-[#f5f5f5] font-semibold text-[#364153] cursor-pointer"
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-[#F8FAFC] font-semibold text-[#364153] cursor-pointer"
                                                     >
                                                         <KeyRound className="w-3.5 h-3.5" />
                                                         <span>Reset Password</span>
@@ -1130,7 +1130,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                                     <button
                                                         type="button"
                                                         onClick={() => handleToggleUserActive(u)}
-                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#e5e7eb] bg-white hover:bg-[#f5f5f5] font-semibold text-[#364153] cursor-pointer"
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-[#F8FAFC] font-semibold text-[#364153] cursor-pointer"
                                                     >
                                                         <UserCheck className="w-3.5 h-3.5" />
                                                         <span>{u.isActive ? "Disable" : "Enable"}</span>
@@ -1148,10 +1148,10 @@ export const PlatformCompanyDetailPage: React.FC = () => {
 
             {/* ── TAB 3: Subscriptions & Billing ─────────────────────────────── */}
             {activeTab === "billing" && (
-                <div className="bg-white border border-[#e5e7eb] rounded-lg overflow-hidden shadow-2xs">
-                    <div className="px-6 py-4 border-b border-[#e5e7eb] flex flex-wrap items-center justify-between gap-3">
+                <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-2xs">
+                    <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 className="text-base font-bold text-[#101828]">
+                            <h2 className="text-base font-bold text-[#0F172A]">
                                 Subscription Invoices · {tenant.companyName}
                             </h2>
                             <p className="text-xs text-[#676767]">
@@ -1162,7 +1162,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setCreateInvoiceOpen(true)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white text-xs font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
                         >
                             <Plus className="w-3.5 h-3.5" />
                             <span>+ Create Invoice</span>
@@ -1171,7 +1171,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
 
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
-                            <thead className="bg-[#f5f5f5] border-b border-[#e5e7eb] text-[#4a5565] uppercase tracking-wider font-semibold">
+                            <thead className="bg-[#F8FAFC] border-b border-slate-200 text-[#4a5565] uppercase tracking-wider font-semibold">
                                 <tr>
                                     <th className="px-5 py-3">Invoice / Period</th>
                                     <th className="px-5 py-3">Amount</th>
@@ -1185,7 +1185,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 {invoicesLoading ? (
                                     <tr>
                                         <td colSpan={6} className="py-12 text-center text-[#676767]">
-                                            <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-[#e42b0c]" />
+                                            <Loader2 className="w-4 h-4 animate-spin inline mr-2 text-[#1E3A8A]" />
                                             Loading invoices...
                                         </td>
                                     </tr>
@@ -1201,16 +1201,16 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                             (inv.status || "").toLowerCase() === "paid" ||
                                             Boolean(inv.paidAt);
                                         return (
-                                            <tr key={inv.id} className="hover:bg-[#f5f5f5]/60">
+                                            <tr key={inv.id} className="hover:bg-[#F8FAFC]/60">
                                                 <td className="px-5 py-3.5">
-                                                    <div className="font-bold text-[#101828]">
+                                                    <div className="font-bold text-[#0F172A]">
                                                         {inv.periodLabel}
                                                     </div>
                                                     <div className="text-[11px] font-mono text-[#8a8a8a]">
                                                         {inv.invoiceNumber || `INV-${inv.id}`}
                                                     </div>
                                                 </td>
-                                                <td className="px-5 py-3.5 font-bold text-[#101828]">
+                                                <td className="px-5 py-3.5 font-bold text-[#0F172A]">
                                                     {formatCompanyMoney(getInvoiceAmount(inv), getInvoiceCurrency(inv))}
                                                 </td>
                                                 <td className="px-5 py-3.5 text-[#364153]">
@@ -1230,7 +1230,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                                 <td className="px-5 py-3.5 text-[#4a5565]">
                                                     {isPaid ? (
                                                         <div>
-                                                            <span className="font-semibold text-[#101828]">
+                                                            <span className="font-semibold text-[#0F172A]">
                                                                 {inv.paymentMethod || "Paid"}
                                                             </span>
                                                             {inv.paymentReference && (
@@ -1253,7 +1253,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                                         <button
                                                             type="button"
                                                             onClick={() => setPayInvoiceTarget(inv)}
-                                                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white font-semibold cursor-pointer"
+                                                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer"
                                                         >
                                                             <CheckCircle2 className="w-3.5 h-3.5" />
                                                             <span>Record Payment</span>
@@ -1278,8 +1278,8 @@ export const PlatformCompanyDetailPage: React.FC = () => {
             {activeTab === "danger" && (
                 <div className="space-y-4">
                     {isFlagship && (
-                        <div className="rounded-lg border border-[#1f1f1f] bg-[#1f1f1f] text-white p-4 flex items-start gap-3">
-                            <Lock className="w-5 h-5 text-[#e42b0c] shrink-0 mt-0.5" />
+                        <div className="rounded-lg border border-[#1E3A8A] bg-[#1E3A8A] text-white p-4 flex items-start gap-3">
+                            <Lock className="w-5 h-5 text-[#1E3A8A] shrink-0 mt-0.5" />
                             <div className="text-xs">
                                 <div className="font-bold text-sm">
                                     Flagship Tenant Protection Enabled (Tenant #3)
@@ -1294,7 +1294,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                     {/* Soft Delete / Restore Card */}
                     <div className="bg-white border border-red-200 rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
                         <div>
-                            <h3 className="text-sm font-bold text-[#101828]">
+                            <h3 className="text-sm font-bold text-[#0F172A]">
                                 {isDeleted
                                     ? "Restore Company from Trash"
                                     : "Soft-Delete Company (Move to Trash)"}
@@ -1311,7 +1311,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 type="button"
                                 disabled={actionLoading}
                                 onClick={handleRestore}
-                                className="px-4 py-2 rounded-lg bg-[#1f1f1f] hover:bg-black text-white text-xs font-semibold cursor-pointer"
+                                className="px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
                             >
                                 Restore Workspace
                             </button>
@@ -1341,7 +1341,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                             <p className="text-xs text-[#4a5565] mt-1 max-w-xl">
                                 Permanently wipes all database records, users, quotations, work orders, invoices, and uploaded files for this tenant.{" "}
                                 {!isDeleted && (
-                                    <strong className="text-[#101828]">
+                                    <strong className="text-[#0F172A]">
                                         Company must be moved to Trash before permanent purge is unlocked.
                                     </strong>
                                 )}
@@ -1369,16 +1369,16 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                 <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
                     <form
                         onSubmit={handleSuspendConfirm}
-                        className="bg-white border border-[#e5e7eb] rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl"
+                        className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl"
                     >
                         <div className="flex items-center justify-between">
-                            <h3 className="text-base font-bold text-[#101828]">
+                            <h3 className="text-base font-bold text-[#0F172A]">
                                 Suspend {tenant.companyName}
                             </h3>
                             <button
                                 type="button"
                                 onClick={() => setSuspendModalOpen(false)}
-                                className="text-[#8a8a8a] hover:text-[#101828]"
+                                className="text-[#8a8a8a] hover:text-[#0F172A]"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -1388,7 +1388,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                         </p>
                         <div>
                             <label className="block text-xs font-semibold text-[#364153] mb-1">
-                                Suspension Reason (Recorded in Audit Log) *
+                                Suspension Reason (Recorded in Audit Log)
                             </label>
                             <textarea
                                 required
@@ -1396,14 +1396,14 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 value={suspendReason}
                                 onChange={(e) => setSuspendReason(e.target.value)}
                                 placeholder="e.g. Overdue subscription invoice INV-104 past grace period"
-                                className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-xs focus:outline-none focus:border-[#e42b0c]"
+                                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-[#1E3A8A]"
                             />
                         </div>
                         <div className="flex justify-end gap-2">
                             <button
                                 type="button"
                                 onClick={() => setSuspendModalOpen(false)}
-                                className="px-4 py-2 rounded-lg border border-[#e5e7eb] text-xs font-semibold text-[#364153]"
+                                className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-[#364153]"
                             >
                                 Cancel
                             </button>
@@ -1424,7 +1424,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                 <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
                     <form
                         onSubmit={handleSoftDeleteConfirm}
-                        className="bg-white border border-[#e5e7eb] rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl"
+                        className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl"
                     >
                         <div className="flex items-center justify-between">
                             <h3 className="text-base font-bold text-[#dc2626]">
@@ -1433,7 +1433,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setTrashModalOpen(false)}
-                                className="text-[#8a8a8a] hover:text-[#101828]"
+                                className="text-[#8a8a8a] hover:text-[#0F172A]"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -1450,14 +1450,14 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 value={trashReason}
                                 onChange={(e) => setTrashReason(e.target.value)}
                                 placeholder="e.g. Subscription cancelled by client"
-                                className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-xs focus:outline-none focus:border-[#e42b0c]"
+                                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-[#1E3A8A]"
                             />
                         </div>
                         <div className="flex justify-end gap-2">
                             <button
                                 type="button"
                                 onClick={() => setTrashModalOpen(false)}
-                                className="px-4 py-2 rounded-lg border border-[#e5e7eb] text-xs font-semibold text-[#364153]"
+                                className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-[#364153]"
                             >
                                 Cancel
                             </button>
@@ -1488,7 +1488,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setPurgeModalOpen(false)}
-                                className="text-[#8a8a8a] hover:text-[#101828]"
+                                className="text-[#8a8a8a] hover:text-[#0F172A]"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -1502,7 +1502,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
 
                         <div>
                             <label className="block text-xs font-semibold text-[#364153] mb-1">
-                                Type <code className="font-bold text-[#101828]">{tenant.companyName}</code> to confirm *
+                                Type <code className="font-bold text-[#0F172A]">{tenant.companyName}</code> to confirm
                             </label>
                             <input
                                 type="text"
@@ -1510,13 +1510,13 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 value={purgeConfirmName}
                                 onChange={(e) => setPurgeConfirmName(e.target.value)}
                                 placeholder={tenant.companyName}
-                                className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#dc2626]"
+                                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#dc2626]"
                             />
                         </div>
 
                         <div>
                             <label className="block text-xs font-semibold text-[#364153] mb-1">
-                                Live 6-Digit Authenticator TOTP Code *
+                                Live 6-Digit Authenticator TOTP Code
                             </label>
                             <input
                                 type="text"
@@ -1526,7 +1526,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                                 value={purgeTotpCode}
                                 onChange={(e) => setPurgeTotpCode(e.target.value.replace(/[^0-9]/g, ""))}
                                 placeholder="000000"
-                                className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-center font-mono text-base font-bold tracking-[0.3em] focus:outline-none focus:border-[#dc2626]"
+                                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-center font-mono text-base font-bold tracking-[0.3em] focus:outline-none focus:border-[#dc2626]"
                             />
                         </div>
 
@@ -1534,7 +1534,7 @@ export const PlatformCompanyDetailPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setPurgeModalOpen(false)}
-                                className="px-4 py-2 rounded-lg border border-[#e5e7eb] text-xs font-semibold text-[#364153]"
+                                className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-[#364153]"
                             >
                                 Cancel
                             </button>
@@ -1657,46 +1657,46 @@ const AddTenantUserModal: React.FC<{
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
             <form
                 onSubmit={handleSubmit}
-                className="bg-white border border-[#e5e7eb] rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
+                className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
             >
                 <div className="flex items-center justify-between">
-                    <h3 className="text-base font-bold text-[#101828]">
+                    <h3 className="text-base font-bold text-[#0F172A]">
                         Add User · {companyName}
                     </h3>
-                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#101828]">
+                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#0F172A]">
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
                 <div>
-                    <label className="block font-semibold text-[#364153] mb-1">Full Name *</label>
+                    <label className="block font-semibold text-[#364153] mb-1">Full Name</label>
                     <input
                         type="text"
                         required
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="e.g. Usman Tariq"
-                        className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                     />
                 </div>
                 <div>
-                    <label className="block font-semibold text-[#364153] mb-1">Email *</label>
+                    <label className="block font-semibold text-[#364153] mb-1">Email</label>
                     <input
                         type="email"
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="usman@company.pk"
-                        className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                     />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                     <div>
-                        <label className="block font-semibold text-[#364153] mb-1">Role *</label>
+                        <label className="block font-semibold text-[#364153] mb-1">Role</label>
                         <select
                             value={role}
                             onChange={(e) => setRole(e.target.value)}
-                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1E3A8A]"
                         >
                             {TENANT_ROLES.map((r) => (
                                 <option key={r} value={r}>
@@ -1712,12 +1712,12 @@ const AddTenantUserModal: React.FC<{
                             value={designation}
                             onChange={(e) => setDesignation(e.target.value)}
                             placeholder="Senior Engineer"
-                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                         />
                     </div>
                 </div>
                 <div>
-                    <label className="block font-semibold text-[#364153] mb-1">Temporary Password *</label>
+                    <label className="block font-semibold text-[#364153] mb-1">Temporary Password</label>
                     <input
                         type="text"
                         required
@@ -1725,7 +1725,7 @@ const AddTenantUserModal: React.FC<{
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Minimum 8 characters"
-                        className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm font-mono focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:border-[#1E3A8A]"
                     />
                 </div>
 
@@ -1733,14 +1733,14 @@ const AddTenantUserModal: React.FC<{
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-2 rounded-lg border border-[#e5e7eb] font-semibold text-[#364153]"
+                        className="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-[#364153]"
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         disabled={saving}
-                        className="px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white font-semibold cursor-pointer"
+                        className="px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer"
                     >
                         {saving ? "Creating..." : "Create User"}
                     </button>
@@ -1776,19 +1776,19 @@ const ResetUserPasswordModal: React.FC<{
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
             <form
                 onSubmit={handleSubmit}
-                className="bg-white border border-[#e5e7eb] rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
+                className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
             >
                 <div className="flex items-center justify-between">
-                    <h3 className="text-base font-bold text-[#101828]">Reset User Password</h3>
-                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#101828]">
+                    <h3 className="text-base font-bold text-[#0F172A]">Reset User Password</h3>
+                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#0F172A]">
                         <X className="w-4 h-4" />
                     </button>
                 </div>
                 <p className="text-[#4a5565]">
-                    Set a new password for <strong className="text-[#101828]">{user.fullName}</strong> ({user.email}).
+                    Set a new password for <strong className="text-[#0F172A]">{user.fullName}</strong> ({user.email}).
                 </p>
                 <div>
-                    <label className="block font-semibold text-[#364153] mb-1">New Password *</label>
+                    <label className="block font-semibold text-[#364153] mb-1">New Password</label>
                     <input
                         type="text"
                         required
@@ -1797,21 +1797,21 @@ const ResetUserPasswordModal: React.FC<{
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="Enter strong new password"
-                        className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm font-mono focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:border-[#1E3A8A]"
                     />
                 </div>
                 <div className="flex justify-end gap-2">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-2 rounded-lg border border-[#e5e7eb] font-semibold text-[#364153]"
+                        className="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-[#364153]"
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         disabled={saving}
-                        className="px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white font-semibold cursor-pointer"
+                        className="px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer"
                     >
                         {saving ? "Updating..." : "Reset Password"}
                     </button>
@@ -1860,19 +1860,19 @@ const ImpersonateUserModal: React.FC<{
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
             <form
                 onSubmit={handleLaunch}
-                className="bg-white border border-[#e5e7eb] rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
+                className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
             >
                 <div className="flex items-center justify-between">
-                    <h3 className="text-base font-bold text-[#101828]">
+                    <h3 className="text-base font-bold text-[#0F172A]">
                         Start Audited Support Session
                     </h3>
-                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#101828]">
+                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#0F172A]">
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
-                <div className="rounded-lg bg-[#f5f5f5] border border-[#e5e7eb] p-3">
-                    <div className="font-bold text-[#101828] text-sm">{user.fullName}</div>
+                <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 p-3">
+                    <div className="font-bold text-[#0F172A] text-sm">{user.fullName}</div>
                     <div className="text-[#4a5565]">
                         {user.email} · {tenant.companyName}
                     </div>
@@ -1887,7 +1887,7 @@ const ImpersonateUserModal: React.FC<{
                     }`}
                 >
                     <div>
-                        <div className="font-bold text-[#101828] flex items-center gap-1.5">
+                        <div className="font-bold text-[#0F172A] flex items-center gap-1.5">
                             <span>Read-Only Mode (Recommended)</span>
                         </div>
                         <p className="text-[11px] text-[#4a5565] mt-0.5 leading-relaxed">
@@ -1900,13 +1900,13 @@ const ImpersonateUserModal: React.FC<{
                         type="checkbox"
                         checked={readOnly}
                         onChange={(e) => setReadOnly(e.target.checked)}
-                        className="mt-0.5 w-4 h-4 accent-[#e42b0c]"
+                        className="mt-0.5 w-4 h-4 accent-[#1E3A8A]"
                     />
                 </label>
 
                 <div>
                     <label className="block font-semibold text-[#364153] mb-1">
-                        Mandatory Support Reason (Recorded in Audit Log) *
+                        Mandatory Support Reason (Recorded in Audit Log)
                     </label>
                     <textarea
                         required
@@ -1915,7 +1915,7 @@ const ImpersonateUserModal: React.FC<{
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                         placeholder="e.g. Investigating BOQ PDF export layout reported by CEO on WhatsApp"
-                        className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-xs focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-[#1E3A8A]"
                     />
                 </div>
 
@@ -1923,14 +1923,14 @@ const ImpersonateUserModal: React.FC<{
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-2 rounded-lg border border-[#e5e7eb] font-semibold text-[#364153]"
+                        className="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-[#364153]"
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         disabled={launching || !reason.trim()}
-                        className="px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] disabled:opacity-50 text-white font-semibold flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-50 text-white font-semibold flex items-center gap-1.5 cursor-pointer"
                     >
                         {launching ? (
                             <>
@@ -1998,36 +1998,36 @@ export const CreateCompanyInvoiceModal: React.FC<{
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
             <form
                 onSubmit={handleSubmit}
-                className="bg-white border border-[#e5e7eb] rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
+                className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
             >
                 <div className="flex items-center justify-between">
-                    <h3 className="text-base font-bold text-[#101828]">
+                    <h3 className="text-base font-bold text-[#0F172A]">
                         Create Subscription Invoice · {companyName}
                     </h3>
-                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#101828]">
+                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#0F172A]">
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
                 <div>
-                    <label className="block font-semibold text-[#364153] mb-1">Billing Period Label *</label>
+                    <label className="block font-semibold text-[#364153] mb-1">Billing Period Label</label>
                     <input
                         type="text"
                         required
                         value={periodLabel}
                         onChange={(e) => setPeriodLabel(e.target.value)}
                         placeholder="e.g. May 2026 Subscription"
-                        className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                     />
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
                     <div>
-                        <label className="block font-semibold text-[#364153] mb-1">Currency *</label>
+                        <label className="block font-semibold text-[#364153] mb-1">Currency</label>
                         <select
                             value={currency}
                             onChange={(e) => setCurrency(e.target.value)}
-                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1E3A8A]"
                         >
                             {["PKR", "USD", "AED", "SAR", "GBP", "EUR"].map((cur) => (
                                 <option key={cur} value={cur}>
@@ -2037,24 +2037,24 @@ export const CreateCompanyInvoiceModal: React.FC<{
                         </select>
                     </div>
                     <div>
-                        <label className="block font-semibold text-[#364153] mb-1">Amount ({currency}) *</label>
+                        <label className="block font-semibold text-[#364153] mb-1">Amount ({currency})</label>
                         <input
                             type="number"
                             required
                             min={1}
                             value={amountPkr}
                             onChange={(e) => setAmountPkr(Number(e.target.value))}
-                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#e42b0c]"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#1E3A8A]"
                         />
                     </div>
                     <div>
-                        <label className="block font-semibold text-[#364153] mb-1">Due Date *</label>
+                        <label className="block font-semibold text-[#364153] mb-1">Due Date</label>
                         <input
                             type="date"
                             required
                             value={dueDate}
                             onChange={(e) => setDueDate(e.target.value)}
-                            className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm focus:outline-none focus:border-[#e42b0c]"
+                            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:border-[#1E3A8A]"
                         />
                     </div>
                 </div>
@@ -2066,7 +2066,7 @@ export const CreateCompanyInvoiceModal: React.FC<{
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder="Bank details or commercial remarks..."
-                        className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-xs focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-[#1E3A8A]"
                     />
                 </div>
 
@@ -2074,14 +2074,14 @@ export const CreateCompanyInvoiceModal: React.FC<{
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-2 rounded-lg border border-[#e5e7eb] font-semibold text-[#364153]"
+                        className="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-[#364153]"
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         disabled={saving}
-                        className="px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white font-semibold cursor-pointer"
+                        className="px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer"
                     >
                         {saving ? "Issuing..." : `Issue ${currency} Invoice`}
                     </button>
@@ -2130,35 +2130,35 @@ export const RecordPaymentModal: React.FC<{
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
             <form
                 onSubmit={handleSubmit}
-                className="bg-white border border-[#e5e7eb] rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
+                className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 space-y-4 shadow-xl text-xs"
             >
                 <div className="flex items-center justify-between">
-                    <h3 className="text-base font-bold text-[#101828]">Record Payment</h3>
-                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#101828]">
+                    <h3 className="text-base font-bold text-[#0F172A]">Record Payment</h3>
+                    <button type="button" onClick={onClose} className="text-[#8a8a8a] hover:text-[#0F172A]">
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
-                <div className="rounded-lg bg-[#f5f5f5] border border-[#e5e7eb] p-3 flex items-center justify-between">
+                <div className="rounded-lg bg-[#F8FAFC] border border-slate-200 p-3 flex items-center justify-between">
                     <div>
-                        <div className="font-bold text-[#101828]">
+                        <div className="font-bold text-[#0F172A]">
                             {companyName || invoice.companyName || invoice.tenantName || `Tenant #${invoice.tenantId}`}
                         </div>
                         <div className="text-[#676767]">{invoice.periodLabel}</div>
                     </div>
-                    <div className="text-base font-extrabold text-[#101828]">
+                    <div className="text-base font-extrabold text-[#0F172A]">
                         {formatCompanyMoney(getInvoiceAmount(invoice), invCur)}
                     </div>
                 </div>
 
                 <div>
                     <label className="block font-semibold text-[#364153] mb-1">
-                        Payment Channel *
+                        Payment Channel
                     </label>
                     <select
                         value={paymentMethod}
                         onChange={(e) => setPaymentMethod(e.target.value)}
-                        className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#1E3A8A]"
                     >
                         {PAYMENT_METHODS.map((pm) => (
                             <option key={pm.value} value={pm.value}>
@@ -2170,7 +2170,7 @@ export const RecordPaymentModal: React.FC<{
 
                 <div>
                     <label className="block font-semibold text-[#364153] mb-1">
-                        Transaction / IBFT / Cheque Reference *
+                        Transaction / IBFT / Cheque Reference
                     </label>
                     <input
                         type="text"
@@ -2179,20 +2179,20 @@ export const RecordPaymentModal: React.FC<{
                         value={paymentReference}
                         onChange={(e) => setPaymentReference(e.target.value)}
                         placeholder="e.g. RAAST-994820184 or Meezan Cheque #441209"
-                        className="w-full rounded-lg border border-[#e5e7eb] px-3 py-2 text-sm font-mono focus:outline-none focus:border-[#e42b0c]"
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono focus:outline-none focus:border-[#1E3A8A]"
                     />
                 </div>
 
-                <div className="rounded-lg border border-[#e5e7eb] bg-[#f5f5f5] p-3 space-y-2">
+                <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 space-y-2">
                     <label className="flex items-center justify-between cursor-pointer select-none">
-                        <span className="font-semibold text-[#101828]">
+                        <span className="font-semibold text-[#0F172A]">
                             Extend Company Subscription Expiry
                         </span>
                         <input
                             type="checkbox"
                             checked={shouldExtend}
                             onChange={(e) => setShouldExtend(e.target.checked)}
-                            className="w-4 h-4 accent-[#e42b0c]"
+                            className="w-4 h-4 accent-[#1E3A8A]"
                         />
                     </label>
 
@@ -2204,7 +2204,7 @@ export const RecordPaymentModal: React.FC<{
                                 max={1825}
                                 value={extendDays}
                                 onChange={(e) => setExtendDays(Number(e.target.value))}
-                                className="w-24 rounded-lg border border-[#e5e7eb] bg-white px-2.5 py-1.5 text-sm font-bold text-[#101828]"
+                                className="w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-bold text-[#0F172A]"
                             />
                             <span className="text-[#4a5565]">days (+30 days standard monthly renewal)</span>
                         </div>
@@ -2215,14 +2215,14 @@ export const RecordPaymentModal: React.FC<{
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-2 rounded-lg border border-[#e5e7eb] font-semibold text-[#364153]"
+                        className="px-4 py-2 rounded-lg border border-slate-200 font-semibold text-[#364153]"
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         disabled={saving}
-                        className="px-4 py-2 rounded-lg bg-[#e42b0c] hover:bg-[#cf2609] text-white font-semibold cursor-pointer"
+                        className="px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer"
                     >
                         {saving ? "Recording..." : "Mark Paid"}
                     </button>

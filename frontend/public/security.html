@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Security — FieldZenPro</title>
-<meta name="description" content="FieldZenPro security practices. How we protect your business data with enterprise-grade security." />
+<title>Security — FzpERP</title>
+<meta name="description" content="FzpERP security practices. How we protect your business data with enterprise-grade security." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--carbon:#1f1f1f;--slate-900:#101828;--slate-700:#364153;--slate-600:#4a5565;--iron:#8a8a8a;--cloud:#d4d4d4;--frost:#e5e7eb;--paper:#fff;--vellum:#f5f5f5;--vermillion:#e42b0c;--nav-gradient:linear-gradient(94deg,#ff0201 -33.85%,#ff7802 -1.54%,#ff0201 73.55%);--shadow:rgba(0,0,0,0.1) 0px 1px 3px 0px,rgba(0,0,0,0.1) 0px 1px 2px -1px;--r:8px}
+:root{--carbon:#1E3A8A;--slate-900:#0F172A;--slate-700:#364153;--slate-600:#4a5565;--iron:#8a8a8a;--cloud:#CBD5E1;--frost:#E2E8F0;--paper:#fff;--vellum:#F8FAFC;--vermillion:#1E3A8A;--nav-gradient:linear-gradient(135deg, #1E3A8A 0%, #1E40AF 100%);--shadow:rgba(0,0,0,0.1) 0px 1px 3px 0px,rgba(0,0,0,0.1) 0px 1px 2px -1px;--r:12px}
 html{scroll-behavior:smooth}
 body{font-family:'Inter',sans-serif;background:var(--vellum);color:var(--slate-600);-webkit-font-smoothing:antialiased}
 nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:64px;background:rgba(255,255,255,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--frost)}
@@ -23,8 +23,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 
 .hero{background:var(--paper);border-bottom:1px solid var(--frost);padding:120px 40px 72px;text-align:center}
 .hero-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:0.3px;color:var(--slate-600);border:1px solid var(--cloud);border-radius:var(--r);padding:4px 12px;margin-bottom:32px}
-.hero h1{font-size:clamp(40px,6vw,64px);font-weight:100;color:var(--slate-900);line-height:1.05;letter-spacing:-2px;margin-bottom:20px;font-feature-settings:"case" on,"dlig" on}
-.hero p{font-size:17px;font-weight:300;color:var(--slate-600);line-height:1.65;max-width:520px;margin:0 auto}
+.hero h1{font-size:clamp(40px,6vw,64px);font-weight:800;color:var(--slate-900);line-height:1.05;letter-spacing:-2px;margin-bottom:20px;font-feature-settings:"case" on,"dlig" on}
+.hero p{font-size:17px;font-weight:500;color:var(--slate-600);line-height:1.65;max-width:520px;margin:0 auto}
 
 .container{max-width:900px;margin:0 auto;padding:80px 40px}
 
@@ -35,21 +35,21 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 .card p{font-size:13px;color:var(--slate-600);line-height:1.6;margin:0}
 
 .prose-section{margin-bottom:64px}
-.prose-section h2{font-size:24px;font-weight:300;color:var(--slate-900);letter-spacing:-0.5px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--frost)}
+.prose-section h2{font-size:24px;font-weight:500;color:var(--slate-900);letter-spacing:-0.5px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--frost)}
 .prose-section p{font-size:16px;color:var(--slate-600);line-height:1.75;margin-bottom:16px}
 .prose-section ul{margin:0 0 16px 24px;font-size:16px;color:var(--slate-600);line-height:1.75}
 .prose-section li{margin-bottom:8px}
 .prose-section strong{color:var(--slate-900);font-weight:500}
 
 .cta-panel{background:var(--carbon);border-radius:var(--r);padding:48px 40px;text-align:center}
-.cta-panel h2{font-size:24px;font-weight:300;color:#fff;margin-bottom:12px}
+.cta-panel h2{font-size:24px;font-weight:500;color:#fff;margin-bottom:12px}
 .cta-panel p{color:rgba(255,255,255,0.6);font-size:15px;margin-bottom:24px}
 .cta-panel a{color:rgba(255,255,255,0.8);text-decoration:none;font-size:15px;border-bottom:1px solid rgba(255,255,255,0.3)}
 .cta-panel a:hover{color:#fff}
 
-footer{background:var(--carbon);color:rgba(255,255,255,0.45);font-size:13px;padding:48px 40px;text-align:center;border-top:1px solid rgba(255,255,255,0.08)}
-footer a{color:rgba(255,255,255,0.6);text-decoration:none}
-footer a:hover{color:#fff}
+footer{background:#F8FAFC;color:#475569;border-top:1px solid #E2E8F0;font-size:13px;padding:48px 40px;text-align:center;border-top:1px solid rgba(255,255,255,0.08)}
+footer a{color:#1E3A8A;font-weight:600;text-decoration:none}
+footer a:hover{color:#1E40AF;text-decoration:underline}
 .footer-links{display:flex;gap:24px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
 
 @media(max-width:768px){.grid{grid-template-columns:1fr 1fr}.hero{padding:100px 24px 60px}.container{padding:60px 24px}nav{padding:0 16px}.nav-links a:not(.nav-cta){display:none}}
@@ -60,7 +60,7 @@ footer a:hover{color:#fff}
 <nav>
   <a href="/landing.html" class="nav-logo">
     <div class="nav-badge">FZ</div>
-    <span class="nav-brand">FieldZenPro</span>
+    <span class="nav-brand">FzpERP</span>
   </a>
   <div class="nav-links">
     <a href="/blog.html">Blog</a>
@@ -111,7 +111,7 @@ footer a:hover{color:#fff}
 
   <div class="prose-section">
     <h2>Infrastructure Security</h2>
-    <p>FieldZenPro runs on enterprise cloud infrastructure with redundancy, automated backups, and 24/7 monitoring.</p>
+    <p>FzpERP runs on enterprise cloud infrastructure with redundancy, automated backups, and 24/7 monitoring.</p>
     <ul>
       <li><strong>Automated daily backups</strong> with 30-day retention</li>
       <li><strong>High availability</strong> architecture — no single point of failure</li>
@@ -154,7 +154,7 @@ footer a:hover{color:#fff}
     <a href="/gdpr.html">GDPR</a>
     <a href="mailto:fieldzenpro@gmail.com">fieldzenpro@gmail.com</a>
   </div>
-  &copy; 2026 FieldZenPro. All rights reserved.
+  &copy; 2026 FzpERP. All rights reserved.
 </footer>
 </body>
 </html>

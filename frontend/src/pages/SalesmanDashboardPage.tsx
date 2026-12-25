@@ -685,7 +685,7 @@ export const SalesmanDashboardPage = () => {
                                     <h3 className="text-sm font-bold text-indigo-500 uppercase tracking-wider border-b border-border/50 pb-2 mt-4">Initial Visit Execution</h3>
                                     <div className="grid grid-cols-1 gap-4">
                                         <div>
-                                            <label className="block text-xs font-semibold text-muted-foreground mb-1 flex items-center">Remarks / Notes {!isLeadByCall && !editingLeadId && <span className="text-destructive ml-1">*</span>}</label>
+                                            <label className="block text-xs font-semibold text-muted-foreground mb-1 flex items-center">Remarks / Notes </label>
                                             <textarea 
                                                 required={!isLeadByCall && !editingLeadId}
                                                 value={clientForm.remarks} 

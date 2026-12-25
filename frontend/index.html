@@ -1,23 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>FzpERP — Modern Field Service Management</title>
-    <meta name="description" content="FzpERP — The modern, cloud-native ERP for field service companies. Manage customers, work orders, invoices, inventory, and your entire workforce in one platform." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>FzpERP — Commercial &amp; Field Operations ERP</title>
+    <meta name="description" content="FzpERP — Clean, high-contrast cloud ERP for engineering, contracting, and field service companies. Manage quotations, multi-warehouse inventory, procurement, ARF finance, and work orders on one platform." />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
     <script>
-      // Orderful command deck theme preference with seamless migration
-      let saved = localStorage.getItem('fieldzenpro-theme');
-      if (!saved) {
-        const legacy = localStorage.getItem('mytecherp-theme');
-        saved = legacy && legacy !== 'system' ? legacy : 'light';
-        localStorage.setItem('fieldzenpro-theme', saved);
-      }
-      document.documentElement.classList.remove('light', 'dark');
-      document.documentElement.classList.add(saved || 'light');
+      localStorage.setItem('fieldzenpro-theme', 'light');
+      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light');
     </script>
   </head>
   <body>

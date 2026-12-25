@@ -91,7 +91,7 @@ export const NewApplicationFormPage: React.FC = () => {
                         
                         <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
                             <div className="space-y-1.5">
-                                <label className="block text-sm font-medium text-gray-700">Applicant Name <span className="text-red-500">*</span></label>
+                                <label className="block text-sm font-medium text-gray-700">Applicant Name</label>
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                         <User className="h-4 w-4 text-gray-400" />
@@ -101,7 +101,7 @@ export const NewApplicationFormPage: React.FC = () => {
                             </div>
                             
                             <div className="space-y-1.5">
-                                <label className="block text-sm font-medium text-gray-700">Designation <span className="text-red-500">*</span></label>
+                                <label className="block text-sm font-medium text-gray-700">Designation</label>
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                         <Briefcase className="h-4 w-4 text-gray-400" />
@@ -111,7 +111,7 @@ export const NewApplicationFormPage: React.FC = () => {
                             </div>
                             
                             <div className="space-y-1.5">
-                                <label className="block text-sm font-medium text-gray-700">Phone Number <span className="text-red-500">*</span></label>
+                                <label className="block text-sm font-medium text-gray-700">Phone Number</label>
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                         <Phone className="h-4 w-4 text-gray-400" />
@@ -121,7 +121,7 @@ export const NewApplicationFormPage: React.FC = () => {
                             </div>
                             
                             <div className="space-y-1.5">
-                                <label className="block text-sm font-medium text-gray-700">Employee Type <span className="text-red-500">*</span></label>
+                                <label className="block text-sm font-medium text-gray-700">Employee Type</label>
                                 <select name="employeeType" required value={formData.employeeType} onChange={handleChange} className="block w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 transition-all duration-200">
                                     <option value="">Select Type</option>
                                     <option value="Permanent">Permanent</option>
@@ -155,12 +155,12 @@ export const NewApplicationFormPage: React.FC = () => {
                         
                         <div className="p-8 space-y-8">
                             <div className="space-y-1.5">
-                                <label className="block text-sm font-medium text-gray-700">Subject <span className="text-red-500">*</span></label>
+                                <label className="block text-sm font-medium text-gray-700">Subject</label>
                                 <input type="text" name="subject" required value={formData.subject} onChange={handleChange} className="block w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-sm focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 transition-all duration-200" placeholder="Enter application subject..." />
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="block text-sm font-medium text-gray-700">Description <span className="text-red-500">*</span></label>
+                                <label className="block text-sm font-medium text-gray-700">Description</label>
                                 <textarea 
                                     name="description" 
                                     required 

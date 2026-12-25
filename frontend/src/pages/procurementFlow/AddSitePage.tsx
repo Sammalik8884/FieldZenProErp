@@ -66,7 +66,7 @@ const AddSitePage: React.FC = () => {
             <div className="bg-card border border-border rounded-lg p-6 shadow-sm">
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium mb-1 text-foreground">Site Name *</label>
+                        <label className="block text-sm font-medium mb-1 text-foreground">Site Name</label>
                         <input
                             type="text"
                             required
