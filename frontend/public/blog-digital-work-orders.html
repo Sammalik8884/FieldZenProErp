@@ -101,19 +101,114 @@ footer .footer-links{display:flex;gap:24px;justify-content:center;margin-bottom:
   nav{padding:0 16px}
   .nav-links a:not(.nav-cta){display:none}
 }
+
+/* UNIFIED CENTERED FZPERP NAVBAR */
+html, body { overflow-x: clip; }
+nav.fz-unified-nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 120;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid #E2E8F0;
+}
+.fz-nav-inner {
+  max-width: 1240px; margin: 0 auto; padding: 0 1.5rem;
+  height: 64px; min-height: 64px;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  position: relative;
+}
+.fz-brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none !important; white-space: nowrap; flex-shrink: 0; }
+.fz-badge {
+  width: 34px; height: 34px; border-radius: 10px; background: #1E3A8A; color: #FFFFFF;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-weight: 800; font-size: 0.86rem;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.fz-wordmark { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; }
+.fz-wordmark .n { color: #1E3A8A; }
+.fz-wordmark .o { color: #F97316; }
+.fz-links { display: flex; align-items: center; gap: 0.2rem; list-style: none; margin: 0; padding: 0; }
+.fz-links li { margin: 0; }
+.fz-links a {
+  display: inline-flex; align-items: center; height: 38px; padding: 0 0.8rem; border-radius: 9px;
+  font-size: 0.9rem; font-weight: 600; color: #334155 !important; text-decoration: none !important;
+  white-space: nowrap; transition: background-color 0.14s ease, color 0.14s ease;
+}
+.fz-links a:hover { background: #EFF6FF; color: #1E3A8A !important; }
+.fz-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+.fz-signin {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 38px; padding: 0 1rem; border-radius: 9px;
+  background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A !important;
+  font-size: 0.88rem; font-weight: 700; text-decoration: none !important; white-space: nowrap; flex-shrink: 0;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+.fz-signin:hover { border-color: #1E3A8A; color: #1E3A8A !important; background: #EFF6FF; }
+.fz-cta {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 38px; padding: 0 1.1rem; border-radius: 9px;
+  background: #1E3A8A; border: 1px solid #1E3A8A; color: #FFFFFF !important;
+  font-size: 0.88rem; font-weight: 700; text-decoration: none !important; white-space: nowrap; flex-shrink: 0;
+}
+.fz-cta:hover { background: #1E40AF; }
+.fz-toggle {
+  display: none; align-items: center; justify-content: center;
+  width: 40px; min-width: 40px; height: 40px; flex-shrink: 0; padding: 0;
+  border-radius: 10px; border: 1px solid #CBD5E1; background: #FFFFFF; cursor: pointer;
+}
+.fz-toggle svg { width: 20px; height: 20px; color: #0F172A; }
+.fz-links .fz-mob-ctas { display: none; }
+@media (max-width: 1024px) {
+  .fz-links { display: none; }
+  .fz-toggle { display: inline-flex; }
+  .fz-nav-inner { justify-content: flex-start; }
+  .fz-actions { margin-left: auto; }
+  .fz-links.open {
+    display: flex; position: absolute; top: 68px; left: 0.75rem; right: 0.75rem;
+    flex-direction: column; align-items: stretch; gap: 2px;
+    background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 16px;
+    padding: 0.75rem 1rem 1rem; box-shadow: 0 20px 44px rgba(15, 23, 42, 0.14); z-index: 130;
+  }
+  .fz-links.open a { width: 100%; height: 42px; }
+  .fz-links.open .fz-mob-ctas {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;
+    margin-top: 0.5rem; padding-top: 0.65rem; border-top: 1px solid #E2E8F0;
+  }
+}
+@media (max-width: 640px) {
+  .fz-nav-inner { padding: 0 0.85rem; height: 60px; min-height: 60px; gap: 0.45rem; }
+  .fz-wordmark { font-size: 1.15rem; }
+  .fz-actions .fz-cta { display: none; }
+  .fz-actions .fz-signin { height: 36px; padding: 0 0.85rem; font-size: 0.84rem; }
+}
+
 </style>
 </head>
 <body>
 
-<nav>
-  <a href="/landing.html" class="nav-logo">
-    <div class="nav-badge">FZ</div>
-    <span class="nav-brand">FzpERP</span>
-  </a>
-  <div class="nav-links">
-    <a href="/blog.html">Blog</a>
-    <a href="/about.html">About</a>
-    <a href="/" class="nav-cta">Book a Demo</a>
+<nav class="fz-unified-nav" aria-label="Primary Navigation">
+  <div class="fz-nav-inner">
+    <a href="/landing" class="fz-brand" aria-label="FzpERP Home">
+      <span class="fz-badge">FZ</span>
+      <span class="fz-wordmark"><span class="n">Fzp</span><span class="o">ERP</span></span>
+    </a>
+    <ul class="fz-links" id="fzUnifiedLinks">
+      <li><a href="/landing">Home</a></li>
+      <li><a href="/landing#erp-screenshots">ERP Screens</a></li>
+      <li><a href="/landing#capabilities">Capabilities</a></li>
+      <li><a href="/landing#pricing">Pricing</a></li>
+      <li><a href="/blog">Blog</a></li>
+      <li><a href="/about">About</a></li>
+      <li class="fz-mob-ctas">
+        <a href="/login" class="fz-signin" style="justify-content:center;">Sign In</a>
+        <a href="/signup" class="fz-cta" style="display:inline-flex;justify-content:center;">Start Free &rarr;</a>
+      </li>
+    </ul>
+    <div class="fz-actions">
+      <a href="/login" class="fz-signin">Sign In</a>
+      <a href="/signup" class="fz-cta">Start Free Workspace &rarr;</a>
+    </div>
+    <button type="button" class="fz-toggle" id="fzUnifiedToggle" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
   </div>
 </nav>
 

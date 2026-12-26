@@ -19,9 +19,20 @@ export interface ErpTenantChoice {
   userId: string;
 }
 
+interface ErpOfflineAction {
+  id: string;
+  endpoint: string;
+  method: "POST" | "PUT";
+  body?: any;
+}
+
 interface ErpMobileContextValue {
   isAuthenticated: boolean;
   isDemo: boolean;
+  isOfflineMode: boolean;
+  pendingOfflineCount: number;
+  toggleOfflineMode: () => Promise<void>;
+  syncOfflineNow: () => Promise<void>;
   companyName: string;
   userEmail: string;
   currency: string;
@@ -51,6 +62,8 @@ const ErpMobileContext = createContext<ErpMobileContextValue | undefined>(undefi
 export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isDemo, setIsDemo] = useState(false);
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
+  const [offlineQueue, setOfflineQueue] = useState<ErpOfflineAction[]>([]);
   const [companyName, setCompanyName] = useState("FzpERP");
   const [userEmail, setUserEmail] = useState("");
   const [currency, setCurrency] = useState("USD");
@@ -64,6 +77,12 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     (async () => {
+      const simOff = await AsyncStorage.getItem("fzperp_mobile_offline");
+      if (simOff === "1") setIsOfflineMode(true);
+      const rawOutbox = await AsyncStorage.getItem("fzperp_mobile_outbox");
+      if (rawOutbox) {
+        try { setOfflineQueue(JSON.parse(rawOutbox)); } catch {}
+      }
       const token = await AsyncStorage.getItem("fzperp_mobile_token");
       const savedAt = await AsyncStorage.getItem("fzperp_mobile_token_at");
       const savedUser = await AsyncStorage.getItem("fzperp_mobile_user");
@@ -77,10 +96,62 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setUserEmail(parsed.email || "");
         setIsDemo(false);
         setIsAuthenticated(true);
-        await loadCloudData();
+        const rawCache = await AsyncStorage.getItem("fzperp_mobile_cache");
+        if (rawCache) {
+          try {
+            const cached = JSON.parse(rawCache);
+            if (cached.quotations) setQuotations(cached.quotations);
+            if (cached.arfRequests) setArfRequests(cached.arfRequests);
+            if (cached.invoices) setInvoices(cached.invoices);
+            if (cached.stockItems) setStockItems(cached.stockItems);
+            if (cached.workOrders) setWorkOrders(cached.workOrders);
+          } catch {}
+        }
+        if (simOff !== "1") {
+          await loadCloudData();
+        }
       }
     })();
   }, []);
+
+  const enqueueOfflineAction = async (endpoint: string, method: "POST" | "PUT", body?: any) => {
+    const item: ErpOfflineAction = { id: `${Date.now()}-${Math.random()}`, endpoint, method, body };
+    setOfflineQueue((prev) => {
+      const next = [...prev, item];
+      AsyncStorage.setItem("fzperp_mobile_outbox", JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  };
+
+  const syncOfflineNow = async () => {
+    const raw = await AsyncStorage.getItem("fzperp_mobile_outbox");
+    const items: ErpOfflineAction[] = raw ? JSON.parse(raw) : offlineQueue;
+    if (!items.length) return;
+    const remaining: ErpOfflineAction[] = [];
+    for (const act of items) {
+      if (!isDemo) {
+        try {
+          await erpMobileApi.request(act.endpoint, act.method, act.body);
+        } catch {
+          remaining.push(act);
+        }
+      }
+    }
+    setOfflineQueue(remaining);
+    await AsyncStorage.setItem("fzperp_mobile_outbox", JSON.stringify(remaining));
+    if (!isDemo && remaining.length === 0) {
+      await loadCloudData();
+    }
+  };
+
+  const toggleOfflineMode = async () => {
+    const next = !isOfflineMode;
+    setIsOfflineMode(next);
+    await AsyncStorage.setItem("fzperp_mobile_offline", next ? "1" : "0");
+    if (!next) {
+      await syncOfflineNow();
+    }
+  };
 
   const loadCloudData = async () => {
     const [settings, quotesRaw, arfsRaw, invsRaw, prodsRaw, wosRaw] = await Promise.all([
@@ -233,8 +304,12 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const approveQuotation = async (id: number) => {
     setQuotations((prev) => prev.map((q) => (q.id === id ? { ...q, status: "Approved" } : q)));
+    if (isOfflineMode) {
+      await enqueueOfflineAction(`/Quotation/${id}/approve`, "POST");
+      return;
+    }
     if (!isDemo) {
-      await erpMobileApi.request(`/Quotation/${id}/approve`, "POST").catch(() => {});
+      await erpMobileApi.request(`/Quotation/${id}/approve`, "POST").catch(() => enqueueOfflineAction(`/Quotation/${id}/approve`, "POST"));
       await loadCloudData();
     }
   };
@@ -256,8 +331,12 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const approveAndReleaseArf = async (id: number) => {
     setArfRequests((prev) => prev.map((a) => (a.id === id ? { ...a, status: "Released" } : a)));
+    if (isOfflineMode) {
+      await enqueueOfflineAction(`/AmountRequestForms/${id}/approve`, "POST");
+      return;
+    }
     if (!isDemo) {
-      await erpMobileApi.request(`/AmountRequestForms/${id}/approve`, "POST").catch(() => {});
+      await erpMobileApi.request(`/AmountRequestForms/${id}/approve`, "POST").catch(() => enqueueOfflineAction(`/AmountRequestForms/${id}/approve`, "POST"));
     }
   };
 
@@ -275,11 +354,15 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       createdAt: new Date().toISOString(),
     };
     setArfRequests((prev) => [created, ...prev]);
+    if (isOfflineMode) {
+      await enqueueOfflineAction("/AmountRequestForms", "POST", { purpose: created.purpose, amount: created.amount });
+      return;
+    }
     if (!isDemo) {
       await erpMobileApi.request("/AmountRequestForms", "POST", {
         purpose: created.purpose,
         amount: created.amount,
-      }).catch(() => {});
+      }).catch(() => enqueueOfflineAction("/AmountRequestForms", "POST", { purpose: created.purpose, amount: created.amount }));
     }
   };
 
@@ -325,6 +408,10 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       value={{
         isAuthenticated,
         isDemo,
+        isOfflineMode,
+        pendingOfflineCount: offlineQueue.length,
+        toggleOfflineMode,
+        syncOfflineNow,
         companyName,
         userEmail,
         currency,

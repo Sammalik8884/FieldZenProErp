@@ -9,6 +9,7 @@ import { PlanFeature } from "./types/auth";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 import { CustomerPortalLayout } from "./layouts/CustomerPortalLayout";
 import { LoginPage } from "./pages/LoginPage";
+import { SignupPage } from "./pages/SignupPage";
 import { SyncProvider } from "./contexts/SyncContext";
 import SyncStatusWidget from "./components/common/SyncStatusWidget";
 import { NotificationProvider } from "./contexts/NotificationContext";
@@ -57,7 +58,6 @@ export const OrderfulPageSkeleton: React.FC = () => (
 
 // Lazy-loaded Route Pages (Named Exports)
 const CompanySettingsPage = lazyNamed(() => import("./pages/CompanySettingsPage"), "CompanySettingsPage");
-const SignupPage = lazyNamed(() => import("./pages/SignupPage"), "SignupPage");
 const ForgotPasswordPage = lazyNamed(() => import("./pages/ForgotPasswordPage"), "ForgotPasswordPage");
 const ResetPasswordPage = lazyNamed(() => import("./pages/ResetPasswordPage"), "ResetPasswordPage");
 const DashboardPage = lazyNamed(() => import("./pages/DashboardPage"), "DashboardPage");

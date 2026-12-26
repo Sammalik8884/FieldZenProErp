@@ -14,27 +14,21 @@ import { useAuth } from "../auth/AuthContext";
 const ZenCopilotDrawer = lazy(() => import("../components/ai/ZenCopilotDrawer"));
 
 export const DashboardLayout = () => {
-    const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
-        typeof window !== "undefined" ? window.innerWidth >= 1024 : true
-    );
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const isTrialExpired = useTrialEnforcement();
     const location = useLocation();
     const { isModuleEnabled } = useAuth();
 
-    // Auto-close sidebar on mobile navigation & record recent workspace visit
+    // Auto-close mobile sidebar on navigation & record recent workspace visit
     useEffect(() => {
-        if (window.innerWidth < 1024) {
-            setIsSidebarOpen(false);
-        }
+        setIsSidebarOpen(false);
         recordRecentPage(location.pathname);
     }, [location.pathname]);
 
-    // Handle resize (Chromebooks, split-screen, mobile rotation) & buffer early Zen AI open events while lazy chunk downloads
+    // Handle resize & buffer early Zen AI open events while lazy chunk downloads
     useEffect(() => {
         const handleResize = () => {
             if (window.innerWidth >= 1024) {
-                setIsSidebarOpen(true);
-            } else {
                 setIsSidebarOpen(false);
             }
         };
@@ -57,6 +51,14 @@ export const DashboardLayout = () => {
             window.removeEventListener("fzp:open-zen-ai", handleEarlyZenOpen);
         };
     }, []);
+
+    const handleHeaderMenuToggle = () => {
+        if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+            window.dispatchEvent(new CustomEvent("fzp:toggle-rail"));
+        } else {
+            setIsSidebarOpen((prev) => !prev);
+        }
+    };
 
     return (
         <div className="flex flex-col h-screen bg-background text-foreground overflow-hidden w-full max-w-[100vw]">
@@ -83,10 +85,10 @@ export const DashboardLayout = () => {
                 <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
                 <div className="flex-1 flex flex-col relative w-full h-full min-w-0 overflow-hidden">
-                    <Header onMenuClick={() => setIsSidebarOpen((prev) => !prev)} />
+                    <Header onMenuClick={handleHeaderMenuToggle} />
                     <TrialBanner />
-                    <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-6 lg:p-8 relative z-10 custom-scrollbar bg-background w-full">
-                        <div className="max-w-[1600px] mx-auto w-full">
+                    <main className="flex-1 overflow-y-auto px-3.5 py-4 sm:px-5 sm:py-5 md:px-6 lg:px-7 lg:py-6 relative z-10 custom-scrollbar bg-background w-full">
+                        <div className="w-full max-w-[1440px] mx-auto">
                             <PlatformAnnouncementBanner />
                             <Suspense fallback={<OrderfulPageSkeleton />}>
                                 <Outlet />

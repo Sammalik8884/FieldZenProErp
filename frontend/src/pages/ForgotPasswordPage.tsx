@@ -34,22 +34,24 @@ export const ForgotPasswordPage = () => {
 
     return (
         <div className="min-h-[100dvh] bg-[#F8FAFC] text-[#0F172A] flex flex-col">
-            <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
-                <a href="/landing" className="inline-flex items-center gap-2.5">
-                    <span className="h-9 w-9 rounded-xl bg-[#1E3A8A] text-white font-extrabold text-sm inline-flex items-center justify-center shadow-xs">
-                        FZ
-                    </span>
-                    <span className="text-xl font-extrabold tracking-tight">
-                        <span className="text-[#1E3A8A]">Fzp</span>
-                        <span className="text-[#F97316]">ERP</span>
-                    </span>
-                </a>
-                <Link
-                    to="/login"
-                    className="px-4 py-2 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
-                >
-                    Back to Sign In
-                </Link>
+            <header className="h-16 bg-white border-b border-slate-200 flex items-center">
+                <div className="w-full max-w-[1240px] mx-auto px-4 sm:px-6 flex items-center justify-between">
+                    <a href="/landing" className="inline-flex items-center gap-2.5 shrink-0">
+                        <span className="h-9 w-9 rounded-xl bg-[#1E3A8A] text-white font-extrabold text-sm inline-flex items-center justify-center shadow-xs">
+                            FZ
+                        </span>
+                        <span className="text-xl font-extrabold tracking-tight">
+                            <span className="text-[#1E3A8A]">Fzp</span>
+                            <span className="text-[#F97316]">ERP</span>
+                        </span>
+                    </a>
+                    <Link
+                        to="/login"
+                        className="px-4 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900 hover:border-[#1E3A8A] hover:text-[#1E3A8A] shrink-0"
+                    >
+                        Sign In
+                    </Link>
+                </div>
             </header>
 
             <main className="flex-1 flex items-center justify-center px-4 py-12">

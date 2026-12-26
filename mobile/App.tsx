@@ -19,7 +19,18 @@ const TABS: { key: ErpMobileTab; label: string }[] = [
 ];
 
 const MainErpShell: React.FC = () => {
-  const { isAuthenticated, isDemo, companyName, activeTab, setActiveTab, signOut } = useErpMobile();
+  const {
+    isAuthenticated,
+    isDemo,
+    isOfflineMode,
+    pendingOfflineCount,
+    toggleOfflineMode,
+    syncOfflineNow,
+    companyName,
+    activeTab,
+    setActiveTab,
+    signOut,
+  } = useErpMobile();
 
   if (!isAuthenticated) {
     return <WelcomeAuthScreen />;
@@ -38,18 +49,27 @@ const MainErpShell: React.FC = () => {
           <Text style={styles.companyTxt}>{companyName}</Text>
         </Text>
 
-        {isDemo && (
-          <View style={styles.demoPill}>
-            <Text style={styles.demoTxt}>Trial</Text>
-          </View>
-        )}
+        <TouchableOpacity
+          style={[styles.syncPill, isOfflineMode && styles.offlinePill]}
+          onPress={() => (isOfflineMode ? toggleOfflineMode() : pendingOfflineCount > 0 ? syncOfflineNow() : toggleOfflineMode())}
+        >
+          <Text style={[styles.syncTxt, isOfflineMode && styles.offlineTxt]} numberOfLines={1}>
+            {isOfflineMode
+              ? `Offline${pendingOfflineCount > 0 ? ` (${pendingOfflineCount})` : ""}`
+              : pendingOfflineCount > 0
+              ? `Sync (${pendingOfflineCount})`
+              : "Offline Ready"}
+          </Text>
+        </TouchableOpacity>
 
-        <TouchableOpacity style={styles.outBtn} onPress={signOut}>
-          <Text style={styles.outTxt}>Exit</Text>
+        <TouchableOpacity style={[styles.outBtn, isDemo && styles.signInBtn]} onPress={signOut}>
+          <Text style={[styles.outTxt, isDemo && styles.signInTxt]} numberOfLines={1}>
+            {isDemo ? "Sign In" : "Exit"}
+          </Text>
         </TouchableOpacity>
       </View>
 
-      <View style={{ flex: 1 }}>
+      <View style={styles.screenWrap}>
         {activeTab === "overview" && <ExecutiveOverviewScreen />}
         {activeTab === "approvals" && <ApprovalsFinanceScreen />}
         {activeTab === "sales" && <QuotationsInvoicesScreen />}
@@ -57,14 +77,16 @@ const MainErpShell: React.FC = () => {
         {activeTab === "copilot" && <ZenCopilotScreen />}
       </View>
 
-      <View style={styles.bottomBar}>
-        {TABS.map((t) => (
-          <TouchableOpacity key={t.key} style={[styles.navBtn, activeTab === t.key && styles.navBtnActive]} onPress={() => setActiveTab(t.key)}>
-            <Text style={[styles.navTxt, activeTab === t.key && styles.navTxtActive]} numberOfLines={1}>
-              {t.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      <View style={styles.bottomOuter}>
+        <View style={styles.bottomBar}>
+          {TABS.map((t) => (
+            <TouchableOpacity key={t.key} style={[styles.navBtn, activeTab === t.key && styles.navBtnActive]} onPress={() => setActiveTab(t.key)}>
+              <Text style={[styles.navTxt, activeTab === t.key && styles.navTxtActive]} numberOfLines={1}>
+                {t.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -91,21 +113,27 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     gap: 8,
   },
-  fzBadge: { width: 30, height: 30, borderRadius: 8, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center" },
+  fzBadge: { width: 30, height: 30, borderRadius: 8, backgroundColor: COLORS.navy, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   fzBadgeTxt: { color: "#FFFFFF", fontWeight: "900", fontSize: 12 },
   titleLine: { flex: 1, fontSize: 16, fontWeight: "900", minWidth: 0 },
   titleDot: { color: COLORS.inkMuted, fontWeight: "700" },
   companyTxt: { color: COLORS.ink, fontWeight: "800", fontSize: 14.5 },
-  demoPill: { backgroundColor: COLORS.navySoft, borderWidth: 1, borderColor: COLORS.navyBorder, paddingHorizontal: 9, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  demoTxt: { color: COLORS.navy, fontSize: 12, fontWeight: "800" },
-  outBtn: { paddingHorizontal: 12, height: 36, borderRadius: 10, backgroundColor: COLORS.slate100, alignItems: "center", justifyContent: "center" },
+  syncPill: { backgroundColor: COLORS.greenSoft, borderWidth: 1, borderColor: COLORS.greenBorder, paddingHorizontal: 9, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  syncTxt: { color: COLORS.green, fontSize: 11.5, fontWeight: "800" },
+  offlinePill: { backgroundColor: COLORS.amberSoft, borderColor: COLORS.amber },
+  offlineTxt: { color: COLORS.amber },
+  outBtn: { paddingHorizontal: 12, height: 36, borderRadius: 10, backgroundColor: COLORS.slate100, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   outTxt: { color: COLORS.inkSecondary, fontSize: 13, fontWeight: "700" },
+  signInBtn: { backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.border },
+  signInTxt: { color: COLORS.navy, fontWeight: "800" },
+  screenWrap: { flex: 1, width: "100%", maxWidth: 960, alignSelf: "center" },
+  bottomOuter: { borderTopWidth: 1.5, borderColor: COLORS.border, backgroundColor: COLORS.white, alignItems: "center" },
   bottomBar: {
     flexDirection: "row",
+    width: "100%",
+    maxWidth: 960,
     padding: 8,
     gap: 6,
-    borderTopWidth: 1.5,
-    borderColor: COLORS.border,
     backgroundColor: COLORS.white,
   },
   navBtn: {

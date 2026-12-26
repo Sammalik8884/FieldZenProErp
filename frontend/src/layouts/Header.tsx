@@ -122,17 +122,18 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
     };
 
     return (
-        <header className="h-14 border-b border-border bg-card sticky top-0 z-40 flex items-center justify-between gap-3 px-3 sm:px-5 md:px-6">
+        <header className="h-14 border-b border-border bg-card sticky top-0 z-40 flex items-center px-3.5 sm:px-5 md:px-6 lg:px-7">
+            <div className="w-full max-w-[1440px] mx-auto flex items-center justify-between gap-2.5 sm:gap-3">
             {/* Left: Mobile/Sidebar Toggle + Desktop Breadcrumb + Command Trigger Bar */}
-            <div className="flex flex-1 items-center gap-2.5 sm:gap-4 min-w-0">
+            <div className="flex flex-1 items-center gap-2 sm:gap-3.5 min-w-0">
                 <button
                     type="button"
                     onClick={onMenuClick}
-                    className="p-2 rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors shrink-0"
+                    className="h-9 w-9 min-w-[36px] inline-flex items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-secondary transition-colors shrink-0"
                     title="Toggle Sidebar"
                     aria-label="Toggle Sidebar"
                 >
-                    <Menu className="h-4 w-4" />
+                    <Menu className="h-4 w-4 shrink-0" />
                 </button>
 
                 {/* Desktop Section Breadcrumb */}
@@ -307,6 +308,7 @@ export const Header = ({ onMenuClick }: HeaderProps) => {
                         </div>
                     )}
                 </div>
+            </div>
             </div>
         </header>
     );

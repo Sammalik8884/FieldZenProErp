@@ -25,8 +25,8 @@ export const ExecutiveOverviewScreen: React.FC = () => {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.heroCard}>
-        <Text style={styles.kicker}>1-SCREEN EXECUTIVE COMMAND</Text>
-        <Text style={styles.title}>Company Operations Cockpit</Text>
+        <Text style={styles.kicker}>1-SCREEN EXECUTIVE OVERVIEW</Text>
+        <Text style={styles.title}>Company Operations Overview</Text>
         <Text style={styles.sub}>
           Real-time quotations, ARF fund approvals, receivables, warehouse stock, and field execution on one clean screen.
         </Text>
@@ -102,7 +102,7 @@ export const ExecutiveOverviewScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.slate50 },
-  content: { padding: 12, paddingBottom: 30 },
+  content: { padding: 12, paddingBottom: 30, width: "100%", maxWidth: 760, alignSelf: "center" },
   heroCard: { backgroundColor: COLORS.white, borderRadius: 16, padding: 16, borderWidth: 1.5, borderColor: COLORS.border, marginBottom: 12 },
   kicker: { fontSize: 10.5, fontWeight: "900", color: COLORS.orangeText, letterSpacing: 0.6 },
   title: { fontSize: 22, fontWeight: "800", color: COLORS.ink, marginTop: 2 },

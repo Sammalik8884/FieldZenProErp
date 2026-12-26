@@ -44,10 +44,13 @@ interface SidebarProps {
 function readPersistedCollapsed(): boolean {
     if (typeof window === "undefined") return false;
     try {
-        return localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === "1";
+        const stored = localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY);
+        if (stored === "1") return true;
+        if (stored === "0") return false;
     } catch {
-        return false;
+        // Ignore
     }
+    return window.innerWidth >= 1024 && window.innerWidth < 1380;
 }
 
 function readPersistedExpandedGroups(activeGroupId?: string): Record<string, boolean> {
@@ -114,11 +117,36 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         }
     }, [activeContext?.group.id]);
 
-    // Sync favorites across Command Palette & Sidebar
+    // Sync favorites & header rail toggle events across Command Palette, Header & Sidebar
     useEffect(() => {
         const onFavoritesChanged = () => setFavoriteHrefs(getFavoritePageHrefs());
+        const onToggleRail = () => {
+            setIsCollapsed((prev) => {
+                const next = !prev;
+                try {
+                    localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, next ? "1" : "0");
+                } catch {
+                    // Ignore
+                }
+                return next;
+            });
+        };
+        const onResize = () => {
+            try {
+                if (localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) !== null) return;
+            } catch {
+                // Ignore
+            }
+            setIsCollapsed(window.innerWidth >= 1024 && window.innerWidth < 1380);
+        };
         window.addEventListener("fzp:favorites-changed", onFavoritesChanged);
-        return () => window.removeEventListener("fzp:favorites-changed", onFavoritesChanged);
+        window.addEventListener("fzp:toggle-rail", onToggleRail);
+        window.addEventListener("resize", onResize);
+        return () => {
+            window.removeEventListener("fzp:favorites-changed", onFavoritesChanged);
+            window.removeEventListener("fzp:toggle-rail", onToggleRail);
+            window.removeEventListener("resize", onResize);
+        };
     }, []);
 
     // Fetch live pending work counters every 90s (tolerant fallback if endpoint unavailable)
@@ -312,9 +340,7 @@ export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             className={cn(
                 "fixed lg:relative inset-y-0 left-0 z-50 flex flex-col bg-card border-r border-border text-foreground transition-all duration-200 ease-out h-full shrink-0 select-none",
                 isCollapsed ? "w-64 lg:w-16" : "w-64",
-                isOpen
-                    ? "translate-x-0 lg:ml-0"
-                    : cn("-translate-x-full lg:translate-x-0", isCollapsed ? "lg:-ml-16" : "lg:-ml-64")
+                isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
             )}
             aria-label="Workspace Navigation"
         >
