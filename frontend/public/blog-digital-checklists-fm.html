@@ -82,18 +82,27 @@ footer .footer-links{display:flex;gap:24px;justify-content:center;margin-bottom:
   .nav-links a:not(.nav-cta){display:none}
 }
 
-/* UNIFIED CENTERED FZPERP NAVBAR */
+/* UNIFIED CENTERED FZPERP FLOATING PILL NAVBAR (EXACT FIELDZENPRO STYLE) */
 html, body { overflow-x: clip; }
+.fz-pill-shell {
+  position: fixed; top: 10px; left: 0; right: 0; z-index: 120;
+  padding: 0 1.25rem; pointer-events: none;
+}
 nav.fz-unified-nav {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 120;
-  background: rgba(255, 255, 255, 0.97);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid #E2E8F0;
+  pointer-events: auto;
+  position: relative !important; top: auto !important; left: auto !important; right: auto !important;
+  display: block !important; height: auto !important; padding: 0 !important;
+  max-width: 1240px; margin: 0 auto;
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid #CBD5E1 !important;
+  border-radius: 999px !important;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
 }
 .fz-nav-inner {
-  max-width: 1240px; margin: 0 auto; padding: 0 1.5rem;
+  padding: 0 0.95rem 0 1.4rem;
   height: 64px; min-height: 64px;
-  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.55rem;
   position: relative;
 }
 .fz-brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none !important; white-space: nowrap; flex-shrink: 0; }
@@ -102,76 +111,124 @@ nav.fz-unified-nav {
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-weight: 800; font-size: 0.86rem;
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.fz-wordmark { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; }
+.fz-wordmark { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 1.24rem; font-weight: 800; letter-spacing: -0.03em; }
 .fz-wordmark .n { color: #1E3A8A; }
 .fz-wordmark .o { color: #F97316; }
-.fz-links { display: flex; align-items: center; gap: 0.2rem; list-style: none; margin: 0; padding: 0; }
+.fz-links { display: flex; align-items: center; gap: 0.12rem; list-style: none; margin: 0; padding: 0; }
 .fz-links li { margin: 0; }
-.fz-links a {
-  display: inline-flex; align-items: center; height: 38px; padding: 0 0.8rem; border-radius: 9px;
+.fz-links > li > a, .fz-drop-btn {
+  display: inline-flex; align-items: center; gap: 0.32rem; height: 38px; padding: 0 0.78rem; border-radius: 999px;
+  border: 1px solid transparent; background: transparent; cursor: pointer; font-family: inherit;
   font-size: 0.9rem; font-weight: 600; color: #334155 !important; text-decoration: none !important;
   white-space: nowrap; transition: background-color 0.14s ease, color 0.14s ease;
 }
-.fz-links a:hover { background: #EFF6FF; color: #1E3A8A !important; }
+.fz-links > li > a:hover, .fz-drop-btn:hover, .fz-dropdown.open .fz-drop-btn { background: #EFF6FF; color: #1E3A8A !important; }
+.fz-dropdown { position: relative; }
+.fz-caret { width: 14px; height: 14px; transition: transform 0.16s ease; }
+.fz-dropdown.open .fz-caret { transform: rotate(180deg); }
+.fz-mega {
+  display: none; position: absolute; top: calc(100% + 10px); left: 0; width: 620px; max-width: calc(100vw - 2rem);
+  background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 18px;
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.14); padding: 0.85rem; z-index: 140; white-space: normal;
+}
+.fz-mega * { white-space: normal; }
+.fz-dropdown.open .fz-mega { display: block; }
+@media (min-width: 1081px) {
+  .fz-dropdown:hover .fz-mega { display: block; }
+  .fz-dropdown::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }
+}
+.fz-mega-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #475569; padding: 0.25rem 0.55rem 0.5rem; }
+.fz-links .fz-mega-item, .fz-links.open .fz-mega-item {
+  display: flex !important; align-items: flex-start; gap: 0.85rem;
+  height: auto !important; min-height: 0 !important; padding: 0.72rem 0.85rem !important;
+  border-radius: 12px; border: 1px solid transparent; text-decoration: none !important; margin-bottom: 0.35rem;
+}
+.fz-links .fz-mega-item:last-child { margin-bottom: 0; }
+.fz-links .fz-mega-item:hover, .fz-links .fz-mega-item.current { background: #F8FAFC; border-color: #CBD5E1; }
+.fz-mega-ico { width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem; }
+.fz-mega-ico.fzp { background: #EFF6FF; color: #1E3A8A; border: 1px solid #BFDBFE; }
+.fz-mega-ico.hrm { background: #DCFCE7; color: #15803D; border: 1px solid #86EFAC; }
+.fz-mega-ico.erp { background: #FFF7ED; color: #9A3412; border: 1px solid #FED7AA; }
+.fz-mega-t { font-weight: 800; font-size: 0.94rem; color: #0F172A; display: block; line-height: 1.25; }
+.fz-mega-d { font-size: 0.82rem; color: #475569; display: block; margin-top: 2px; line-height: 1.42; font-weight: 500; }
 .fz-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
 .fz-signin {
   display: inline-flex; align-items: center; justify-content: center;
-  height: 38px; padding: 0 1rem; border-radius: 9px;
-  background: #FFFFFF; border: 1px solid #CBD5E1; color: #0F172A !important;
+  height: 40px; padding: 0 1.1rem; border-radius: 999px;
+  background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A !important;
   font-size: 0.88rem; font-weight: 700; text-decoration: none !important; white-space: nowrap; flex-shrink: 0;
-  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
-.fz-signin:hover { border-color: #1E3A8A; color: #1E3A8A !important; background: #EFF6FF; }
+.fz-signin:hover { background: #DBEAFE; border-color: #93C5FD; }
 .fz-cta {
   display: inline-flex; align-items: center; justify-content: center;
-  height: 38px; padding: 0 1.1rem; border-radius: 9px;
+  height: 40px; padding: 0 1.2rem; border-radius: 999px;
   background: #1E3A8A; border: 1px solid #1E3A8A; color: #FFFFFF !important;
   font-size: 0.88rem; font-weight: 700; text-decoration: none !important; white-space: nowrap; flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(30, 58, 138, 0.2);
 }
 .fz-cta:hover { background: #1E40AF; }
 .fz-toggle {
   display: none; align-items: center; justify-content: center;
   width: 40px; min-width: 40px; height: 40px; flex-shrink: 0; padding: 0;
-  border-radius: 10px; border: 1px solid #CBD5E1; background: #FFFFFF; cursor: pointer;
+  border-radius: 999px; border: 1px solid #CBD5E1; background: #FFFFFF; cursor: pointer;
 }
 .fz-toggle svg { width: 20px; height: 20px; color: #0F172A; }
 .fz-links .fz-mob-ctas { display: none; }
-@media (max-width: 1024px) {
+@media (max-width: 1080px) {
+  .fz-pill-shell { top: 8px; padding: 0 0.75rem; }
   .fz-links { display: none; }
   .fz-toggle { display: inline-flex; }
   .fz-nav-inner { justify-content: flex-start; }
   .fz-actions { margin-left: auto; }
   .fz-links.open {
-    display: flex; position: absolute; top: 68px; left: 0.75rem; right: 0.75rem;
+    display: flex; position: absolute; top: 70px; left: 0; right: 0;
+    max-height: calc(100dvh - 88px); overflow-y: auto;
     flex-direction: column; align-items: stretch; gap: 2px;
-    background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 16px;
+    background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 22px;
     padding: 0.75rem 1rem 1rem; box-shadow: 0 20px 44px rgba(15, 23, 42, 0.14); z-index: 130;
   }
-  .fz-links.open a { width: 100%; height: 42px; }
+  .fz-links.open > li > a, .fz-links.open .fz-drop-btn { width: 100%; justify-content: space-between; height: 44px; border-radius: 12px; }
+  .fz-mega { position: static; width: 100%; max-width: 100%; box-shadow: none; margin: 0.35rem 0 0.55rem; padding: 0.65rem; background: #F8FAFC; border-radius: 14px; }
+  .fz-links.open .fz-mega-item { background: #FFFFFF; border-color: #E2E8F0; }
   .fz-links.open .fz-mob-ctas {
     display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;
     margin-top: 0.5rem; padding-top: 0.65rem; border-top: 1px solid #E2E8F0;
   }
 }
 @media (max-width: 640px) {
-  .fz-nav-inner { padding: 0 0.85rem; height: 60px; min-height: 60px; gap: 0.45rem; }
+  .fz-pill-shell { top: 6px; padding: 0 0.5rem; }
+  .fz-nav-inner { padding: 0 0.55rem 0 0.85rem; height: 58px; min-height: 58px; gap: 0.4rem; }
   .fz-wordmark { font-size: 1.15rem; }
   .fz-actions .fz-cta { display: none; }
-  .fz-actions .fz-signin { height: 36px; padding: 0 0.85rem; font-size: 0.84rem; }
+  .fz-actions .fz-signin { height: 36px; padding: 0 0.85rem; font-size: 0.83rem; }
 }
 
 </style>
 </head>
 <body>
 
-<nav class="fz-unified-nav" aria-label="Primary Navigation">
+<div class="fz-pill-shell">
+<nav class="fz-unified-nav" id="mainNav" aria-label="Primary Navigation">
   <div class="fz-nav-inner">
     <a href="/landing" class="fz-brand" aria-label="FzpERP Home">
       <span class="fz-badge">FZ</span>
       <span class="fz-wordmark"><span class="n">Fzp</span><span class="o">ERP</span></span>
     </a>
     <ul class="fz-links" id="fzUnifiedLinks">
-      <li><a href="/landing">Home</a></li>
+      <li class="fz-dropdown" id="fzProductsDropdown">
+        <button type="button" class="fz-drop-btn" id="fzProductsBtn" aria-expanded="false">
+          <span>Products</span>
+          <svg class="fz-caret" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+        </button>
+        <div class="fz-mega" role="menu">
+          <div class="fz-mega-kicker">FieldZenPro Connected Suite</div>
+          <a href="https://fieldzenpro.com/" class="fz-mega-item"><span class="fz-mega-ico fzp">FSM</span><span><span class="fz-mega-t">FieldZenPro FSM</span><span class="fz-mega-d">1-Screen Dispatch, 50+ Truck Simple Mode, Muse AI &amp; 2-way QuickBooks sync.</span></span></a>
+          <a href="https://hrm.fieldzenpro.com/" class="fz-mega-item"><span class="fz-mega-ico hrm">HRM</span><span><span class="fz-mega-t">Enterprise HRM &amp; Payroll</span><span class="fz-mega-d">13-step statutory payroll, biometric attendance, loans, advances &amp; 1-click ledger sync.</span></span></a>
+          <a href="/landing" class="fz-mega-item current"><span class="fz-mega-ico erp">ERP</span><span><span class="fz-mega-t">FzpERP (Viewing)</span><span class="fz-mega-d">Commercial &amp; multi-branch ERP: BOQ quotes, warehouses, procurement &amp; ARF payables.</span></span></a>
+        </div>
+      </li>
+      <li><a href="/landing">Overview</a></li>
       <li><a href="/landing#erp-screenshots">ERP Screens</a></li>
       <li><a href="/landing#capabilities">Capabilities</a></li>
       <li><a href="/landing#pricing">Pricing</a></li>
@@ -184,13 +241,28 @@ nav.fz-unified-nav {
     </ul>
     <div class="fz-actions">
       <a href="/login" class="fz-signin">Sign In</a>
-      <a href="/signup" class="fz-cta">Start Free Workspace &rarr;</a>
+      <a href="/signup" class="fz-cta">Start Free &rarr;</a>
     </div>
     <button type="button" class="fz-toggle" id="fzUnifiedToggle" aria-label="Open menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
 </nav>
+</div>
+<script>
+(function(){
+  var t = document.getElementById('fzUnifiedToggle'), l = document.getElementById('fzUnifiedLinks');
+  var d = document.getElementById('fzProductsDropdown'), b = document.getElementById('fzProductsBtn');
+  if (t && l) {
+    t.addEventListener('click', function(){ l.classList.toggle('open'); });
+    l.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(){ l.classList.remove('open'); }); });
+  }
+  if (d && b) {
+    b.addEventListener('click', function(e){ e.stopPropagation(); d.classList.toggle('open'); });
+    document.addEventListener('click', function(e){ if (!d.contains(e.target)) d.classList.remove('open'); });
+  }
+})();
+</script>
 
 <div class="article-wrap">
   <div class="breadcrumb">
