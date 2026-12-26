@@ -73,7 +73,7 @@ const PROFILES: Record<CountryCode, CountryProfileConfig> = {
         phonePlaceholder: "+92 300 1234567",
         sampleCities: ["Lahore", "Karachi", "Islamabad", "Rawalpindi", "Faisalabad"],
         sampleClientPlaceholder: "Nishat Emporium Lahore",
-        planPricing: { starter: 15000, growth: 30000, enterprise: 65000, currency: "PKR" },
+        planPricing: { starter: 45000, growth: 85000, enterprise: 165000, currency: "PKR" },
     },
     US: {
         code: "US",
@@ -102,7 +102,7 @@ const PROFILES: Record<CountryCode, CountryProfileConfig> = {
         phonePlaceholder: "+1 (214) 555-0123",
         sampleCities: ["Dallas TX", "Houston TX", "Chicago IL", "Atlanta GA", "Phoenix AZ"],
         sampleClientPlaceholder: "Apex Logistics Center Dallas",
-        planPricing: { starter: 199, growth: 399, enterprise: 799, currency: "USD" },
+        planPricing: { starter: 299, growth: 599, enterprise: 1199, currency: "USD" },
     },
     AE: {
         code: "AE",
@@ -128,7 +128,7 @@ const PROFILES: Record<CountryCode, CountryProfileConfig> = {
         phonePlaceholder: "+971 50 123 4567",
         sampleCities: ["Dubai", "Abu Dhabi", "Sharjah"],
         sampleClientPlaceholder: "Al Noor Trading Dubai",
-        planPricing: { starter: 699, growth: 1399, enterprise: 2799, currency: "AED" },
+        planPricing: { starter: 1099, growth: 2199, enterprise: 4399, currency: "AED" },
     },
     SA: {
         code: "SA",
@@ -154,7 +154,7 @@ const PROFILES: Record<CountryCode, CountryProfileConfig> = {
         phonePlaceholder: "+966 50 123 4567",
         sampleCities: ["Riyadh", "Jeddah", "Dammam"],
         sampleClientPlaceholder: "Al Rajhi Facilities Riyadh",
-        planPricing: { starter: 749, growth: 1499, enterprise: 2999, currency: "SAR" },
+        planPricing: { starter: 1129, growth: 2249, enterprise: 4499, currency: "SAR" },
     },
     GB: {
         code: "GB",
@@ -181,7 +181,7 @@ const PROFILES: Record<CountryCode, CountryProfileConfig> = {
         phonePlaceholder: "+44 20 7946 0958",
         sampleCities: ["London", "Manchester", "Birmingham"],
         sampleClientPlaceholder: "Thames Retail Park London",
-        planPricing: { starter: 159, growth: 319, enterprise: 649, currency: "GBP" },
+        planPricing: { starter: 239, growth: 479, enterprise: 949, currency: "GBP" },
     },
     GLOBAL: {
         code: "GLOBAL",
@@ -206,7 +206,7 @@ const PROFILES: Record<CountryCode, CountryProfileConfig> = {
         phonePlaceholder: "+1 555 000 0000",
         sampleCities: ["Head Office", "North Region", "South Region"],
         sampleClientPlaceholder: "Global Logistics Hub Head Office",
-        planPricing: { starter: 199, growth: 399, enterprise: 799, currency: "USD" },
+        planPricing: { starter: 299, growth: 599, enterprise: 1199, currency: "USD" },
     },
 };
 

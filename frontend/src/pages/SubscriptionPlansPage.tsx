@@ -19,41 +19,41 @@ interface TierDef {
 const TIERS: TierDef[] = [
     {
         key: "starter",
-        name: "Starter",
-        blurb: "For small field teams digitizing quotations, invoices and site work.",
-        users: "Up to 10 active users",
+        name: "Commercial Core",
+        blurb: "For commercial service & contracting teams organizing BOQ quotes, sites, and tax invoicing.",
+        users: "Up to 10 active users · 1 company / 2 warehouses",
         features: [
-            "Quotations, sales invoices & products catalog",
-            "Clients, projects & site visit tracking",
-            "Standard PDF documents with your letterhead",
-            "Email support",
+            "CRM, clients, multi-site hierarchy & product catalog",
+            "BOQ & commercial quotations, work orders & tax invoicing",
+            "Branded PDF & Excel documents with your letterhead",
+            "Offline working mode + web & mobile app access",
         ],
     },
     {
         key: "growth",
-        name: "Growth",
-        blurb: "For growing engineering companies that need HR, finance and approvals.",
-        users: "Up to 50 active users",
+        name: "Operations & Treasury Pro",
+        blurb: "Full commercial estimation, role-gated procurement, multi-warehouse stores & ARF finance control.",
+        users: "Up to 30 active users · Unlimited warehouses",
         popular: true,
         features: [
-            "Everything in Starter",
-            "HR, payroll & attendance management",
-            "Amount request (ARF) approval workflows",
-            "Procurement, purchase orders & work orders",
-            "Audit logs & advanced analytics",
+            "Everything in Commercial Core",
+            "Supply quotations, multi-stage procurement & vendor POs",
+            "Store tool logs, GRNs & multi-warehouse stock ledger",
+            "Amount Request Forms (ARF), cheque ledger & expense audit",
+            "Daily Progress Reports (DPRs) & Zen AI BOQ Copilot",
         ],
     },
     {
         key: "enterprise",
-        name: "Enterprise",
-        blurb: "For multi-branch operations with custom workflows and dedicated support.",
-        users: "Unlimited active users",
+        name: "Enterprise Multi-Branch",
+        blurb: "For multi-branch engineering & industrial groups needing custom approvals and HRM finance bridge.",
+        users: "Unlimited active users · Multi-branch & custom workflows",
         features: [
-            "Everything in Growth",
-            "Custom workflow routing & capability matrix",
-            "Checklist & form builder, offline sync",
-            "API & webhook access",
-            "Priority support & onboarding assistance",
+            "Everything in Operations & Treasury Pro",
+            "Custom approval matrix & department module controls",
+            "1-click Enterprise HRM double-entry payroll finance bridge",
+            "User activity audit trails with field-level diff inspection",
+            "White-glove data migration, onboarding & priority SLA support",
         ],
     },
 ];
@@ -299,9 +299,12 @@ export const SubscriptionPlansPage: React.FC = () => {
                 })}
             </div>
 
-            <div className="mt-10 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                <Zap className="h-4 w-4 text-[#1E3A8A]" />
-                <p>Card payments are processed securely. Bank transfer and assisted activation available in your region.</p>
+            <div className="mt-10 flex flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+                <div className="flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-[#1E3A8A]" />
+                    <p>Annual billing saves ~17% and waives the one-time white-glove migration &amp; setup fee.</p>
+                </div>
+                <p className="text-xs">Card, ACH, wire, and assisted corporate invoice activation are available in your region.</p>
             </div>
 
             {activation && (

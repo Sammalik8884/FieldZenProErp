@@ -656,11 +656,11 @@ test.describe.serial("FieldZenPro v2.0 Full Real-Browser E2E QA", () => {
         await expect(page.locator("main")).toContainText("EIN");
         await expect(page.locator("main")).toContainText("Lone Star Fire & HVAC LLC");
 
-        // 4. Verify Orderful /subscription/plans USD pricing ($199 / $399 / $799), zero legacy gradients, and Assisted Plan Activation modal
+        // 4. Verify Orderful /subscription/plans USD pricing ($299 / $599 / $1,199), zero legacy gradients, and Assisted Plan Activation modal
         await page.goto("/subscription/plans");
-        await expect(page.getByTestId("plan-card-starter")).toContainText("$199");
-        await expect(page.getByTestId("plan-card-growth")).toContainText("$399");
-        await expect(page.getByTestId("plan-card-enterprise")).toContainText("$799");
+        await expect(page.getByTestId("plan-card-starter")).toContainText("$299");
+        await expect(page.getByTestId("plan-card-growth")).toContainText("$599");
+        await expect(page.getByTestId("plan-card-enterprise")).toContainText("$1,199");
 
         const plansHtml = await page.locator("main").innerHTML();
         expect(plansHtml).not.toContain("from-blue");

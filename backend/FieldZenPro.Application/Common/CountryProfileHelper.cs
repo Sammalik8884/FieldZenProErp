@@ -30,22 +30,22 @@ namespace FieldZenPro.Application.Common
         {
             ["PK"] = new CountryProfile("PK", "Pakistan", "PKR", "Asia/Karachi", "NTN", "STRN", "GST", "Provincial Sales Tax",
                 18m, 16m, "Stock Available EX-Pakistan.",
-                "Agreement governed by laws of Islamic Republic of Pakistan.", "Lahore", 25000m),
+                "Agreement governed by laws of Islamic Republic of Pakistan.", "Lahore", 85000m),
             ["US"] = new CountryProfile("US", "United States", "USD", "America/Chicago", "EIN", "State Tax ID", "Sales Tax", "State Tax",
                 8.25m, 0m, "FOB Origin \u2014 Standard Commercial Freight.",
-                "Agreement governed by applicable state and federal laws of the United States.", "Dallas, TX", 399m),
+                "Agreement governed by applicable state and federal laws of the United States.", "Dallas, TX", 599m),
             ["AE"] = new CountryProfile("AE", "United Arab Emirates", "AED", "Asia/Dubai", "TRN", "Trade License", "VAT", "Other Tax",
                 5m, 0m, "Delivery as per agreed commercial terms (Incoterms).",
-                "Agreement governed by the laws of the United Arab Emirates.", "Dubai", 1399m),
+                "Agreement governed by the laws of the United Arab Emirates.", "Dubai", 2199m),
             ["SA"] = new CountryProfile("SA", "Saudi Arabia", "SAR", "Asia/Riyadh", "VAT No.", "CR No.", "VAT", "Other Tax",
                 15m, 0m, "Delivery as per agreed commercial terms (Incoterms).",
-                "Agreement governed by the laws of the Kingdom of Saudi Arabia.", "Riyadh", 1499m),
+                "Agreement governed by the laws of the Kingdom of Saudi Arabia.", "Riyadh", 2249m),
             ["GB"] = new CountryProfile("GB", "United Kingdom", "GBP", "Europe/London", "VAT No.", "Company Reg.", "VAT", "Other Tax",
                 20m, 0m, "Delivery as per agreed commercial terms (Incoterms).",
-                "Agreement governed by the laws of England and Wales.", "London", 319m),
+                "Agreement governed by the laws of England and Wales.", "London", 479m),
             ["GLOBAL"] = new CountryProfile("GLOBAL", "International", "USD", "UTC", "Tax ID", "Reg. No.", "Tax", "Other Tax",
                 0m, 0m, "Delivery as per agreed commercial terms.",
-                "Agreement governed by the laws agreed between the parties.", "Head Office", 399m),
+                "Agreement governed by the laws agreed between the parties.", "Head Office", 599m),
         };
 
         /// <summary>Normalizes a free-form country code. Null/blank => PK; common aliases mapped; unknown => GLOBAL.</summary>

@@ -30,7 +30,7 @@ describe("getCountryProfile", () => {
         expect(p.primaryTaxIdShort).toBe("EIN");
         expect(p.primaryTaxName).toBe("Sales Tax");
         expect(p.defaultPrimaryTaxPercent).toBe(8.25);
-        expect(p.planPricing).toEqual({ starter: 199, growth: 399, enterprise: 799, currency: "USD" });
+        expect(p.planPricing).toEqual({ starter: 299, growth: 599, enterprise: 1199, currency: "USD" });
         expect(p.secondaryTaxJurisdictions.find((j) => j.value === "NY")?.rate).toBe(8.875);
     });
 
