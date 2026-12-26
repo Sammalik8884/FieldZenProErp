@@ -1,14 +1,19 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   erpMobileApi,
   ErpQuotation,
   ErpArfRequest,
+  ErpCheque,
   ErpInvoice,
   ErpStockItem,
+  ErpProcurementRequest,
+  ErpEmployee,
+  ErpAuditLogItem,
   ErpWorkOrder,
   buildSeedErpWorkspace,
   isErpJwtExpired,
+  fmtErpMoney,
 } from "../api/erpMobileApi";
 
 export type ErpMobileTab = "overview" | "approvals" | "sales" | "inventory" | "copilot";
@@ -26,6 +31,18 @@ interface ErpOfflineAction {
   body?: any;
 }
 
+interface ErpWorkspaceSnapshot {
+  quotations: ErpQuotation[];
+  arfRequests: ErpArfRequest[];
+  cheques: ErpCheque[];
+  invoices: ErpInvoice[];
+  stockItems: ErpStockItem[];
+  procurements: ErpProcurementRequest[];
+  employees: ErpEmployee[];
+  auditLogs: ErpAuditLogItem[];
+  workOrders: ErpWorkOrder[];
+}
+
 interface ErpMobileContextValue {
   isAuthenticated: boolean;
   isDemo: boolean;
@@ -40,8 +57,12 @@ interface ErpMobileContextValue {
   setActiveTab: (t: ErpMobileTab) => void;
   quotations: ErpQuotation[];
   arfRequests: ErpArfRequest[];
+  cheques: ErpCheque[];
   invoices: ErpInvoice[];
   stockItems: ErpStockItem[];
+  procurements: ErpProcurementRequest[];
+  employees: ErpEmployee[];
+  auditLogs: ErpAuditLogItem[];
   workOrders: ErpWorkOrder[];
   startInstantDemo: () => void;
   signIn: (email: string, password: string) => Promise<{ requiresTenantSelection: boolean; tempToken?: string; tenants?: ErpTenantChoice[] }>;
@@ -49,15 +70,21 @@ interface ErpMobileContextValue {
   signOut: () => Promise<void>;
   refreshData: () => Promise<void>;
   approveQuotation: (id: number) => Promise<void>;
-  createQuickQuotation: (input: { customerName: string; headline: string; amount: number }) => Promise<void>;
+  createQuickQuotation: (input: { customerName: string; headline: string; amount: number; quoteType?: "BOQ Commercial" | "Supply Quotation" }) => Promise<void>;
   approveAndReleaseArf: (id: number) => Promise<void>;
   createArfRequest: (input: { projectSite: string; purpose: string; amount: number }) => Promise<void>;
+  createCheque: (input: { chequeNumber: string; bankName: string; accountName: string; initialAmount: number }) => Promise<void>;
+  releaseFromCheque: (id: number, releaseAmount: number) => Promise<void>;
   markInvoicePaid: (id: number, method: string) => Promise<void>;
-  createPurchaseRequisition: (input: { itemName: string; warehouse: string; quantity: number }) => Promise<void>;
+  createPurchaseRequisition: (input: { itemName: string; warehouse: string; quantity: number; estimatedAmount?: number; vendorName?: string }) => Promise<void>;
+  approveProcurementRequest: (id: number) => Promise<void>;
+  addEmployeeRecord: (input: { employeeName: string; designation: string; department: string; employmentType: ErpEmployee["employmentType"]; mobileNumber: string; emailAddress: string }) => Promise<void>;
   updateWorkOrderStatus: (id: number, status: ErpWorkOrder["status"]) => Promise<void>;
 }
 
 const ErpMobileContext = createContext<ErpMobileContextValue | undefined>(undefined);
+
+const CACHE_KEY = "fzperp_mobile_cache";
 
 export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -71,9 +98,32 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const [quotations, setQuotations] = useState<ErpQuotation[]>([]);
   const [arfRequests, setArfRequests] = useState<ErpArfRequest[]>([]);
+  const [cheques, setCheques] = useState<ErpCheque[]>([]);
   const [invoices, setInvoices] = useState<ErpInvoice[]>([]);
   const [stockItems, setStockItems] = useState<ErpStockItem[]>([]);
+  const [procurements, setProcurements] = useState<ErpProcurementRequest[]>([]);
+  const [employees, setEmployees] = useState<ErpEmployee[]>([]);
+  const [auditLogs, setAuditLogs] = useState<ErpAuditLogItem[]>([]);
   const [workOrders, setWorkOrders] = useState<ErpWorkOrder[]>([]);
+
+  const hydratedRef = useRef(false);
+
+  // Persist workspace snapshot on device for reliable 0-signal offline reload
+  useEffect(() => {
+    if (!hydratedRef.current || !isAuthenticated || isDemo) return;
+    const snap: ErpWorkspaceSnapshot = {
+      quotations,
+      arfRequests,
+      cheques,
+      invoices,
+      stockItems,
+      procurements,
+      employees,
+      auditLogs,
+      workOrders,
+    };
+    AsyncStorage.setItem(CACHE_KEY, JSON.stringify(snap)).catch(() => {});
+  }, [isAuthenticated, isDemo, quotations, arfRequests, cheques, invoices, stockItems, procurements, employees, auditLogs, workOrders]);
 
   useEffect(() => {
     (async () => {
@@ -81,7 +131,9 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (simOff === "1") setIsOfflineMode(true);
       const rawOutbox = await AsyncStorage.getItem("fzperp_mobile_outbox");
       if (rawOutbox) {
-        try { setOfflineQueue(JSON.parse(rawOutbox)); } catch {}
+        try {
+          setOfflineQueue(JSON.parse(rawOutbox));
+        } catch {}
       }
       const token = await AsyncStorage.getItem("fzperp_mobile_token");
       const savedAt = await AsyncStorage.getItem("fzperp_mobile_token_at");
@@ -89,6 +141,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (token && savedUser) {
         if (isErpJwtExpired(token, savedAt)) {
           await AsyncStorage.multiRemove(["fzperp_mobile_token", "fzperp_mobile_token_at", "fzperp_mobile_user"]);
+          hydratedRef.current = true;
           return;
         }
         const parsed = JSON.parse(savedUser);
@@ -96,23 +149,43 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setUserEmail(parsed.email || "");
         setIsDemo(false);
         setIsAuthenticated(true);
-        const rawCache = await AsyncStorage.getItem("fzperp_mobile_cache");
+        const rawCache = await AsyncStorage.getItem(CACHE_KEY);
         if (rawCache) {
           try {
-            const cached = JSON.parse(rawCache);
+            const cached: Partial<ErpWorkspaceSnapshot> = JSON.parse(rawCache);
             if (cached.quotations) setQuotations(cached.quotations);
             if (cached.arfRequests) setArfRequests(cached.arfRequests);
+            if (cached.cheques) setCheques(cached.cheques);
             if (cached.invoices) setInvoices(cached.invoices);
             if (cached.stockItems) setStockItems(cached.stockItems);
+            if (cached.procurements) setProcurements(cached.procurements);
+            if (cached.employees) setEmployees(cached.employees);
+            if (cached.auditLogs) setAuditLogs(cached.auditLogs);
             if (cached.workOrders) setWorkOrders(cached.workOrders);
           } catch {}
         }
+        hydratedRef.current = true;
         if (simOff !== "1") {
           await loadCloudData();
         }
+      } else {
+        hydratedRef.current = true;
       }
     })();
   }, []);
+
+  const appendUserAudit = (action: ErpAuditLogItem["action"], moduleName: string, summary: string) => {
+    const entry: ErpAuditLogItem = {
+      id: Date.now(),
+      actorName: userEmail || "Executive User",
+      actorRole: isDemo ? "Live Trial" : "Operations",
+      action,
+      moduleName,
+      summary,
+      timestamp: new Date().toISOString(),
+    };
+    setAuditLogs((prev) => [entry, ...prev]);
+  };
 
   const enqueueOfflineAction = async (endpoint: string, method: "POST" | "PUT", body?: any) => {
     const item: ErpOfflineAction = { id: `${Date.now()}-${Math.random()}`, endpoint, method, body };
@@ -121,6 +194,21 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       AsyncStorage.setItem("fzperp_mobile_outbox", JSON.stringify(next)).catch(() => {});
       return next;
     });
+  };
+
+  const runOrQueue = async (endpoint: string, method: "POST" | "PUT", body?: any) => {
+    if (isOfflineMode) {
+      await enqueueOfflineAction(endpoint, method, body);
+      return true;
+    }
+    if (isDemo) return false;
+    try {
+      await erpMobileApi.request(endpoint, method, body);
+      return false;
+    } catch {
+      await enqueueOfflineAction(endpoint, method, body);
+      return true;
+    }
   };
 
   const syncOfflineNow = async () => {
@@ -154,12 +242,16 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const loadCloudData = async () => {
-    const [settings, quotesRaw, arfsRaw, invsRaw, prodsRaw, wosRaw] = await Promise.all([
+    const [settings, quotesRaw, arfsRaw, chequesRaw, invsRaw, prodsRaw, procRaw, empRaw, auditRes, wosRaw] = await Promise.all([
       erpMobileApi.request<any>("/CompanySettings").catch(() => null),
       erpMobileApi.request<any[]>("/Quotation").catch(() => []),
       erpMobileApi.request<any[]>("/AmountRequestForms").catch(() => []),
+      erpMobileApi.request<any[]>("/cheques").catch(() => []),
       erpMobileApi.request<any[]>("/Invoice").catch(() => []),
       erpMobileApi.request<any[]>("/Product").catch(() => []),
+      erpMobileApi.request<any[]>("/Procurement").catch(() => []),
+      erpMobileApi.request<any[]>("/EmployeeInfo").catch(() => []),
+      erpMobileApi.request<any>("/Audit/logs?page=1&pageSize=40&onlyUserActions=true").catch(() => null),
       erpMobileApi.request<any[]>("/WorkOrders?pageNumber=1&pageSize=100").catch(() => []),
     ]);
 
@@ -174,11 +266,12 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (Array.isArray(quotesRaw)) {
       setQuotations(
-        quotesRaw.slice(0, 40).map((q: any) => ({
+        quotesRaw.slice(0, 50).map((q: any) => ({
           id: Number(q.id),
           quoteNumber: q.quoteNumber || `QT-${q.id}`,
           customerName: q.customerName || "Commercial Client",
           headline: q.quoteHeadline || q.notes || "Commercial Quotation",
+          quoteType: String(q.quoteNumber || "").startsWith("SQ") ? "Supply Quotation" : "BOQ Commercial",
           currency: q.currency || curr,
           grandTotal: Number(q.grandTotal) || Number(q.totalAmount) || 0,
           status: String(q.statusString || q.status || "Draft"),
@@ -189,7 +282,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (Array.isArray(arfsRaw)) {
       setArfRequests(
-        arfsRaw.slice(0, 40).map((a: any) => ({
+        arfsRaw.slice(0, 50).map((a: any) => ({
           id: Number(a.id),
           arfNumber: a.arfNumber || `ARF-${a.id}`,
           projectSite: a.siteName || a.officeName || a.projectName || "Head Office",
@@ -203,9 +296,29 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
     }
 
+    if (Array.isArray(chequesRaw)) {
+      setCheques(
+        chequesRaw.slice(0, 40).map((c: any) => {
+          const initial = Number(c.initialAmount) || 0;
+          const released = Number(c.releasedAmount) || 0;
+          return {
+            id: Number(c.id),
+            chequeNumber: c.chequeNumber || `CHQ-${c.id}`,
+            bankName: c.bankName || "Corporate Bank",
+            accountName: c.accountName || "Operations Treasury",
+            initialAmount: initial,
+            releasedAmount: released,
+            remainingBalance: Number(c.remainingBalance ?? Math.max(0, initial - released)),
+            isActive: c.isActive !== false,
+            createdAt: c.createdAt || new Date().toISOString(),
+          };
+        })
+      );
+    }
+
     if (Array.isArray(invsRaw)) {
       setInvoices(
-        invsRaw.slice(0, 40).map((i: any) => {
+        invsRaw.slice(0, 50).map((i: any) => {
           const st = Number(i.status);
           const statusLabel: ErpInvoice["status"] = st === 2 || i.status === "Paid" ? "Paid" : st === 3 ? "Overdue" : "Issued";
           return {
@@ -225,7 +338,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (Array.isArray(prodsRaw)) {
       setStockItems(
-        prodsRaw.slice(0, 40).map((p: any) => ({
+        prodsRaw.slice(0, 50).map((p: any) => ({
           id: Number(p.id),
           itemCode: p.itemCode || p.sku || `ITEM-${p.id}`,
           name: p.name || "Catalog Item",
@@ -238,9 +351,72 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
     }
 
+    if (Array.isArray(procRaw)) {
+      setProcurements(
+        procRaw.slice(0, 40).map((pr: any) => {
+          const rawSt = String(pr.statusString || pr.status || "Pending Approval");
+          const status: ErpProcurementRequest["status"] = /complete|procure|order/i.test(rawSt)
+            ? "Ordered"
+            : /approv/i.test(rawSt)
+            ? "Approved"
+            : "Pending Approval";
+          return {
+            id: Number(pr.id),
+            requestNumber: pr.requestNumber || pr.prNumber || `PR-${pr.id}`,
+            title: pr.title || pr.itemDescription || pr.remarks || "Material Procurement Request",
+            projectSite: pr.projectName || pr.siteName || "Central Operations",
+            requestedBy: pr.requestedByName || pr.createdByName || "Project Engineer",
+            vendorName: pr.vendorName || pr.selectedVendorName || "Approved Vendor",
+            estimatedAmount: Number(pr.estimatedAmount ?? pr.totalAmount ?? 0),
+            status,
+            createdAt: pr.createdAt || new Date().toISOString(),
+          };
+        })
+      );
+    }
+
+    if (Array.isArray(empRaw)) {
+      setEmployees(
+        empRaw.slice(0, 60).map((e: any) => ({
+          id: Number(e.id),
+          employeeNumber: e.employeeNumber || `EMP-${String(e.id).padStart(4, "0")}`,
+          employeeName: e.employeeName || e.fullName || "Team Member",
+          designation: e.designation || e.jobTitle || "Operations Staff",
+          department: e.department || "Field & Operations",
+          employmentType: e.employmentType === "Temporary Employee" ? "Temporary Employee" : "Permanent Employee",
+          mobileNumber: e.mobileNumber || e.phone || "",
+          emailAddress: e.emailAddress || e.email || "",
+          isActive: e.isActive !== false,
+        }))
+      );
+    }
+
+    const auditItems = Array.isArray(auditRes?.items) ? auditRes.items : Array.isArray(auditRes) ? auditRes : [];
+    if (auditItems.length > 0) {
+      setAuditLogs(
+        auditItems.map((a: any, idx: number) => {
+          const rawAct = String(a.action || "Updated");
+          const action: ErpAuditLogItem["action"] = /create|add/i.test(rawAct)
+            ? "Created"
+            : /approv|release/i.test(rawAct)
+            ? "Approved"
+            : "Updated";
+          return {
+            id: Number(a.id) || idx + 1,
+            actorName: a.changedByName || a.userName || a.changedByEmail || "Team Member",
+            actorRole: a.changedByDesignation || "Authorized User",
+            action,
+            moduleName: a.friendlyEntityName || a.entityName || "Workspace Record",
+            summary: a.summary || `${rawAct} ${a.friendlyEntityName || a.entityName || "record"} #${a.entityId || ""}`.trim(),
+            timestamp: a.timestamp || a.createdAt || new Date().toISOString(),
+          };
+        })
+      );
+    }
+
     if (Array.isArray(wosRaw)) {
       setWorkOrders(
-        wosRaw.slice(0, 40).map((w: any) => ({
+        wosRaw.slice(0, 50).map((w: any) => ({
           id: Number(w.id),
           customerName: w.customerName || w.customer?.name || "Client Site",
           siteAddress: w.customerAddress || w.siteName || "Assigned Project Site",
@@ -259,8 +435,12 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setCurrency("USD");
     setQuotations(seeded.quotations);
     setArfRequests(seeded.arfRequests);
+    setCheques(seeded.cheques);
     setInvoices(seeded.invoices);
     setStockItems(seeded.stockItems);
+    setProcurements(seeded.procurements);
+    setEmployees(seeded.employees);
+    setAuditLogs(seeded.auditLogs);
     setWorkOrders(seeded.workOrders);
     setActiveTab("overview");
     setIsDemo(true);
@@ -303,41 +483,49 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const approveQuotation = async (id: number) => {
+    const target = quotations.find((q) => q.id === id);
     setQuotations((prev) => prev.map((q) => (q.id === id ? { ...q, status: "Approved" } : q)));
-    if (isOfflineMode) {
-      await enqueueOfflineAction(`/Quotation/${id}/approve`, "POST");
-      return;
-    }
-    if (!isDemo) {
-      await erpMobileApi.request(`/Quotation/${id}/approve`, "POST").catch(() => enqueueOfflineAction(`/Quotation/${id}/approve`, "POST"));
-      await loadCloudData();
-    }
+    appendUserAudit("Approved", target?.quoteType || "Quotation", `Approved ${target?.quoteNumber || `QT-${id}`} (${fmtErpMoney(target?.grandTotal || 0, currency)})`);
+    const queued = await runOrQueue(`/Quotation/${id}/approve`, "POST");
+    if (!queued && !isDemo) await loadCloudData();
   };
 
-  const createQuickQuotation = async (input: { customerName: string; headline: string; amount: number }) => {
+  const createQuickQuotation = async (input: {
+    customerName: string;
+    headline: string;
+    amount: number;
+    quoteType?: "BOQ Commercial" | "Supply Quotation";
+  }) => {
     const nextId = quotations.reduce((m, q) => Math.max(m, q.id), 420) + 1;
+    const prefix = input.quoteType === "Supply Quotation" ? "SQ" : "QT";
     const item: ErpQuotation = {
       id: nextId,
-      quoteNumber: `QT-2026-0${nextId}`,
+      quoteNumber: `${prefix}-2026-0${nextId}`,
       customerName: input.customerName.trim(),
       headline: input.headline.trim(),
+      quoteType: input.quoteType || "BOQ Commercial",
       currency,
       grandTotal: input.amount,
       status: "PendingApproval",
       createdAt: new Date().toISOString(),
     };
     setQuotations((prev) => [item, ...prev]);
+    appendUserAudit("Created", item.quoteType || "Quotation", `Created ${item.quoteNumber} for ${item.customerName} (${fmtErpMoney(item.grandTotal, currency)})`);
+    await runOrQueue("/Quotation", "POST", {
+      customerName: item.customerName,
+      quoteHeadline: item.headline,
+      notes: item.headline,
+      currency,
+      grandTotal: item.grandTotal,
+      items: [{ description: item.headline, quantity: 1, unitPrice: item.grandTotal }],
+    });
   };
 
   const approveAndReleaseArf = async (id: number) => {
+    const target = arfRequests.find((a) => a.id === id);
     setArfRequests((prev) => prev.map((a) => (a.id === id ? { ...a, status: "Released" } : a)));
-    if (isOfflineMode) {
-      await enqueueOfflineAction(`/AmountRequestForms/${id}/approve`, "POST");
-      return;
-    }
-    if (!isDemo) {
-      await erpMobileApi.request(`/AmountRequestForms/${id}/approve`, "POST").catch(() => enqueueOfflineAction(`/AmountRequestForms/${id}/approve`, "POST"));
-    }
+    appendUserAudit("Approved", "ARF Treasury", `Approved & released ${target?.arfNumber || `ARF-${id}`} (${fmtErpMoney(target?.amount || 0, currency)})`);
+    await runOrQueue(`/AmountRequestForms/${id}/approve`, "POST");
   };
 
   const createArfRequest = async (input: { projectSite: string; purpose: string; amount: number }) => {
@@ -354,52 +542,151 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       createdAt: new Date().toISOString(),
     };
     setArfRequests((prev) => [created, ...prev]);
-    if (isOfflineMode) {
-      await enqueueOfflineAction("/AmountRequestForms", "POST", { purpose: created.purpose, amount: created.amount });
-      return;
-    }
-    if (!isDemo) {
-      await erpMobileApi.request("/AmountRequestForms", "POST", {
-        purpose: created.purpose,
-        amount: created.amount,
-      }).catch(() => enqueueOfflineAction("/AmountRequestForms", "POST", { purpose: created.purpose, amount: created.amount }));
-    }
+    appendUserAudit("Created", "ARF Treasury", `Submitted ${created.arfNumber} for ${created.projectSite} (${fmtErpMoney(created.amount, currency)})`);
+    await runOrQueue("/AmountRequestForms", "POST", {
+      siteName: created.projectSite,
+      purpose: created.purpose,
+      amount: created.amount,
+    });
+  };
+
+  const createCheque = async (input: { chequeNumber: string; bankName: string; accountName: string; initialAmount: number }) => {
+    const nextId = cheques.reduce((m, c) => Math.max(m, c.id), 310) + 1;
+    const created: ErpCheque = {
+      id: nextId,
+      chequeNumber: input.chequeNumber.trim(),
+      bankName: input.bankName.trim(),
+      accountName: input.accountName.trim(),
+      initialAmount: input.initialAmount,
+      releasedAmount: 0,
+      remainingBalance: input.initialAmount,
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    };
+    setCheques((prev) => [created, ...prev]);
+    appendUserAudit("Created", "Cheque Ledger", `Registered cheque ${created.chequeNumber} (${created.bankName} · ${fmtErpMoney(created.initialAmount, currency)})`);
+    await runOrQueue("/cheques", "POST", {
+      chequeNumber: created.chequeNumber,
+      bankName: created.bankName,
+      accountName: created.accountName,
+      accountNumber: "",
+      initialAmount: created.initialAmount,
+      isActive: true,
+    });
+  };
+
+  const releaseFromCheque = async (id: number, releaseAmount: number) => {
+    const target = cheques.find((c) => c.id === id);
+    if (!target) return;
+    const delta = Math.min(releaseAmount, target.remainingBalance);
+    if (delta <= 0) return;
+    const updatedReleased = target.releasedAmount + delta;
+    const updatedRemaining = Math.max(0, target.initialAmount - updatedReleased);
+    setCheques((prev) =>
+      prev.map((c) =>
+        c.id === id ? { ...c, releasedAmount: updatedReleased, remainingBalance: updatedRemaining } : c
+      )
+    );
+    appendUserAudit("Updated", "Cheque Ledger", `Disbursed ${fmtErpMoney(delta, currency)} from ${target.chequeNumber} (Remaining: ${fmtErpMoney(updatedRemaining, currency)})`);
+    await runOrQueue(`/cheques/${id}`, "PUT", {
+      ...target,
+      releasedAmount: updatedReleased,
+      remainingBalance: updatedRemaining,
+    });
   };
 
   const markInvoicePaid = async (id: number, method: string) => {
+    const target = invoices.find((i) => i.id === id);
     setInvoices((prev) =>
       prev.map((i) => (i.id === id ? { ...i, status: "Paid", amountPaid: i.totalAmount, paymentMethod: method } : i))
     );
-    if (!isDemo) {
-      await erpMobileApi.request(`/Invoice/${id}/mark-paid`, "PUT", { paymentMethod: method }).catch(() => {});
-    }
+    appendUserAudit("Approved", "Sales Invoice", `Recorded ${method} payment on ${target?.invoiceNumber || `INV-${id}`}`);
+    await runOrQueue(`/Invoice/${id}/mark-paid`, "PUT", { paymentMethod: method });
   };
 
-  const createPurchaseRequisition = async (input: { itemName: string; warehouse: string; quantity: number }) => {
-    const nextId = stockItems.reduce((m, s) => Math.max(m, s.id), 100) + 1;
+  const createPurchaseRequisition = async (input: {
+    itemName: string;
+    warehouse: string;
+    quantity: number;
+    estimatedAmount?: number;
+    vendorName?: string;
+  }) => {
+    const nextStockId = stockItems.reduce((m, s) => Math.max(m, s.id), 100) + 1;
+    const nextPrId = procurements.reduce((m, p) => Math.max(m, p.id), 610) + 1;
+    const est = input.estimatedAmount && input.estimatedAmount > 0 ? input.estimatedAmount : input.quantity * 85;
+    const pr: ErpProcurementRequest = {
+      id: nextPrId,
+      requestNumber: `PR-2026-0${nextPrId}`,
+      title: `${input.quantity} Nos · ${input.itemName.trim()}`,
+      projectSite: input.warehouse,
+      requestedBy: userEmail || "Mobile Executive",
+      vendorName: input.vendorName?.trim() || "Approved Supply Partner",
+      estimatedAmount: est,
+      status: "Pending Approval",
+      createdAt: new Date().toISOString(),
+    };
+    setProcurements((prev) => [pr, ...prev]);
     setStockItems((prev) => [
       {
-        id: nextId,
-        itemCode: `PO-${20260 + nextId}`,
-        name: `${input.itemName.trim()} (Ordered)`,
+        id: nextStockId,
+        itemCode: `PO-${20260 + nextStockId}`,
+        name: `${input.itemName.trim()} (On Order)`,
         warehouse: input.warehouse,
         quantity: input.quantity,
         unit: "Nos",
         reorderLevel: 5,
-        unitPrice: 0,
+        unitPrice: Math.round(est / Math.max(1, input.quantity)),
       },
       ...prev,
     ]);
+    appendUserAudit("Created", "Procurement", `Raised ${pr.requestNumber} for ${input.warehouse} (${fmtErpMoney(est, currency)})`);
+    await runOrQueue("/Procurement", "POST", {
+      title: pr.title,
+      siteName: pr.projectSite,
+      estimatedAmount: pr.estimatedAmount,
+      vendorName: pr.vendorName,
+    });
+  };
+
+  const approveProcurementRequest = async (id: number) => {
+    const target = procurements.find((p) => p.id === id);
+    setProcurements((prev) => prev.map((p) => (p.id === id ? { ...p, status: "Approved" } : p)));
+    appendUserAudit("Approved", "Procurement", `Approved ${target?.requestNumber || `PR-${id}`} (${fmtErpMoney(target?.estimatedAmount || 0, currency)})`);
+    await runOrQueue(`/Procurement/${id}/pd-review`, "POST", { isApproved: true, remarks: "Approved on FzpERP Mobile" });
+  };
+
+  const addEmployeeRecord = async (input: {
+    employeeName: string;
+    designation: string;
+    department: string;
+    employmentType: ErpEmployee["employmentType"];
+    mobileNumber: string;
+    emailAddress: string;
+  }) => {
+    const nextId = employees.reduce((m, e) => Math.max(m, e.id), 110) + 1;
+    const emp: ErpEmployee = {
+      id: nextId,
+      employeeNumber: `EMP-${String(nextId).padStart(4, "0")}`,
+      employeeName: input.employeeName.trim(),
+      designation: input.designation.trim() || "Field Operations Specialist",
+      department: input.department.trim() || "Operations",
+      employmentType: input.employmentType,
+      mobileNumber: input.mobileNumber.trim(),
+      emailAddress: input.emailAddress.trim(),
+      isActive: true,
+    };
+    setEmployees((prev) => [emp, ...prev]);
+    appendUserAudit("Created", "Employee Directory", `Added ${emp.employeeName} (${emp.employeeNumber} · ${emp.designation})`);
+    await runOrQueue("/EmployeeInfo", "POST", emp);
   };
 
   const updateWorkOrderStatus = async (id: number, status: ErpWorkOrder["status"]) => {
     setWorkOrders((prev) => prev.map((w) => (w.id === id ? { ...w, status } : w)));
-    if (!isDemo) {
-      if (status === "Completed") {
-        await erpMobileApi.request(`/WorkOrders/${id}/complete`, "POST", { notes: "Completed via FzpERP Mobile", result: 1 }).catch(() => {});
-      } else {
-        await erpMobileApi.request(`/WorkOrders/${id}`, "PUT", { id, status }).catch(() => {});
-      }
+    appendUserAudit("Updated", "Work Order", `Updated WO-${id} status to ${status}`);
+    if (status === "Completed") {
+      await runOrQueue(`/WorkOrders/${id}/complete`, "POST", { notes: "Completed via FzpERP Mobile", result: 1 });
+    } else {
+      await runOrQueue(`/WorkOrders/${id}`, "PUT", { id, status });
     }
   };
 
@@ -419,8 +706,12 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setActiveTab,
         quotations,
         arfRequests,
+        cheques,
         invoices,
         stockItems,
+        procurements,
+        employees,
+        auditLogs,
         workOrders,
         startInstantDemo,
         signIn,
@@ -431,8 +722,12 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         createQuickQuotation,
         approveAndReleaseArf,
         createArfRequest,
+        createCheque,
+        releaseFromCheque,
         markInvoicePaid,
         createPurchaseRequisition,
+        approveProcurementRequest,
+        addEmployeeRecord,
         updateWorkOrderStatus,
       }}
     >

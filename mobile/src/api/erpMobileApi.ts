@@ -1,12 +1,15 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export const ERP_API_BASE_URL = "https://mytecherp-backend-prod-900.azurewebsites.net/api";
+export const ERP_WEB_PORTAL_URL = "https://erp.fieldzenpro.com";
+export const ERP_HRM_PORTAL_URL = "https://hrm.fieldzenpro.com";
 
 export interface ErpQuotation {
   id: number;
   quoteNumber: string;
   customerName: string;
   headline: string;
+  quoteType?: "BOQ Commercial" | "Supply Quotation";
   currency: string;
   grandTotal: number;
   status: string;
@@ -22,6 +25,18 @@ export interface ErpArfRequest {
   amount: number;
   currency: string;
   status: "Pending Approval" | "Approved" | "Released" | string;
+  createdAt: string;
+}
+
+export interface ErpCheque {
+  id: number;
+  chequeNumber: string;
+  bankName: string;
+  accountName: string;
+  initialAmount: number;
+  releasedAmount: number;
+  remainingBalance: number;
+  isActive: boolean;
   createdAt: string;
 }
 
@@ -48,6 +63,40 @@ export interface ErpStockItem {
   unitPrice: number;
 }
 
+export interface ErpProcurementRequest {
+  id: number;
+  requestNumber: string;
+  title: string;
+  projectSite: string;
+  requestedBy: string;
+  vendorName: string;
+  estimatedAmount: number;
+  status: "Pending Approval" | "Approved" | "Ordered";
+  createdAt: string;
+}
+
+export interface ErpEmployee {
+  id: number;
+  employeeNumber: string;
+  employeeName: string;
+  designation: string;
+  department: string;
+  employmentType: "Permanent Employee" | "Temporary Employee";
+  mobileNumber: string;
+  emailAddress: string;
+  isActive: boolean;
+}
+
+export interface ErpAuditLogItem {
+  id: number;
+  actorName: string;
+  actorRole: string;
+  action: "Created" | "Updated" | "Approved";
+  moduleName: string;
+  summary: string;
+  timestamp: string;
+}
+
 export interface ErpWorkOrder {
   id: number;
   customerName: string;
@@ -58,12 +107,65 @@ export interface ErpWorkOrder {
   assignedTo: string;
 }
 
+export interface ErpPlanTier {
+  key: "starter" | "growth" | "enterprise";
+  name: string;
+  monthlyUsd: number;
+  annualMonthlyUsd: number;
+  usersLabel: string;
+  popular?: boolean;
+  highlights: string[];
+}
+
+export const ERP_INTERNATIONAL_PLANS: ErpPlanTier[] = [
+  {
+    key: "starter",
+    name: "Commercial Core",
+    monthlyUsd: 299,
+    annualMonthlyUsd: 249,
+    usersLabel: "Up to 10 active users · 1 company / 2 warehouses",
+    highlights: [
+      "Clients, multi-site hierarchy & product catalog",
+      "BOQ & supply quotations, work orders & sales invoicing",
+      "Branded PDF & spreadsheet exports with letterhead",
+      "Offline working mode + web & mobile app access",
+    ],
+  },
+  {
+    key: "growth",
+    name: "Operations & Treasury Pro",
+    monthlyUsd: 599,
+    annualMonthlyUsd: 499,
+    usersLabel: "Up to 30 active users · Unlimited warehouses",
+    popular: true,
+    highlights: [
+      "Everything in Commercial Core",
+      "Multi-stage procurement approvals & vendor POs",
+      "Amount Request Forms (ARF) & cheque treasury ledger",
+      "Multi-warehouse stock ledger, GRNs & Zen AI Copilot",
+    ],
+  },
+  {
+    key: "enterprise",
+    name: "Enterprise Multi-Branch",
+    monthlyUsd: 1199,
+    annualMonthlyUsd: 999,
+    usersLabel: "Unlimited active users · Multi-branch workflows",
+    highlights: [
+      "Everything in Operations & Treasury Pro",
+      "Custom department approval matrix & module controls",
+      "1-click Enterprise HRM double-entry payroll finance sync",
+      "Paginated user activity audit trails & white-glove onboarding",
+    ],
+  },
+];
+
 export const fmtErpMoney = (amount: number, currency = "USD"): string => {
   const n = Number(amount) || 0;
   if (currency === "PKR") {
     return "PKR " + Math.round(n).toLocaleString("en-US");
   }
-  if (currency === "AED" || currency === "SAR") {
+  if (currency === "AED" || currency === "SAR" || currency === "GBP") {
     return `${currency} ` + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -111,37 +213,43 @@ export function isErpJwtExpired(token?: string | null, savedAtRaw?: string | nul
 }
 
 export function buildSeedErpWorkspace() {
-  const now = new Date().toISOString();
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const minsAgo = (m: number) => new Date(now.getTime() - m * 60000).toISOString();
+
   const quotations: ErpQuotation[] = [
     {
       id: 412,
       quoteNumber: "QT-2026-0412",
       customerName: "Meridian Industrial Park",
       headline: "Addressable Fire Detection & Pump Room Controls",
+      quoteType: "BOQ Commercial",
       currency: "USD",
       grandTotal: 64800,
       status: "PendingApproval",
-      createdAt: now,
+      createdAt: minsAgo(180),
     },
     {
       id: 415,
-      quoteNumber: "QT-2026-0415",
+      quoteNumber: "SQ-2026-0415",
       customerName: "Harbor Cold Chain Logistics",
-      headline: "Chiller Plant VFD Panels & Preventive AMC",
+      headline: "Chiller Plant VFD Panels & Preventive AMC Supply",
+      quoteType: "Supply Quotation",
       currency: "USD",
       grandTotal: 48500,
       status: "Approved",
-      createdAt: now,
+      createdAt: minsAgo(360),
     },
     {
       id: 419,
       quoteNumber: "QT-2026-0419",
       customerName: "Apex Commercial Towers",
       headline: "Rooftop HVAC Package Units Supply & Commissioning",
+      quoteType: "BOQ Commercial",
       currency: "USD",
       grandTotal: 71200,
       status: "PendingApproval",
-      createdAt: now,
+      createdAt: minsAgo(90),
     },
   ];
 
@@ -155,7 +263,7 @@ export function buildSeedErpWorkspace() {
       amount: 2450,
       currency: "USD",
       status: "Pending Approval",
-      createdAt: now,
+      createdAt: minsAgo(75),
     },
     {
       id: 1085,
@@ -166,7 +274,32 @@ export function buildSeedErpWorkspace() {
       amount: 980,
       currency: "USD",
       status: "Released",
-      createdAt: now,
+      createdAt: minsAgo(240),
+    },
+  ];
+
+  const cheques: ErpCheque[] = [
+    {
+      id: 301,
+      chequeNumber: "CHQ-884120",
+      bankName: "First Commercial Bank",
+      accountName: "FzpERP Operations Treasury",
+      initialAmount: 25000,
+      releasedAmount: 9430,
+      remainingBalance: 15570,
+      isActive: true,
+      createdAt: minsAgo(420),
+    },
+    {
+      id: 302,
+      chequeNumber: "CHQ-884121",
+      bankName: "First Commercial Bank",
+      accountName: "Site Disbursement Imprest",
+      initialAmount: 15000,
+      releasedAmount: 4200,
+      remainingBalance: 10800,
+      isActive: true,
+      createdAt: minsAgo(150),
     },
   ];
 
@@ -179,7 +312,7 @@ export function buildSeedErpWorkspace() {
       amountPaid: 48500,
       currency: "USD",
       status: "Paid",
-      dueDate: now.slice(0, 10),
+      dueDate: nowIso.slice(0, 10),
       paymentMethod: "ACH Bank Transfer",
     },
     {
@@ -190,7 +323,7 @@ export function buildSeedErpWorkspace() {
       amountPaid: 0,
       currency: "USD",
       status: "Issued",
-      dueDate: now.slice(0, 10),
+      dueDate: nowIso.slice(0, 10),
     },
   ];
 
@@ -227,6 +360,100 @@ export function buildSeedErpWorkspace() {
     },
   ];
 
+  const procurements: ErpProcurementRequest[] = [
+    {
+      id: 601,
+      requestNumber: "PR-2026-0601",
+      title: "25 Rolls Fire-Resistant Shielded Cable (Replenishment)",
+      projectSite: "North Industrial Site",
+      requestedBy: "Store Manager — Bilal Ahmed",
+      vendorName: "Fire Parts Direct Supply",
+      estimatedAmount: 3625,
+      status: "Pending Approval",
+      createdAt: minsAgo(48),
+    },
+    {
+      id: 602,
+      requestNumber: "PR-2026-0602",
+      title: "UL-Listed Jockey Pump Controller & Pressure Switches",
+      projectSite: "Meridian Industrial Park",
+      requestedBy: "Lead Estimator — Nadia Malik",
+      vendorName: "Global MEP Supply Co.",
+      estimatedAmount: 5480,
+      status: "Pending Approval",
+      createdAt: minsAgo(110),
+    },
+    {
+      id: 603,
+      requestNumber: "PR-2026-0603",
+      title: "Chiller VFD Contactors & Copper Busbars",
+      projectSite: "Harbor MEP Project",
+      requestedBy: "Project Engineer — Salman Khan",
+      vendorName: "Industrial Controls Supply",
+      estimatedAmount: 2890,
+      status: "Approved",
+      createdAt: minsAgo(310),
+    },
+  ];
+
+  const employees: ErpEmployee[] = [
+    {
+      id: 101,
+      employeeNumber: "EMP-0101",
+      employeeName: "Salman Khan",
+      designation: "Senior Site MEP Engineer",
+      department: "Project Execution",
+      employmentType: "Permanent Employee",
+      mobileNumber: "+1 (214) 555-0142",
+      emailAddress: "salman.khan@fzperp.example.com",
+      isActive: true,
+    },
+    {
+      id: 102,
+      employeeNumber: "EMP-0102",
+      employeeName: "Nadia Malik",
+      designation: "Lead BOQ Estimator",
+      department: "Commercial Estimation",
+      employmentType: "Permanent Employee",
+      mobileNumber: "+1 (214) 555-0168",
+      emailAddress: "nadia.malik@fzperp.example.com",
+      isActive: true,
+    },
+    {
+      id: 103,
+      employeeNumber: "EMP-0103",
+      employeeName: "Bilal Ahmed",
+      designation: "Multi-Warehouse Store Lead",
+      department: "Stores & Procurement",
+      employmentType: "Permanent Employee",
+      mobileNumber: "+1 (214) 555-0174",
+      emailAddress: "bilal.ahmed@fzperp.example.com",
+      isActive: true,
+    },
+    {
+      id: 104,
+      employeeNumber: "EMP-0104",
+      employeeName: "Mike Reynolds",
+      designation: "Commissioning Technician",
+      department: "Field Commissioning",
+      employmentType: "Temporary Employee",
+      mobileNumber: "+1 (207) 555-0188",
+      emailAddress: "mike.reynolds@fzperp.example.com",
+      isActive: true,
+    },
+  ];
+
+  const auditLogs: ErpAuditLogItem[] = [
+    { id: 901, actorName: "Nadia Malik", actorRole: "Lead Estimator", action: "Created", moduleName: "BOQ Quotation", summary: "Created QT-2026-0419 for Apex Commercial Towers ($71,200)", timestamp: minsAgo(25) },
+    { id: 902, actorName: "Bilal Ahmed", actorRole: "Store Lead", action: "Created", moduleName: "Procurement", summary: "Submitted PR-2026-0601 for 25 cable rolls ($3,625)", timestamp: minsAgo(48) },
+    { id: 903, actorName: "Salman Khan", actorRole: "Site Engineer", action: "Created", moduleName: "ARF Treasury", summary: "Requested ARF-1084 crane & rigging funds ($2,450)", timestamp: minsAgo(75) },
+    { id: 904, actorName: "Finance Controller", actorRole: "Treasury", action: "Approved", moduleName: "Sales Invoice", summary: "Recorded ACH Bank payment on INV-2026-0701 ($48,500)", timestamp: minsAgo(120) },
+    { id: 905, actorName: "Project Director", actorRole: "Director", action: "Approved", moduleName: "Supply Quotation", summary: "Approved SQ-2026-0415 for Harbor Cold Chain ($48,500)", timestamp: minsAgo(185) },
+    { id: 906, actorName: "Finance Controller", actorRole: "Treasury", action: "Updated", moduleName: "Cheque Ledger", summary: "Released $980 from CHQ-884120 against ARF-1085", timestamp: minsAgo(235) },
+    { id: 907, actorName: "Project Director", actorRole: "Director", action: "Approved", moduleName: "Procurement", summary: "Approved PR-2026-0603 Chiller VFD Contactors ($2,890)", timestamp: minsAgo(310) },
+    { id: 908, actorName: "HR & Ops Admin", actorRole: "Admin", action: "Updated", moduleName: "Employee Directory", summary: "Synced EMP-0101..EMP-0104 roster with Enterprise HRM", timestamp: minsAgo(390) },
+  ];
+
   const workOrders: ErpWorkOrder[] = [
     {
       id: 2041,
@@ -252,8 +479,12 @@ export function buildSeedErpWorkspace() {
     companyName: "FzpERP Live Workspace",
     quotations,
     arfRequests,
+    cheques,
     invoices,
     stockItems,
+    procurements,
+    employees,
+    auditLogs,
     workOrders,
   };
 }
