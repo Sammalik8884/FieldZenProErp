@@ -108,6 +108,8 @@ export interface DataTableProps<TData extends RowData> {
     emptyAction?: React.ReactNode;
     getRowClassName?: (row: TData) => string;
     onRowClick?: (row: TData) => void;
+    /** Optional responsive stacked mobile card renderer (< 768px) to eliminate horizontal table scrolling */
+    mobileCard?: (row: TData) => React.ReactNode;
 }
 
 const PAGE_SIZES = [10, 25, 50, 100] as const;
@@ -144,6 +146,7 @@ export function DataTable<TData extends RowData>({
     emptyAction,
     getRowClassName,
     onRowClick,
+    mobileCard,
 }: DataTableProps<TData>) {
     const isControlledSearch = searchValue !== undefined && onSearchChange !== undefined;
 
@@ -328,7 +331,7 @@ export function DataTable<TData extends RowData>({
         <div className="orderful-card overflow-hidden flex flex-col">
             {/* Optional Status Filter Chips Strip */}
             {statusTabs && statusTabs.length > 0 && onStatusTabChange && (
-                <div className="px-4 pt-3 pb-2.5 border-b border-border bg-background/50 flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
+                <div className="px-4 pt-3 pb-2.5 border-b border-border bg-background/50 flex flex-wrap items-center gap-1.5">
                     {statusTabs.map((tab) => {
                         const isActive = activeStatusTab === tab.key;
                         return (
@@ -495,8 +498,44 @@ export function DataTable<TData extends RowData>({
                 </div>
             </div>
 
+            {/* Optional Mobile Stacked Cards (< 768px) */}
+            {mobileCard && (
+                <div className="md:hidden divide-y divide-border bg-card">
+                    {loading ? (
+                        [0, 1, 2, 3].map((idx) => (
+                            <div key={`m-skel-${idx}`} className="p-4 space-y-2.5 animate-pulse">
+                                <div className="h-4 rounded bg-muted w-2/3" />
+                                <div className="h-3.5 rounded bg-muted w-1/2" />
+                                <div className="h-8 rounded bg-muted w-full" />
+                            </div>
+                        ))
+                    ) : visibleRows.length === 0 ? (
+                        <div className="px-5 py-12 text-center">
+                            <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
+                                <div className="h-10 w-10 rounded-lg bg-background border border-border flex items-center justify-center mb-3">
+                                    <Inbox className="h-5 w-5 text-muted-foreground" />
+                                </div>
+                                <p className="text-sm font-semibold text-foreground">{emptyTitle}</p>
+                                <p className="text-xs text-muted-foreground mt-1">{emptyDescription}</p>
+                                {emptyAction && <div className="mt-4">{emptyAction}</div>}
+                            </div>
+                        </div>
+                    ) : (
+                        visibleRows.map((row) => (
+                            <div
+                                key={row.id}
+                                onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                                className={onRowClick ? "cursor-pointer" : ""}
+                            >
+                                {mobileCard(row.original)}
+                            </div>
+                        ))
+                    )}
+                </div>
+            )}
+
             {/* Table Scroll Container */}
-            <div className="overflow-x-auto max-h-[68vh] custom-scrollbar">
+            <div className={`${mobileCard ? "hidden md:block " : ""}overflow-x-auto max-h-[68vh] custom-scrollbar`}>
                 <table className="w-full text-sm text-left border-collapse">
                     <thead className="sticky top-0 z-10 bg-[#F8FAFC] dark:bg-[#1E3A8A] text-[11px] uppercase tracking-[0.04em] font-semibold text-muted-foreground border-b border-border">
                         {table.getHeaderGroups().map((headerGroup) => (
@@ -710,7 +749,7 @@ export function DataTable<TData extends RowData>({
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         {pageCount > 1 && (
                             <form onSubmit={handleJumpSubmit} className="hidden sm:flex items-center gap-1">
                                 <span>Jump:</span>

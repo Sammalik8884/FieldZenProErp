@@ -493,6 +493,101 @@ export const UsersPage = () => {
                 }
                 emptyTitle="No matching users found"
                 emptyDescription="Invite a team member or clear your active role/status filters."
+                mobileCard={(u) => {
+                    const initials = (u.fullName || u.email || "U")
+                        .split(" ")
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((p: string) => p[0]?.toUpperCase())
+                        .join("");
+                    const roleList: string[] = u.roles || [];
+                    return (
+                        <div className="p-4 space-y-3">
+                            <div className="flex items-start justify-between gap-2.5">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="h-9 w-9 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] flex items-center justify-center shrink-0 text-xs font-extrabold">
+                                        {initials || "U"}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="font-semibold text-foreground text-sm truncate">
+                                            {u.fullName || "Unnamed User"}
+                                        </div>
+                                        <div className="text-xs text-muted-foreground flex items-center gap-1 truncate mt-0.5">
+                                            <Mail className="h-3 w-3 shrink-0" />
+                                            <span className="truncate">{u.email}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="shrink-0">
+                                    {u.isActive !== false ? (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <CheckCircle2 className="h-3 w-3" />
+                                            <span>Active</span>
+                                        </span>
+                                    ) : (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                            <XCircle className="h-3 w-3" />
+                                            <span>Inactive</span>
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+
+                            {(u.designation || u.region || u.customArfLimit) && (
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                    {u.designation && (
+                                        <span className="px-2 py-0.5 rounded-md font-semibold bg-secondary text-foreground border border-border">
+                                            {u.designation}
+                                        </span>
+                                    )}
+                                    {u.region && <span>Region: {u.region}</span>}
+                                    <span>
+                                        ARF Limit:{" "}
+                                        <strong className="text-foreground">
+                                            {u.customArfLimit ? formatMoney(u.customArfLimit) : "Role Default"}
+                                        </strong>
+                                    </span>
+                                </div>
+                            )}
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                                <div className="flex flex-wrap gap-1.5 min-w-0">
+                                    {roleList.length === 0 ? (
+                                        <span className="text-muted-foreground text-xs">No role assigned</span>
+                                    ) : (
+                                        roleList.map((role) => (
+                                            <span
+                                                key={role}
+                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-[#EFF6FF] text-[#1E3A8A] border border-[#BFDBFE]"
+                                            >
+                                                <Shield className="h-3 w-3 shrink-0" />
+                                                <span>{role}</span>
+                                            </span>
+                                        ))
+                                    )}
+                                </div>
+                                <div className="flex items-center gap-1.5 ml-auto shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleOpenModal(u)}
+                                        className="h-8 px-2.5 rounded-lg border border-border bg-card hover:bg-secondary text-foreground text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                                    >
+                                        <Edit2 className="h-3.5 w-3.5 text-primary" />
+                                        <span>Edit</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setUserToDelete(u)}
+                                        className="h-8 w-8 rounded-lg border border-border bg-card hover:bg-rose-50 hover:border-rose-200 text-muted-foreground hover:text-rose-600 inline-flex items-center justify-center transition-colors"
+                                        title="Delete User"
+                                    >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                }}
             />
 
             {/* Create / Edit User Modal */}
