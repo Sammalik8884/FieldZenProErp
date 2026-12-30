@@ -20,6 +20,8 @@ namespace FieldZenPro.Infrastructure.AI
     {
         int? ConversationId { get; set; }
         IReadOnlyList<int> CreatedProposalIds { get; }
+        Task WarmRoleContextAsync(CancellationToken ct = default);
+        string GetRoleScopeDescription();
         IReadOnlyList<object> GetGeminiToolDeclarations();
         IReadOnlyList<object> GetOpenAiToolDefinitions();
         Task<string> ExecuteToolAsync(string toolName, string? argumentsJson, CancellationToken ct = default);

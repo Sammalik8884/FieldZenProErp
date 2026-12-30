@@ -24,6 +24,7 @@ import { format, subDays, subMonths, subYears } from "date-fns";
 
 import { EstimatorDashboard } from "../components/dashboard/EstimatorDashboard";
 import { ExpenseAuditorDashboard } from "../components/dashboard/ExpenseAuditorDashboard";
+import { CeoAiGovernanceCard } from "../components/dashboard/CeoAiGovernanceCard";
 
 interface ChartDataPoint {
     name: string;
@@ -277,6 +278,11 @@ export const DashboardPage: React.FC = () => {
 
             {/* System Setup Guide for New Admins */}
             <SystemSetupGuide />
+
+            {/* CEO Zen AI Governance & Monthly Role Limits */}
+            {(user?.roles?.includes("CEO") || hasCapability("ceo.override")) && isModuleEnabled("ai_copilot") && (
+                <CeoAiGovernanceCard />
+            )}
 
             {loading ? (
                 <div className="space-y-5">

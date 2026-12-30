@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using FieldZenPro.Application.DTOs.AI;
+using FieldZenPro.Application.DTOs.Company;
 using FieldZenPro.Application.DTOs.Finance;
 using FieldZenPro.Application.DTOs.Quotations;
 using FieldZenPro.Application.Interfaces;
@@ -13,6 +14,7 @@ using FieldZenPro.Domain.Constants;
 using FieldZenPro.Domain.Entities;
 using FieldZenPro.Domain.Entities.AI;
 using FieldZenPro.Domain.Entities.CRM;
+using FieldZenPro.Domain.Entities.System;
 using FieldZenPro.Domain.Enums;
 using FieldZenPro.Domain.Roles;
 using FieldZenPro.Infrastructure.Persistence;
@@ -31,6 +33,7 @@ namespace FieldZenPro.Infrastructure.AI
         private readonly IDocumentNumberService _docNumbers;
 
         private readonly List<int> _createdProposalIds = new();
+        private IReadOnlySet<string>? _warmedCapabilities;
 
         public ZenToolExecutor(
             ApplicationDbContext db,
@@ -63,49 +66,271 @@ namespace FieldZenPro.Infrastructure.AI
             return (tenantId, userId, email);
         }
 
-        private bool HasAnyRole(params string[] roles)
+        private List<string> GetNormalizedUserRoles()
         {
-            var userRoles = _currentUser.Roles?.ToList() ?? new List<string>();
-            if (!string.IsNullOrWhiteSpace(_currentUser.Role) && !userRoles.Contains(_currentUser.Role))
-                userRoles.Add(_currentUser.Role);
-
-            return userRoles.Any(ur =>
-                roles.Any(r => string.Equals(ur?.Trim(), r, StringComparison.OrdinalIgnoreCase)));
+            var userRoles = _currentUser.Roles?.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).ToList()
+                            ?? new List<string>();
+            if (!string.IsNullOrWhiteSpace(_currentUser.Role))
+            {
+                var primary = _currentUser.Role.Trim();
+                if (!userRoles.Any(r => string.Equals(r, primary, StringComparison.OrdinalIgnoreCase)))
+                    userRoles.Add(primary);
+            }
+            return userRoles;
         }
 
+        private bool HasAnyRole(params string[] roles)
+        {
+            var userRoles = GetNormalizedUserRoles();
+            return userRoles.Any(ur =>
+                roles.Any(r => string.Equals(ur, r, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        public async Task WarmRoleContextAsync(CancellationToken ct = default)
+        {
+            try
+            {
+                _warmedCapabilities = await _permissions.GetCurrentCapabilitiesAsync();
+            }
+            catch
+            {
+                _warmedCapabilities = Capabilities.GetDefaultCapabilitiesForRoles(GetNormalizedUserRoles());
+            }
+        }
+
+        private bool HasCapSync(string capability)
+        {
+            var caps = _warmedCapabilities ?? Capabilities.GetDefaultCapabilitiesForRoles(GetNormalizedUserRoles());
+            return caps.Contains(capability);
+        }
+
+        private async Task<bool> HasCapAsync(string capability)
+        {
+            if (_warmedCapabilities != null)
+                return _warmedCapabilities.Contains(capability);
+            return await _permissions.HasCapabilityAsync(capability);
+        }
+
+        private bool IsCeoSync() =>
+            HasAnyRole(Roles.Admin, "Admin") || HasCapSync(Capabilities.CeoOverride);
+
+        private async Task<bool> IsCeoAsync() =>
+            HasAnyRole(Roles.Admin, "Admin") || await HasCapAsync(Capabilities.CeoOverride);
+
+        private bool IsExecutiveSync() =>
+            IsCeoSync() || HasAnyRole(Roles.Manager, "Manager") || HasCapSync(Capabilities.DirectorApprove);
+
+        private async Task<bool> IsExecutiveAsync() =>
+            await IsCeoAsync() || HasAnyRole(Roles.Manager, "Manager") || await HasCapAsync(Capabilities.DirectorApprove);
+
+        private async Task<bool> CanAccessQuotationsModuleAsync() =>
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.Estimation, Roles.Engineer, Roles.Salesman, Roles.RegionalHead, Roles.AccountsHead, Roles.AccountsAssistant) ||
+            await HasCapAsync(Capabilities.QuotationsApprove) ||
+            await HasCapAsync(Capabilities.SalesTeamView) ||
+            await HasCapAsync(Capabilities.AccountsAccess);
+
+        private bool CanAccessQuotationsModuleSync() =>
+            IsExecutiveSync() ||
+            HasAnyRole(Roles.Estimation, Roles.Engineer, Roles.Salesman, Roles.RegionalHead, Roles.AccountsHead, Roles.AccountsAssistant) ||
+            HasCapSync(Capabilities.QuotationsApprove) ||
+            HasCapSync(Capabilities.SalesTeamView) ||
+            HasCapSync(Capabilities.AccountsAccess);
+
         private async Task<bool> CanViewAllQuotationsAsync() =>
-            HasAnyRole(Roles.Admin, "Admin", Roles.Manager, "Manager", Roles.Estimation) ||
-            await _permissions.HasCapabilityAsync(Capabilities.QuotationsApprove) ||
-            await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.Estimation, Roles.AccountsHead) ||
+            await HasCapAsync(Capabilities.QuotationsApprove);
 
         private async Task<bool> CanCreateQuotationsAsync() =>
-            HasAnyRole(Roles.Admin, "Admin", Roles.Manager, "Manager", Roles.Estimation, Roles.Engineer, Roles.Salesman) ||
-            await _permissions.HasCapabilityAsync(Capabilities.QuotationsApprove) ||
-            await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.Estimation, Roles.Engineer, Roles.Salesman) ||
+            await HasCapAsync(Capabilities.QuotationsApprove);
+
+        private bool CanCreateQuotationsSync() =>
+            IsExecutiveSync() ||
+            HasAnyRole(Roles.Estimation, Roles.Engineer, Roles.Salesman) ||
+            HasCapSync(Capabilities.QuotationsApprove);
 
         private async Task<bool> CanViewAllFinanceAsync() =>
-            HasAnyRole(Roles.Admin, "Admin", Roles.Manager, "Manager", Roles.AccountsHead, Roles.AccountsAssistant) ||
-            await _permissions.HasCapabilityAsync(Capabilities.AccountsAccess) ||
-            await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) ||
-            await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.AccountsHead, Roles.AccountsAssistant) ||
+            await HasCapAsync(Capabilities.AccountsAccess);
+
+        private async Task<bool> CanViewAllCustomersAsync() =>
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.RegionalHead, Roles.Estimation, Roles.Engineer, Roles.AccountsHead, Roles.AccountsAssistant) ||
+            await HasCapAsync(Capabilities.SalesTeamView) ||
+            await HasCapAsync(Capabilities.AccountsAccess) ||
+            await HasCapAsync(Capabilities.QuotationsApprove);
+
+        private async Task<bool> CanAccessCustomersToolAsync() =>
+            await CanViewAllCustomersAsync() || HasAnyRole(Roles.Salesman);
+
+        private bool CanAccessCustomersToolSync() =>
+            IsExecutiveSync() ||
+            HasAnyRole(Roles.RegionalHead, Roles.Estimation, Roles.Engineer, Roles.AccountsHead, Roles.AccountsAssistant, Roles.Salesman) ||
+            HasCapSync(Capabilities.SalesTeamView) ||
+            HasCapSync(Capabilities.AccountsAccess) ||
+            HasCapSync(Capabilities.QuotationsApprove);
 
         private async Task<bool> CanCreateCustomerAsync() =>
-            HasAnyRole(Roles.Admin, "Admin", Roles.Manager, "Manager", Roles.Salesman) ||
-            await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.Salesman);
+
+        private bool CanCreateCustomerSync() =>
+            IsExecutiveSync() || HasAnyRole(Roles.Salesman);
 
         private async Task<bool> CanCreateWorkOrderAsync() =>
-            HasAnyRole(Roles.Admin, "Admin", Roles.Manager, "Manager") ||
-            await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) ||
-            await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+            await IsExecutiveAsync();
+
+        private bool CanCreateWorkOrderSync() =>
+            IsExecutiveSync();
+
+        private async Task<bool> CanAccessWorkOrdersToolAsync() =>
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.Engineer, Roles.SiteSupervisor, Roles.Technician);
+
+        private bool CanAccessWorkOrdersToolSync() =>
+            IsExecutiveSync() ||
+            HasAnyRole(Roles.Engineer, Roles.SiteSupervisor, Roles.Technician);
 
         private async Task<bool> CanViewAllWorkOrdersAsync() =>
-            HasAnyRole(Roles.Admin, "Admin", Roles.Manager, "Manager", Roles.Engineer, Roles.SiteSupervisor) ||
-            await _permissions.HasCapabilityAsync(Capabilities.DirectorApprove) ||
-            await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.Engineer, Roles.SiteSupervisor);
+
+        private async Task<bool> CanAccessInventoryToolAsync() =>
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.Estimation, Roles.Engineer, Roles.ProcurementHead, Roles.ProcurementExecutive, Roles.SiteSupervisor, Roles.Technician, Roles.AccountsHead) ||
+            await HasCapAsync(Capabilities.ProductsManage);
+
+        private bool CanAccessInventoryToolSync() =>
+            IsExecutiveSync() ||
+            HasAnyRole(Roles.Estimation, Roles.Engineer, Roles.ProcurementHead, Roles.ProcurementExecutive, Roles.SiteSupervisor, Roles.Technician, Roles.AccountsHead) ||
+            HasCapSync(Capabilities.ProductsManage);
 
         private async Task<bool> CanViewSalesInvoicesAsync() =>
-            HasAnyRole(Roles.Admin, "Admin") ||
-            await _permissions.HasCapabilityAsync(Capabilities.SupplyQuotationsAccess);
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.AccountsHead, Roles.AccountsAssistant) ||
+            await HasCapAsync(Capabilities.AccountsAccess);
+
+        private bool CanViewSalesInvoicesSync() =>
+            IsExecutiveSync() ||
+            HasAnyRole(Roles.AccountsHead, Roles.AccountsAssistant) ||
+            HasCapSync(Capabilities.AccountsAccess);
+
+        private async Task<bool> CanViewChequesAndTreasuryAsync() =>
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.AccountsHead, Roles.AccountsAssistant) ||
+            await HasCapAsync(Capabilities.AccountsAccess);
+
+        private bool CanViewChequesAndTreasurySync() =>
+            IsExecutiveSync() ||
+            HasAnyRole(Roles.AccountsHead, Roles.AccountsAssistant) ||
+            HasCapSync(Capabilities.AccountsAccess);
+
+        private async Task<bool> CanViewProcurementAsync() =>
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.RegionalHead, Roles.ProcurementHead, Roles.ProcurementExecutive, Roles.AccountsHead);
+
+        private bool CanViewProcurementSync() =>
+            IsExecutiveSync() ||
+            HasAnyRole(Roles.RegionalHead, Roles.ProcurementHead, Roles.ProcurementExecutive, Roles.AccountsHead);
+
+        private async Task<bool> CanViewSalesLeadsAsync() =>
+            await IsExecutiveAsync() ||
+            HasAnyRole(Roles.RegionalHead, Roles.Salesman, Roles.Estimation, Roles.Engineer) ||
+            await HasCapAsync(Capabilities.SalesTeamView) ||
+            await HasCapAsync(Capabilities.QuotationsApprove);
+
+        private bool CanViewSalesLeadsSync() =>
+            IsExecutiveSync() ||
+            HasAnyRole(Roles.RegionalHead, Roles.Salesman, Roles.Estimation, Roles.Engineer) ||
+            HasCapSync(Capabilities.SalesTeamView) ||
+            HasCapSync(Capabilities.QuotationsApprove);
+
+        public string GetRoleScopeDescription()
+        {
+            if (IsCeoSync())
+                return "CEO Full Access (All Modules, Finance, Procurement, Quotations & AI Governance)";
+            if (IsExecutiveSync())
+                return "Executive Director Scope (Operations, Quotations, Procurement, Work Orders & Finance)";
+            if (HasAnyRole(Roles.Salesman))
+                return "Salesman Scope (Own Leads, Clients, Quotations, Product Catalog & Own ARFs Only)";
+            if (HasAnyRole(Roles.Estimation))
+                return "Estimation Engineer Scope (BOQ Portal, Quotations & Pricing History, Catalog & Own ARFs)";
+            if (HasAnyRole(Roles.Engineer))
+                return "Engineer Scope (Quotations, Engineering Work Orders, Catalog, Stock & Own ARFs)";
+            if (HasAnyRole(Roles.AccountsHead, Roles.AccountsAssistant) || HasCapSync(Capabilities.AccountsAccess))
+                return "Accounts & Treasury Scope (ARFs, Expenses, Sales Invoices, Cheques & AP Matching)";
+            if (HasAnyRole(Roles.ProcurementHead, Roles.ProcurementExecutive))
+                return "Procurement Scope (Purchase Orders, Requisitions, Inventory Stock & Own ARFs)";
+            if (HasAnyRole(Roles.Technician, Roles.SiteSupervisor))
+                return "Field Operations Scope (Assigned Work Orders, Store Stock & Own ARFs)";
+            return "Staff Scope (Own ARFs, Own Expenses & Product Catalog)";
+        }
+
+        private async Task<(HashSet<int> CustomerIds, HashSet<int> SiteIds)> GetSalesmanVisibleCustomerAndSiteIdsAsync(
+            int tenantId,
+            string userId,
+            CancellationToken ct)
+        {
+            var customerIds = new HashSet<int>();
+            var siteIds = new HashSet<int>();
+
+            var leadLinks = await _db.SalesLeads.AsNoTracking()
+                .Where(l => l.TenantId == tenantId && !l.IsDeleted && l.SalesmanUserId == userId)
+                .Select(l => new { l.CustomerId, l.SiteId })
+                .ToListAsync(ct);
+
+            foreach (var link in leadLinks)
+            {
+                if (link.CustomerId > 0) customerIds.Add(link.CustomerId);
+                if (link.SiteId > 0) siteIds.Add(link.SiteId);
+            }
+
+            var quoteLinks = await _db.Quotations.AsNoTracking()
+                .Where(q => q.TenantId == tenantId && !q.IsDeleted && q.CreatedByUserId == userId)
+                .Select(q => new { q.CustomerId, q.SiteId })
+                .ToListAsync(ct);
+
+            foreach (var link in quoteLinks)
+            {
+                if (link.CustomerId > 0) customerIds.Add(link.CustomerId);
+                if (link.SiteId.HasValue && link.SiteId.Value > 0) siteIds.Add(link.SiteId.Value);
+            }
+
+            var confirmedProposals = await _db.AiActionProposals.AsNoTracking()
+                .Where(p => p.TenantId == tenantId &&
+                            p.UserId == userId &&
+                            p.ActionType == "CREATE_CUSTOMER" &&
+                            p.Status == "Confirmed" &&
+                            p.ResultJson != null)
+                .Select(p => p.ResultJson!)
+                .ToListAsync(ct);
+
+            foreach (var json in confirmedProposals)
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(json);
+                    if (doc.RootElement.TryGetProperty("id", out var idEl) && idEl.TryGetInt32(out int cid) && cid > 0)
+                        customerIds.Add(cid);
+                }
+                catch { }
+            }
+
+            if (customerIds.Count > 0)
+            {
+                var linkedSites = await _db.Sites.AsNoTracking()
+                    .Where(s => s.TenantId == tenantId && !s.IsDeleted && customerIds.Contains(s.CustomerId))
+                    .Select(s => s.Id)
+                    .ToListAsync(ct);
+                foreach (var sid in linkedSites) siteIds.Add(sid);
+            }
+
+            return (customerIds, siteIds);
+        }
 
         public async Task<string> ExecuteToolAsync(string toolName, string? argumentsJson, CancellationToken ct = default)
         {
@@ -132,10 +357,14 @@ namespace FieldZenPro.Infrastructure.AI
                 "query_work_orders" => await QueryWorkOrdersAsync(args, ct),
                 "query_inventory_and_store" => await QueryInventoryAndStoreAsync(args, ct),
                 "query_sales_invoices" => await QuerySalesInvoicesAsync(args, ct),
+                "query_sales_leads_and_boqs" => await QuerySalesLeadsAndBoqsAsync(args, ct),
+                "query_procurement_and_pos" => await QueryProcurementAndPosAsync(args, ct),
+                "query_cheques_and_treasury" => await QueryChequesAndTreasuryAsync(args, ct),
                 "propose_create_customer" => await ProposeCreateCustomerAsync(args, ct),
                 "propose_create_arf" => await ProposeCreateArfAsync(args, ct),
                 "propose_create_work_order" => await ProposeCreateWorkOrderAsync(args, ct),
                 "propose_create_draft_quotation" => await ProposeCreateDraftQuotationAsync(args, ct),
+                "propose_update_ai_quota" => await ProposeUpdateAiQuotaAsync(args, ct),
                 _ => new { error = $"Unknown tool '{toolName}'." }
             };
 
@@ -148,29 +377,58 @@ namespace FieldZenPro.Infrastructure.AI
         {
             var (tenantId, userId, userEmail) = RequireContext();
             var settings = await _branding.GetCurrentAsync();
+            bool canViewAllCust = await CanViewAllCustomersAsync();
+            bool isSalesmanOnly = !canViewAllCust && HasAnyRole(Roles.Salesman);
 
-            var customersCount = await _db.Customers.AsNoTracking()
-                .CountAsync(c => c.TenantId == tenantId && !c.IsDeleted, ct);
-
-            var sitesCount = await _db.Sites.AsNoTracking()
-                .CountAsync(s => s.TenantId == tenantId && !s.IsDeleted, ct);
+            int customersCount = 0;
+            int sitesCount = 0;
+            if (canViewAllCust)
+            {
+                customersCount = await _db.Customers.AsNoTracking()
+                    .CountAsync(c => c.TenantId == tenantId && !c.IsDeleted, ct);
+                sitesCount = await _db.Sites.AsNoTracking()
+                    .CountAsync(s => s.TenantId == tenantId && !s.IsDeleted, ct);
+            }
+            else if (isSalesmanOnly)
+            {
+                var (myCustIds, mySiteIds) = await GetSalesmanVisibleCustomerAndSiteIdsAsync(tenantId, userId, ct);
+                customersCount = myCustIds.Count;
+                sitesCount = mySiteIds.Count;
+            }
 
             var productsCount = await _db.Products.AsNoTracking()
                 .CountAsync(p => p.TenantId == tenantId && !p.IsDeleted, ct);
 
-            var quotesQuery = _db.Quotations.AsNoTracking().Where(q => q.TenantId == tenantId && !q.IsDeleted);
-            if (!await CanViewAllQuotationsAsync())
+            int quotationsCount = 0;
+            if (await CanAccessQuotationsModuleAsync())
             {
-                quotesQuery = quotesQuery.Where(q => q.CreatedByUserId == userId);
+                var quotesQuery = _db.Quotations.AsNoTracking().Where(q => q.TenantId == tenantId && !q.IsDeleted);
+                if (!await CanViewAllQuotationsAsync())
+                {
+                    if (HasAnyRole(Roles.Salesman))
+                    {
+                        var myLeadQuoteIds = await _db.SalesLeads.AsNoTracking()
+                            .Where(l => l.TenantId == tenantId && !l.IsDeleted && l.SalesmanUserId == userId && l.QuotationId != null)
+                            .Select(l => l.QuotationId!.Value)
+                            .ToListAsync(ct);
+                        quotesQuery = quotesQuery.Where(q => q.CreatedByUserId == userId || myLeadQuoteIds.Contains(q.Id));
+                    }
+                    else
+                    {
+                        quotesQuery = quotesQuery.Where(q => q.CreatedByUserId == userId);
+                    }
+                }
+                quotationsCount = await quotesQuery.CountAsync(ct);
             }
-            var quotationsCount = await quotesQuery.CountAsync(ct);
 
             var arfsQuery = _db.AmountRequestForms.AsNoTracking()
                 .Where(a => a.TenantId == tenantId && !a.IsDeleted &&
                             !a.Status.Contains("Released") && !a.Status.Contains("Rejected"));
             if (!await CanViewAllFinanceAsync())
             {
-                arfsQuery = arfsQuery.Where(a => a.EmployeeEmail != null && a.EmployeeEmail.ToLower() == userEmail);
+                arfsQuery = string.IsNullOrWhiteSpace(userEmail)
+                    ? arfsQuery.Where(_ => false)
+                    : arfsQuery.Where(a => a.EmployeeEmail != null && a.EmployeeEmail.ToLower() == userEmail);
             }
             var pendingArfsCount = await arfsQuery.CountAsync(ct);
 
@@ -178,18 +436,24 @@ namespace FieldZenPro.Infrastructure.AI
                 .Where(e => e.TenantId == tenantId && !e.IsDeleted && e.Status == "Pending");
             if (!await CanViewAllFinanceAsync())
             {
-                expQuery = expQuery.Where(e => e.CreatedByEmail != null && e.CreatedByEmail.ToLower() == userEmail);
+                expQuery = string.IsNullOrWhiteSpace(userEmail)
+                    ? expQuery.Where(_ => false)
+                    : expQuery.Where(e => e.CreatedByEmail != null && e.CreatedByEmail.ToLower() == userEmail);
             }
             var pendingExpensesCount = await expQuery.CountAsync(ct);
 
-            var woQuery = _db.WorkOrders.AsNoTracking()
-                .Where(w => w.TenantId == tenantId && !w.IsDeleted &&
-                            w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved);
-            if (!await CanViewAllWorkOrdersAsync())
+            int openWorkOrdersCount = 0;
+            if (await CanAccessWorkOrdersToolAsync())
             {
-                woQuery = woQuery.Where(w => w.TechnicianId == userId);
+                var woQuery = _db.WorkOrders.AsNoTracking()
+                    .Where(w => w.TenantId == tenantId && !w.IsDeleted &&
+                                w.Status != WorkOrderStatus.Completed && w.Status != WorkOrderStatus.Approved);
+                if (!await CanViewAllWorkOrdersAsync())
+                {
+                    woQuery = woQuery.Where(w => w.TechnicianId == userId);
+                }
+                openWorkOrdersCount = await woQuery.CountAsync(ct);
             }
-            var openWorkOrdersCount = await woQuery.CountAsync(ct);
 
             var profile = FieldZenPro.Application.Common.CountryProfileHelper.Get(settings.CountryCode);
             return new
@@ -202,6 +466,7 @@ namespace FieldZenPro.Infrastructure.AI
                 defaultGstPercent = settings.DefaultGstPercent,
                 defaultProvincialTaxPercent = settings.DefaultProvincialTaxPercent,
                 defaultIncomeTaxPercent = settings.DefaultIncomeTaxPercent,
+                roleScope = GetRoleScopeDescription(),
                 counts = new
                 {
                     customers = customersCount,
@@ -253,6 +518,11 @@ namespace FieldZenPro.Infrastructure.AI
         private async Task<object> SearchQuotationsAndHistoryAsync(JsonElement args, CancellationToken ct)
         {
             var (tenantId, userId, _) = RequireContext();
+            if (!await CanAccessQuotationsModuleAsync())
+            {
+                return new { error = "Permission denied: Your role does not have permission to view quotations.", code = "permission_denied" };
+            }
+
             var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
             var customerName = GetStr(args, "customerName").Trim().ToLowerInvariant();
             var status = GetStr(args, "status").Trim();
@@ -449,12 +719,24 @@ namespace FieldZenPro.Infrastructure.AI
 
         private async Task<object> QueryCustomersAndSitesAsync(JsonElement args, CancellationToken ct)
         {
-            var (tenantId, _, _) = RequireContext();
+            var (tenantId, userId, _) = RequireContext();
+            if (!await CanAccessCustomersToolAsync())
+            {
+                return new { error = "Permission denied: Your role does not have access to the CRM customers directory.", code = "permission_denied" };
+            }
+
             var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
             var limit = ClampLimit(GetInt(args, "limit", 10));
 
             var custQuery = _db.Customers.AsNoTracking().Where(c => c.TenantId == tenantId && !c.IsDeleted);
             var siteQuery = _db.Sites.AsNoTracking().Where(s => s.TenantId == tenantId && !s.IsDeleted);
+
+            if (!await CanViewAllCustomersAsync())
+            {
+                var (myCustomerIds, mySiteIds) = await GetSalesmanVisibleCustomerAndSiteIdsAsync(tenantId, userId, ct);
+                custQuery = custQuery.Where(c => myCustomerIds.Contains(c.Id));
+                siteQuery = siteQuery.Where(s => mySiteIds.Contains(s.Id));
+            }
 
             if (!string.IsNullOrWhiteSpace(queryText))
             {
@@ -505,6 +787,11 @@ namespace FieldZenPro.Infrastructure.AI
         private async Task<object> QueryWorkOrdersAsync(JsonElement args, CancellationToken ct)
         {
             var (tenantId, userId, _) = RequireContext();
+            if (!await CanAccessWorkOrdersToolAsync())
+            {
+                return new { error = "Permission denied: Your role does not have access to field work orders.", code = "permission_denied" };
+            }
+
             var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
             var status = GetStr(args, "status").Trim();
             var limit = ClampLimit(GetInt(args, "limit", 10));
@@ -551,6 +838,11 @@ namespace FieldZenPro.Infrastructure.AI
         private async Task<object> QueryInventoryAndStoreAsync(JsonElement args, CancellationToken ct)
         {
             var (tenantId, _, _) = RequireContext();
+            if (!await CanAccessInventoryToolAsync())
+            {
+                return new { error = "Permission denied: Your role does not have access to warehouse stock or store tools.", code = "permission_denied" };
+            }
+
             var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
             var lowStockOnly = GetBool(args, "lowStockOnly");
 
@@ -647,6 +939,184 @@ namespace FieldZenPro.Infrastructure.AI
                 .ToListAsync(ct);
 
             return new { count = invoices.Count, invoices };
+        }
+
+        private async Task<object> QuerySalesLeadsAndBoqsAsync(JsonElement args, CancellationToken ct)
+        {
+            var (tenantId, userId, _) = RequireContext();
+            if (!await CanViewSalesLeadsAsync())
+            {
+                return new { error = "Permission denied: Your role does not have access to sales leads or BOQ submittals.", code = "permission_denied" };
+            }
+
+            var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
+            var status = GetStr(args, "status").Trim();
+            var limit = ClampLimit(GetInt(args, "limit", 10));
+
+            var query = _db.SalesLeads.AsNoTracking()
+                .Where(l => l.TenantId == tenantId && !l.IsDeleted);
+
+            bool canViewAllLeads = await IsExecutiveAsync() ||
+                                   HasAnyRole(Roles.RegionalHead, Roles.Estimation) ||
+                                   await HasCapAsync(Capabilities.SalesTeamView) ||
+                                   await HasCapAsync(Capabilities.QuotationsApprove);
+
+            if (!canViewAllLeads)
+            {
+                if (HasAnyRole(Roles.Salesman))
+                {
+                    query = query.Where(l => l.SalesmanUserId == userId);
+                }
+                else
+                {
+                    query = query.Where(l => l.AssignedEstimatorId == userId || l.SalesmanUserId == userId);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(queryText))
+            {
+                query = query.Where(l =>
+                    (l.LeadNumber != null && l.LeadNumber.ToLower().Contains(queryText)) ||
+                    (l.Notes != null && l.Notes.ToLower().Contains(queryText)) ||
+                    (l.Customer != null && l.Customer.Name != null && l.Customer.Name.ToLower().Contains(queryText)) ||
+                    (l.Customer != null && l.Customer.CompanyName != null && l.Customer.CompanyName.ToLower().Contains(queryText)) ||
+                    (l.Site != null && l.Site.Name != null && l.Site.Name.ToLower().Contains(queryText)));
+            }
+
+            if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status, "all", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.Equals(status, "pending_quotation", StringComparison.OrdinalIgnoreCase))
+                {
+                    query = query.Where(l => l.QuotationId == null);
+                }
+                else if (Enum.TryParse<LeadStatus>(status, true, out var parsedStatus))
+                {
+                    query = query.Where(l => l.Status == parsedStatus);
+                }
+            }
+
+            var leads = await query
+                .OrderByDescending(l => l.Id)
+                .Take(limit)
+                .Select(l => new
+                {
+                    id = l.Id,
+                    leadNumber = l.LeadNumber,
+                    status = l.Status.ToString(),
+                    customerName = l.Customer != null
+                        ? (!string.IsNullOrEmpty(l.Customer.CompanyName) ? l.Customer.CompanyName : l.Customer.Name)
+                        : "Unknown",
+                    siteName = l.Site != null ? l.Site.Name : null,
+                    salesmanName = l.SalesmanUser != null ? l.SalesmanUser.FullName : null,
+                    hasBoq = !string.IsNullOrEmpty(l.BOQFileUrl) || !string.IsNullOrEmpty(l.DrawingsFileUrl),
+                    quotationId = l.QuotationId,
+                    notes = l.Notes,
+                    createdAt = l.CreatedAt
+                })
+                .ToListAsync(ct);
+
+            return new { count = leads.Count, leads };
+        }
+
+        private async Task<object> QueryProcurementAndPosAsync(JsonElement args, CancellationToken ct)
+        {
+            var (tenantId, _, _) = RequireContext();
+            if (!await CanViewProcurementAsync())
+            {
+                return new { error = "Permission denied: Your role does not have access to procurement requisitions or purchase orders.", code = "permission_denied" };
+            }
+
+            var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
+            var limit = ClampLimit(GetInt(args, "limit", 10));
+
+            var reqQuery = _db.ProcurementRequests.AsNoTracking()
+                .Where(p => p.TenantId == tenantId);
+            var poQuery = _db.PurchaseOrders.AsNoTracking()
+                .Where(po => po.TenantId == tenantId && !po.IsDeleted);
+
+            if (!string.IsNullOrWhiteSpace(queryText))
+            {
+                reqQuery = reqQuery.Where(p =>
+                    (p.ProcurementNumber != null && p.ProcurementNumber.ToLower().Contains(queryText)) ||
+                    (p.SupervisorName != null && p.SupervisorName.ToLower().Contains(queryText)) ||
+                    (p.Status != null && p.Status.ToLower().Contains(queryText)));
+
+                poQuery = poQuery.Where(po =>
+                    (po.PONumber != null && po.PONumber.ToLower().Contains(queryText)) ||
+                    (po.Vendor != null && po.Vendor.Name != null && po.Vendor.Name.ToLower().Contains(queryText)));
+            }
+
+            var requisitions = await reqQuery
+                .OrderByDescending(p => p.Id)
+                .Take(limit)
+                .Select(p => new
+                {
+                    id = p.Id,
+                    procurementNumber = p.ProcurementNumber,
+                    supervisorName = p.SupervisorName,
+                    siteName = p.Site != null ? p.Site.Name : null,
+                    status = p.Status,
+                    createdAt = p.CreatedAt
+                })
+                .ToListAsync(ct);
+
+            var purchaseOrders = await poQuery
+                .OrderByDescending(po => po.Id)
+                .Take(limit)
+                .Select(po => new
+                {
+                    id = po.Id,
+                    poNumber = po.PONumber,
+                    vendorName = po.Vendor != null ? po.Vendor.Name : "Vendor",
+                    status = po.Status.ToString(),
+                    totalAmount = po.TotalAmount,
+                    orderDate = po.OrderDate
+                })
+                .ToListAsync(ct);
+
+            return new { requisitions, purchaseOrders };
+        }
+
+        private async Task<object> QueryChequesAndTreasuryAsync(JsonElement args, CancellationToken ct)
+        {
+            var (tenantId, _, _) = RequireContext();
+            if (!await CanViewChequesAndTreasuryAsync())
+            {
+                return new { error = "Permission denied: Your role does not have access to cheque ledgers or treasury balances.", code = "permission_denied" };
+            }
+
+            var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
+            var limit = ClampLimit(GetInt(args, "limit", 10));
+
+            var query = _db.Cheques.AsNoTracking()
+                .Where(c => c.TenantId == tenantId && !c.IsDeleted);
+
+            if (!string.IsNullOrWhiteSpace(queryText))
+            {
+                query = query.Where(c =>
+                    (c.ChequeNumber != null && c.ChequeNumber.ToLower().Contains(queryText)) ||
+                    (c.BankName != null && c.BankName.ToLower().Contains(queryText)) ||
+                    (c.AccountName != null && c.AccountName.ToLower().Contains(queryText)));
+            }
+
+            var cheques = await query
+                .OrderByDescending(c => c.Id)
+                .Take(limit)
+                .Select(c => new
+                {
+                    id = c.Id,
+                    chequeNumber = c.ChequeNumber,
+                    bankName = c.BankName,
+                    accountName = c.AccountName,
+                    initialAmount = c.InitialAmount,
+                    disbursedAmount = c.Payments.Sum(p => (decimal?)p.ReleasedAmount) ?? 0m,
+                    remainingBalance = c.InitialAmount - (c.Payments.Sum(p => (decimal?)p.ReleasedAmount) ?? 0m),
+                    isActive = c.IsActive,
+                    createdAt = c.CreatedAt
+                })
+                .ToListAsync(ct);
+
+            return new { count = cheques.Count, cheques };
         }
 
         // ── WRITE PROPOSAL TOOLS (NEVER mutate domain tables directly!) ──────────
@@ -750,6 +1220,15 @@ namespace FieldZenPro.Infrastructure.AI
             }
 
             var customerId = GetInt(args, "customerId", 0);
+            if (customerId > 0 && !await CanViewAllCustomersAsync() && HasAnyRole(Roles.Salesman))
+            {
+                var (myCustomerIds, _) = await GetSalesmanVisibleCustomerAndSiteIdsAsync(tenantId, userId, ct);
+                if (!myCustomerIds.Contains(customerId))
+                {
+                    return new { error = "Permission denied: You can only create quotations for your own assigned clients.", code = "permission_denied" };
+                }
+            }
+
             var quoteHeadline = GetStr(args, "quoteHeadline").Trim();
             if (string.IsNullOrWhiteSpace(quoteHeadline))
                 quoteHeadline = "Draft Quotation";
@@ -790,6 +1269,53 @@ namespace FieldZenPro.Infrastructure.AI
 
             var summary = $"Create draft quotation '{Truncate(quoteHeadline, 180)}' ({itemsList.Count} item(s))";
             return await SavePendingProposalAsync(tenantId, userId, "CREATE_DRAFT_QUOTATION", summary, payload, ct);
+        }
+
+        private async Task<object> ProposeUpdateAiQuotaAsync(JsonElement args, CancellationToken ct)
+        {
+            var (tenantId, userId, _) = RequireContext();
+            if (!await IsCeoAsync())
+            {
+                return new { error = "Permission denied: Only the CEO can modify company or role AI usage limits.", code = "permission_denied" };
+            }
+
+            int? companyQuota = GetNullableInt(args, "companyMonthlyQuota");
+            if (!companyQuota.HasValue && args.ValueKind == JsonValueKind.Object &&
+                args.TryGetProperty("companyMonthlyQuota", out var cqEl) &&
+                cqEl.ValueKind == JsonValueKind.Number && cqEl.TryGetInt32(out int zeroQuota) && zeroQuota == 0)
+            {
+                companyQuota = 0;
+            }
+
+            int? salesmanLimit = GetNullableInt(args, "salesmanMonthlyLimit");
+            int? estimationLimit = GetNullableInt(args, "estimationMonthlyLimit");
+            int? otherStaffLimit = GetNullableInt(args, "otherStaffMonthlyLimit");
+            bool? aiEnabled = args.ValueKind == JsonValueKind.Object && args.TryGetProperty("aiEnabled", out var enEl) &&
+                              (enEl.ValueKind == JsonValueKind.True || enEl.ValueKind == JsonValueKind.False)
+                ? enEl.GetBoolean()
+                : null;
+
+            var payload = new
+            {
+                companyMonthlyQuota = companyQuota,
+                salesmanMonthlyLimit = salesmanLimit,
+                estimationMonthlyLimit = estimationLimit,
+                otherStaffMonthlyLimit = otherStaffLimit,
+                aiEnabled
+            };
+
+            var parts = new List<string>();
+            if (companyQuota.HasValue) parts.Add($"company limit = {companyQuota.Value}/mo");
+            if (salesmanLimit.HasValue) parts.Add($"salesman cap = {salesmanLimit.Value}/mo");
+            if (estimationLimit.HasValue) parts.Add($"estimator cap = {estimationLimit.Value}/mo");
+            if (otherStaffLimit.HasValue) parts.Add($"staff cap = {otherStaffLimit.Value}/mo");
+            if (aiEnabled.HasValue) parts.Add(aiEnabled.Value ? "AI = Enabled" : "AI = Paused");
+
+            var summary = parts.Count > 0
+                ? $"Update Zen AI limits ({string.Join(", ", parts)})"
+                : "Update Zen AI monthly usage limits";
+
+            return await SavePendingProposalAsync(tenantId, userId, "UPDATE_AI_QUOTA", summary, payload, ct);
         }
 
         private async Task<object> SavePendingProposalAsync(
@@ -850,6 +1376,7 @@ namespace FieldZenPro.Infrastructure.AI
                     "CREATE_ARF" => await ExecuteCreateArfAsync(tenantId, userId, payload, ct),
                     "CREATE_WORK_ORDER" => await ExecuteCreateWorkOrderAsync(tenantId, payload, ct),
                     "CREATE_DRAFT_QUOTATION" => await ExecuteCreateDraftQuotationAsync(tenantId, payload, ct),
+                    "UPDATE_AI_QUOTA" => await ExecuteUpdateAiQuotaAsync(tenantId, userId, payload, ct),
                     _ => throw new InvalidOperationException($"Unsupported proposal actionType '{proposal.ActionType}'.")
                 };
 
@@ -1059,10 +1586,36 @@ namespace FieldZenPro.Infrastructure.AI
             if (!await CanCreateQuotationsAsync())
                 throw new UnauthorizedAccessException("Permission denied to create quotations.");
 
+            var (_, userId, _) = RequireContext();
+            bool canViewAllCust = await CanViewAllCustomersAsync();
+            HashSet<int>? salesmanCustIds = null;
+            if (!canViewAllCust && HasAnyRole(Roles.Salesman))
+            {
+                (salesmanCustIds, _) = await GetSalesmanVisibleCustomerAndSiteIdsAsync(tenantId, userId, ct);
+            }
+
             int customerId = GetInt(payload, "customerId", 0);
+            if (customerId > 0 && salesmanCustIds != null && !salesmanCustIds.Contains(customerId))
+            {
+                throw new UnauthorizedAccessException("Permission denied: You can only create quotations for your own assigned clients.");
+            }
+
             if (customerId <= 0 || !await _db.Customers.AnyAsync(c => c.Id == customerId && c.TenantId == tenantId && !c.IsDeleted, ct))
             {
-                var firstCustomer = await _db.Customers.FirstOrDefaultAsync(c => c.TenantId == tenantId && !c.IsDeleted, ct);
+                Customer? firstCustomer = null;
+                if (salesmanCustIds != null)
+                {
+                    if (salesmanCustIds.Count > 0)
+                    {
+                        firstCustomer = await _db.Customers.FirstOrDefaultAsync(
+                            c => c.TenantId == tenantId && !c.IsDeleted && salesmanCustIds.Contains(c.Id), ct);
+                    }
+                }
+                else
+                {
+                    firstCustomer = await _db.Customers.FirstOrDefaultAsync(c => c.TenantId == tenantId && !c.IsDeleted, ct);
+                }
+
                 if (firstCustomer != null)
                 {
                     customerId = firstCustomer.Id;
@@ -1135,9 +1688,80 @@ namespace FieldZenPro.Infrastructure.AI
             };
         }
 
+        private async Task<object> ExecuteUpdateAiQuotaAsync(int tenantId, string userId, JsonElement payload, CancellationToken ct)
+        {
+            if (!await IsCeoAsync())
+                throw new UnauthorizedAccessException("Only the CEO can update Zen AI usage limits.");
+
+            var tenant = await _db.Tenants.FirstOrDefaultAsync(t => t.Id == tenantId, ct)
+                ?? throw new KeyNotFoundException("Company tenant not found.");
+
+            if (payload.TryGetProperty("companyMonthlyQuota", out var cqEl) && cqEl.ValueKind == JsonValueKind.Number && cqEl.TryGetInt32(out int nextQuota))
+            {
+                tenant.AiMonthlyQuota = Math.Clamp(nextQuota, 0, 100000);
+            }
+
+            var settingsEntity = await _db.TenantSettings.FirstOrDefaultAsync(s => s.TenantId == tenantId, ct);
+            if (settingsEntity == null)
+            {
+                await _branding.EnsureDefaultSettingsAsync(tenantId, tenant.CompanyName, tenant.CountryCode);
+                settingsEntity = await _db.TenantSettings.FirstOrDefaultAsync(s => s.TenantId == tenantId, ct);
+            }
+
+            TenantWorkflowRulesDto rules = new();
+            if (settingsEntity != null && !string.IsNullOrWhiteSpace(settingsEntity.WorkflowRulesJson))
+            {
+                try
+                {
+                    rules = JsonSerializer.Deserialize<TenantWorkflowRulesDto>(
+                        settingsEntity.WorkflowRulesJson,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new TenantWorkflowRulesDto();
+                }
+                catch { }
+            }
+
+            var gov = rules.AiGovernance ?? new TenantAiGovernanceDto();
+            if (payload.TryGetProperty("salesmanMonthlyLimit", out var slEl) && slEl.ValueKind == JsonValueKind.Number && slEl.TryGetInt32(out int sl))
+                gov.SalesmanMonthlyLimit = Math.Clamp(sl, 0, 50000);
+            if (payload.TryGetProperty("estimationMonthlyLimit", out var elEl) && elEl.ValueKind == JsonValueKind.Number && elEl.TryGetInt32(out int est))
+                gov.EstimationMonthlyLimit = Math.Clamp(est, 0, 50000);
+            if (payload.TryGetProperty("otherStaffMonthlyLimit", out var olEl) && olEl.ValueKind == JsonValueKind.Number && olEl.TryGetInt32(out int oth))
+                gov.OtherStaffMonthlyLimit = Math.Clamp(oth, 0, 50000);
+            if (payload.TryGetProperty("aiEnabled", out var enEl) && (enEl.ValueKind == JsonValueKind.True || enEl.ValueKind == JsonValueKind.False))
+                gov.AiEnabled = enEl.GetBoolean();
+
+            rules.AiGovernance = gov;
+            if (settingsEntity != null)
+            {
+                settingsEntity.WorkflowRulesJson = JsonSerializer.Serialize(rules);
+            }
+
+            _db.AuditLogs.Add(new AuditLog
+            {
+                TenantId = tenantId,
+                EntityName = "ZenAiGovernance",
+                EntityId = tenantId,
+                Action = "Updated",
+                UserId = userId,
+                Details = $"CEO updated AI monthly limits (Company={tenant.AiMonthlyQuota}, Salesman={gov.SalesmanMonthlyLimit}, Estimation={gov.EstimationMonthlyLimit}, Staff={gov.OtherStaffMonthlyLimit}, Enabled={gov.AiEnabled})",
+                Timestamp = DateTime.UtcNow
+            });
+
+            await _db.SaveChangesAsync(ct);
+            _branding.InvalidateCache(tenantId);
+
+            return new
+            {
+                id = tenantId,
+                number = $"{tenant.AiMonthlyQuota}/mo",
+                title = "Zen AI Governance Limits",
+                path = "/dashboard"
+            };
+        }
+
         public static string DescribeToolCall(string toolName) => toolName switch
         {
-            "get_company_overview" => "Loaded company executive snapshot",
+            "get_company_overview" => "Loaded role-scoped workspace snapshot",
             "search_products_catalog" => "Searched product catalog",
             "search_quotations_and_history" => "Searched quotations & historical item prices",
             "query_arfs" => "Queried Amount Request Forms (ARFs)",
@@ -1146,10 +1770,14 @@ namespace FieldZenPro.Infrastructure.AI
             "query_work_orders" => "Queried service work orders",
             "query_inventory_and_store" => "Queried warehouse inventory & store tools",
             "query_sales_invoices" => "Checked tax sales invoices",
+            "query_sales_leads_and_boqs" => "Queried sales leads & BOQ submittals",
+            "query_procurement_and_pos" => "Queried procurement requisitions & purchase orders",
+            "query_cheques_and_treasury" => "Checked cheque ledger & treasury balances",
             "propose_create_customer" => "Prepared new customer proposal",
             "propose_create_arf" => "Prepared Amount Request Form proposal",
             "propose_create_work_order" => "Prepared work order dispatch proposal",
             "propose_create_draft_quotation" => "Prepared draft quotation proposal",
+            "propose_update_ai_quota" => "Prepared Zen AI monthly limit update",
             _ => $"Executed {toolName}"
         };
 
@@ -1379,28 +2007,110 @@ namespace FieldZenPro.Infrastructure.AI
                     },
                     required = new[] { "quoteHeadline", "items" }
                 }
+            ),
+            (
+                "query_sales_leads_and_boqs",
+                "Searches sales leads, client visits, and BOQ/drawing submittals visible to the current user.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        query = new { type = "string", description = "Lead number, customer name, site, or note keyword" },
+                        status = new { type = "string", description = "Optional status filter (e.g. New, InProgress, Closed, pending_quotation)" },
+                        limit = new { type = "integer", description = "Max results (default 10)" }
+                    }
+                }
+            ),
+            (
+                "query_procurement_and_pos",
+                "Searches procurement requisitions and vendor purchase orders (CEO, Director, Procurement, or Accounts Head only).",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        query = new { type = "string", description = "Procurement number, PO number, vendor, or status keyword" },
+                        limit = new { type = "integer", description = "Max results (default 10)" }
+                    }
+                }
+            ),
+            (
+                "query_cheques_and_treasury",
+                "Searches company cheques, disbursed ARF payments, and remaining cheque balances (CEO, Director, or Accounts only).",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        query = new { type = "string", description = "Cheque number, bank name, or account title" },
+                        limit = new { type = "integer", description = "Max results (default 10)" }
+                    }
+                }
+            ),
+            (
+                "propose_update_ai_quota",
+                "Creates a confirmation proposal to update monthly Zen AI usage limits for the company and staff roles (CEO only).",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        companyMonthlyQuota = new { type = "integer", description = "Total company monthly AI request limit" },
+                        salesmanMonthlyLimit = new { type = "integer", description = "Monthly AI request limit per Salesman" },
+                        estimationMonthlyLimit = new { type = "integer", description = "Monthly AI request limit per Estimation/Engineer user" },
+                        otherStaffMonthlyLimit = new { type = "integer", description = "Monthly AI request limit per other staff member" },
+                        aiEnabled = new { type = "boolean", description = "Set false to pause AI or true to enable AI" }
+                    }
+                }
             )
         };
 
-        public IReadOnlyList<object> GetGeminiToolDeclarations() =>
-            ToolSpecs.Select(t => (object)new
-            {
-                name = t.Name,
-                description = t.Description,
-                parameters = t.Parameters
-            }).ToList();
+        private bool IsToolDeclaredForCurrentUserSync(string toolName) => toolName switch
+        {
+            "get_company_overview" => true,
+            "search_products_catalog" => true,
+            "query_arfs" => true,
+            "query_expenses" => true,
+            "propose_create_arf" => true,
+            "search_quotations_and_history" => CanAccessQuotationsModuleSync(),
+            "query_customers_and_sites" => CanAccessCustomersToolSync(),
+            "query_work_orders" => CanAccessWorkOrdersToolSync(),
+            "query_inventory_and_store" => CanAccessInventoryToolSync(),
+            "query_sales_invoices" => CanViewSalesInvoicesSync(),
+            "query_sales_leads_and_boqs" => CanViewSalesLeadsSync(),
+            "query_procurement_and_pos" => CanViewProcurementSync(),
+            "query_cheques_and_treasury" => CanViewChequesAndTreasurySync(),
+            "propose_create_customer" => CanCreateCustomerSync(),
+            "propose_create_work_order" => CanCreateWorkOrderSync(),
+            "propose_create_draft_quotation" => CanCreateQuotationsSync(),
+            "propose_update_ai_quota" => IsCeoSync(),
+            _ => false
+        };
 
-        public IReadOnlyList<object> GetOpenAiToolDefinitions() =>
-            ToolSpecs.Select(t => (object)new
-            {
-                type = "function",
-                function = new
+        public IReadOnlyList<object> GetGeminiToolDeclarations() =>
+            ToolSpecs
+                .Where(t => IsToolDeclaredForCurrentUserSync(t.Name))
+                .Select(t => (object)new
                 {
                     name = t.Name,
                     description = t.Description,
                     parameters = t.Parameters
-                }
-            }).ToList();
+                }).ToList();
+
+        public IReadOnlyList<object> GetOpenAiToolDefinitions() =>
+            ToolSpecs
+                .Where(t => IsToolDeclaredForCurrentUserSync(t.Name))
+                .Select(t => (object)new
+                {
+                    type = "function",
+                    function = new
+                    {
+                        name = t.Name,
+                        description = t.Description,
+                        parameters = t.Parameters
+                    }
+                }).ToList();
 
         // ── JSON HELPERS ─────────────────────────────────────────────────────────
 

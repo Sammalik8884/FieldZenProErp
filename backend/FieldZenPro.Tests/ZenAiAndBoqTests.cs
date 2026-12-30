@@ -636,4 +636,228 @@ public class ZenAiAndBoqTests
         var (afterDelResp, _) = await _f.GetJsonAsync(client, $"/api/ai/conversations/{convId}", token);
         Assert.Equal(HttpStatusCode.NotFound, afterDelResp.StatusCode);
     }
+
+    [Fact]
+    public async Task Role_based_zen_ai_enforces_ceo_salesman_estimator_scopes_and_ceo_governance_limits()
+    {
+        var tenantId = await _f.CreateTenantAsync("Zen RBAC Governance Engineering");
+        var ceoEmail = FzpFactory.UniqueEmail("rbac.ceo");
+        var salesAEmail = FzpFactory.UniqueEmail("rbac.salesa");
+        var salesBEmail = FzpFactory.UniqueEmail("rbac.salesb");
+        var estEmail = FzpFactory.UniqueEmail("rbac.est");
+
+        var ceoId = await _f.CreateUserAsync(tenantId, ceoEmail, role: "CEO", fullName: "Chief Executive");
+        var salesAId = await _f.CreateUserAsync(tenantId, salesAEmail, role: "Salesman", fullName: "Salesman Alpha");
+        var salesBId = await _f.CreateUserAsync(tenantId, salesBEmail, role: "Salesman", fullName: "Salesman Bravo");
+        var estId = await _f.CreateUserAsync(tenantId, estEmail, role: "Estimation", fullName: "Lead Estimator");
+
+        using (var scope = _f.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+            var custA = new Customer { TenantId = tenantId, Name = "Alpha Solar Mills", CompanyName = "Alpha Solar Mills" };
+            var custB = new Customer { TenantId = tenantId, Name = "Bravo Private Refinery", CompanyName = "Bravo Private Refinery" };
+            db.Customers.AddRange(custA, custB);
+            await db.SaveChangesAsync();
+
+            var siteA = new Site { TenantId = tenantId, CustomerId = custA.Id, Name = "Alpha Plant Site", City = "Lahore", Address = "Industrial Zone" };
+            var siteB = new Site { TenantId = tenantId, CustomerId = custB.Id, Name = "Bravo Refinery Site", City = "Karachi", Address = "Port Qasim" };
+            db.Sites.AddRange(siteA, siteB);
+            await db.SaveChangesAsync();
+
+            var quoteA = new Quotation
+            {
+                TenantId = tenantId,
+                CustomerId = custA.Id,
+                SiteId = siteA.Id,
+                QuoteNumber = "QT-SALES-A-101",
+                QuoteHeadline = "Alpha Fire Hydrant Supply",
+                Status = QuotationStatus.Approved,
+                Currency = "PKR",
+                SubTotal = 180000m,
+                GrandTotal = 180000m,
+                CreatedByUserId = salesAId,
+                ValidUntil = DateTime.UtcNow.AddDays(30),
+                IssueDate = DateTime.UtcNow,
+                ExpiryDate = DateTime.UtcNow.AddDays(30)
+            };
+            var quoteB = new Quotation
+            {
+                TenantId = tenantId,
+                CustomerId = custB.Id,
+                SiteId = siteB.Id,
+                QuoteNumber = "QT-SALES-B-SECRET-202",
+                QuoteHeadline = "Bravo Confidential Suppression",
+                Status = QuotationStatus.Approved,
+                Currency = "PKR",
+                SubTotal = 950000m,
+                GrandTotal = 950000m,
+                CreatedByUserId = salesBId,
+                ValidUntil = DateTime.UtcNow.AddDays(30),
+                IssueDate = DateTime.UtcNow,
+                ExpiryDate = DateTime.UtcNow.AddDays(30)
+            };
+            db.Quotations.AddRange(quoteA, quoteB);
+            await db.SaveChangesAsync();
+
+            db.SalesLeads.AddRange(
+                new SalesLead
+                {
+                    TenantId = tenantId,
+                    LeadNumber = "LD-ALPHA-01",
+                    CustomerId = custA.Id,
+                    SiteId = siteA.Id,
+                    SalesmanUserId = salesAId,
+                    QuotationId = quoteA.Id,
+                    Status = LeadStatus.New
+                },
+                new SalesLead
+                {
+                    TenantId = tenantId,
+                    LeadNumber = "LD-BRAVO-SECRET-02",
+                    CustomerId = custB.Id,
+                    SiteId = siteB.Id,
+                    SalesmanUserId = salesBId,
+                    QuotationId = quoteB.Id,
+                    Status = LeadStatus.New
+                });
+
+            db.SalesInvoices.Add(new SalesInvoice
+            {
+                TenantId = tenantId,
+                InvoiceNumber = "INV-CEO-ONLY-900",
+                CustomerName = "Bravo Private Refinery",
+                GrandTotal = 1200000m,
+                InvoiceDate = DateTime.UtcNow
+            });
+
+            db.Cheques.Add(new Cheque
+            {
+                TenantId = tenantId,
+                ChequeNumber = "CHQ-TREASURY-555",
+                BankName = "Meezan Corporate",
+                AccountName = "HQ Treasury",
+                AccountNumber = "00112233",
+                InitialAmount = 500000m,
+                IsActive = true
+            });
+
+            db.ProcurementRequests.Add(new FieldZenPro.Domain.Entities.Procurement.ProcurementRequest
+            {
+                TenantId = tenantId,
+                ProcurementNumber = "PR-SECRET-777",
+                SupervisorName = "Site Eng",
+                SupervisorEmail = "eng@test.local",
+                Status = "PendingPDApproval"
+            });
+
+            await db.SaveChangesAsync();
+        }
+
+        using var client = _f.CreateClient();
+        var tokenCeo = await LoginAsync(client, ceoEmail);
+        var tokenSalesA = await LoginAsync(client, salesAEmail);
+        var tokenEst = await LoginAsync(client, estEmail);
+
+        // 1. Salesman A ONLY sees their own leads, customers, and quotes — NEVER Salesman B's, Invoices, Cheques, or Procurement!
+        var (salesResp, salesBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Show my leads, customers, quotations, sales invoices, cheques, and procurement"
+        }, tokenSalesA);
+        Assert.Equal(HttpStatusCode.OK, salesResp.StatusCode);
+        var salesReply = salesBody.Str("reply");
+        Assert.Contains("LD-ALPHA-01", salesReply);
+        Assert.Contains("Alpha Solar Mills", salesReply);
+        Assert.Contains("QT-SALES-A-101", salesReply);
+        Assert.DoesNotContain("LD-BRAVO-SECRET-02", salesReply);
+        Assert.DoesNotContain("Bravo Private Refinery", salesReply);
+        Assert.DoesNotContain("QT-SALES-B-SECRET-202", salesReply);
+        Assert.DoesNotContain("INV-CEO-ONLY-900", salesReply);
+        Assert.DoesNotContain("CHQ-TREASURY-555", salesReply);
+        Assert.DoesNotContain("PR-SECRET-777", salesReply);
+        Assert.Contains("Permission denied", salesReply, StringComparison.OrdinalIgnoreCase);
+
+        // 2. Estimation Engineer CAN search historical quotations & leads for BOQ pricing, but CANNOT access SalesInvoices, Cheques, Procurement, or Create Customer!
+        var (estResp, estBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Show quotations, sales invoices, cheques, and procurement"
+        }, tokenEst);
+        Assert.Equal(HttpStatusCode.OK, estResp.StatusCode);
+        var estReply = estBody.Str("reply");
+        Assert.Contains("QT-SALES-A-101", estReply);
+        Assert.Contains("QT-SALES-B-SECRET-202", estReply);
+        Assert.DoesNotContain("INV-CEO-ONLY-900", estReply);
+        Assert.DoesNotContain("CHQ-TREASURY-555", estReply);
+        Assert.DoesNotContain("PR-SECRET-777", estReply);
+        Assert.Contains("Permission denied", estReply, StringComparison.OrdinalIgnoreCase);
+
+        var (estCreateCustResp, estCreateCustBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "create customer \"Unauthorized Estimator Client\""
+        }, tokenEst);
+        Assert.Equal(HttpStatusCode.OK, estCreateCustResp.StatusCode);
+        Assert.Contains("Permission denied", estCreateCustBody.Str("reply"), StringComparison.OrdinalIgnoreCase);
+
+        // 3. Non-CEO roles get 403 Forbidden on /api/ai/governance
+        var (salesGovGet, _) = await _f.GetJsonAsync(client, "/api/ai/governance", tokenSalesA);
+        Assert.Equal(HttpStatusCode.Forbidden, salesGovGet.StatusCode);
+
+        using var estPutReq = new HttpRequestMessage(HttpMethod.Put, "/api/ai/governance")
+        {
+            Content = System.Net.Http.Json.JsonContent.Create(new
+            {
+                aiEnabled = true,
+                companyMonthlyQuota = 9999,
+                salesmanMonthlyLimit = 999,
+                estimationMonthlyLimit = 999,
+                otherStaffMonthlyLimit = 999
+            })
+        };
+        estPutReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenEst);
+        var estPutResp = await client.SendAsync(estPutReq);
+        Assert.Equal(HttpStatusCode.Forbidden, estPutResp.StatusCode);
+
+        // 4. CEO sees EVERYTHING (Invoices, Cheques, Procurement, Quotations, Leads) and controls Role Monthly AI Limits!
+        var (ceoAllResp, ceoAllBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Show leads, quotations, sales invoices, cheques, and procurement"
+        }, tokenCeo);
+        Assert.Equal(HttpStatusCode.OK, ceoAllResp.StatusCode);
+        var ceoAllReply = ceoAllBody.Str("reply");
+        Assert.Contains("INV-CEO-ONLY-900", ceoAllReply);
+        Assert.Contains("CHQ-TREASURY-555", ceoAllReply);
+        Assert.Contains("PR-SECRET-777", ceoAllReply);
+        Assert.Contains("QT-SALES-B-SECRET-202", ceoAllReply);
+
+        // CEO caps Salesman role at 1 monthly request (Salesman A has already used 1 request above!)
+        using var ceoPutReq = new HttpRequestMessage(HttpMethod.Put, "/api/ai/governance")
+        {
+            Content = System.Net.Http.Json.JsonContent.Create(new
+            {
+                aiEnabled = true,
+                companyMonthlyQuota = 500,
+                salesmanMonthlyLimit = 1,
+                estimationMonthlyLimit = 200,
+                otherStaffMonthlyLimit = 75
+            })
+        };
+        ceoPutReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenCeo);
+        var ceoPutResp = await client.SendAsync(ceoPutReq);
+        Assert.Equal(HttpStatusCode.OK, ceoPutResp.StatusCode);
+
+        // Salesman A's next request is immediately blocked with 429 ai_role_limit_exceeded!
+        var (salesCappedResp, salesCappedBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Show my leads"
+        }, tokenSalesA);
+        Assert.Equal(HttpStatusCode.TooManyRequests, salesCappedResp.StatusCode);
+        Assert.Equal("ai_role_limit_exceeded", salesCappedBody.Str("code"));
+
+        // Meanwhile CEO is still completely unrestricted up to company quota!
+        var (ceoStillOkResp, _) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Show cheques"
+        }, tokenCeo);
+        Assert.Equal(HttpStatusCode.OK, ceoStillOkResp.StatusCode);
+    }
 }

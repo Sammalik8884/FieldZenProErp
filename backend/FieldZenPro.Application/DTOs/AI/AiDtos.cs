@@ -14,12 +14,22 @@ namespace FieldZenPro.Application.DTOs.AI
     {
         public int MonthlyQuota { get; }
         public int MonthlyUsed { get; }
+        public string ErrorCode { get; }
 
         public AiQuotaExceededException(int monthlyQuota, int monthlyUsed)
             : base($"Monthly AI request quota ({monthlyQuota}) exceeded for your company plan.")
         {
             MonthlyQuota = monthlyQuota;
             MonthlyUsed = monthlyUsed;
+            ErrorCode = "ai_quota_exceeded";
+        }
+
+        public AiQuotaExceededException(int monthlyQuota, int monthlyUsed, string errorCode, string customMessage)
+            : base(customMessage)
+        {
+            MonthlyQuota = monthlyQuota;
+            MonthlyUsed = monthlyUsed;
+            ErrorCode = string.IsNullOrWhiteSpace(errorCode) ? "ai_quota_exceeded" : errorCode;
         }
     }
 
@@ -28,6 +38,10 @@ namespace FieldZenPro.Application.DTOs.AI
         public bool Configured { get; set; }
         public string Provider { get; set; } = string.Empty;
         public string Model { get; set; } = string.Empty;
+        public string VisionModel { get; set; } = string.Empty;
+        public bool AiEnabled { get; set; } = true;
+        public bool IsCeo { get; set; }
+        public string RoleScope { get; set; } = string.Empty;
         public bool BoqSpreadsheetReady { get; set; } = true;
         public bool BoqMediaReady { get; set; }
         public string CompanyName { get; set; } = string.Empty;
@@ -37,7 +51,48 @@ namespace FieldZenPro.Application.DTOs.AI
         public int UsedThisMonth { get; set; }
         public int RemainingQuota { get; set; }
         public int RemainingThisMonth { get; set; }
+        public int? UserMonthlyLimit { get; set; }
+        public int UserUsedThisMonth { get; set; }
+        public int EffectiveRemainingThisMonth { get; set; }
         public string YearMonth { get; set; } = string.Empty;
+    }
+
+    public class AiUserUsageItemDto
+    {
+        public string UserId { get; set; } = string.Empty;
+        public string FullName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string PrimaryRole { get; set; } = string.Empty;
+        public int RequestsUsed { get; set; }
+        public int? RoleMonthlyLimit { get; set; }
+    }
+
+    public class AiGovernanceSummaryDto
+    {
+        public bool Configured { get; set; }
+        public string Provider { get; set; } = string.Empty;
+        public string ChatModel { get; set; } = string.Empty;
+        public string VisionModel { get; set; } = string.Empty;
+        public bool AiEnabled { get; set; } = true;
+        public string YearMonth { get; set; } = string.Empty;
+        public int CompanyMonthlyQuota { get; set; }
+        public int CompanyMonthlyUsed { get; set; }
+        public int CompanyRemaining { get; set; }
+        public long PromptTokens { get; set; }
+        public long CompletionTokens { get; set; }
+        public int SalesmanMonthlyLimit { get; set; } = 100;
+        public int EstimationMonthlyLimit { get; set; } = 200;
+        public int OtherStaffMonthlyLimit { get; set; } = 75;
+        public List<AiUserUsageItemDto> UserBreakdown { get; set; } = new();
+    }
+
+    public class UpdateAiGovernanceRequestDto
+    {
+        public bool AiEnabled { get; set; } = true;
+        public int CompanyMonthlyQuota { get; set; } = 500;
+        public int SalesmanMonthlyLimit { get; set; } = 100;
+        public int EstimationMonthlyLimit { get; set; } = 200;
+        public int OtherStaffMonthlyLimit { get; set; } = 75;
     }
 
     public class AiConversationSummaryDto

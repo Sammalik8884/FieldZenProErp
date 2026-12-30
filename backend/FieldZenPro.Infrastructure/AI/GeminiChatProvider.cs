@@ -26,6 +26,65 @@ namespace FieldZenPro.Infrastructure.AI
         public string ModelName => _options.ResolvedModel;
         public bool IsConfigured => _options.IsConfigured;
 
+        private static bool IsTransientOrModelFallbackStatus(int statusCode) =>
+            statusCode == 404 || statusCode == 429 || statusCode == 500 || statusCode == 502 || statusCode == 503 || statusCode == 504;
+
+        private async Task<string> SendGenerateContentWithFallbackAsync(
+            HttpClient client,
+            IReadOnlyList<string> candidateModels,
+            Func<string, object> buildPayload,
+            string operationLabel,
+            CancellationToken ct)
+        {
+            var models = candidateModels.Count > 0 ? candidateModels : new[] { ModelName };
+            Exception? lastException = null;
+            int lastStatus = 0;
+
+            for (int i = 0; i < models.Count; i++)
+            {
+                var candidate = models[i];
+                bool hasNext = i < models.Count - 1;
+                var url = $"{_options.ResolvedBaseUrl}/models/{Uri.EscapeDataString(candidate)}:generateContent?key={Uri.EscapeDataString(_options.ApiKey)}";
+                var reqJson = JsonSerializer.Serialize(buildPayload(candidate));
+
+                try
+                {
+                    using var httpReq = new HttpRequestMessage(HttpMethod.Post, url)
+                    {
+                        Content = new StringContent(reqJson, Encoding.UTF8, "application/json")
+                    };
+
+                    using var resp = await client.SendAsync(httpReq, ct);
+                    var respBody = await resp.Content.ReadAsStringAsync(ct);
+                    if (resp.IsSuccessStatusCode)
+                    {
+                        return respBody;
+                    }
+
+                    lastStatus = (int)resp.StatusCode;
+                    if (hasNext && IsTransientOrModelFallbackStatus(lastStatus))
+                    {
+                        continue;
+                    }
+
+                    throw new InvalidOperationException($"Gemini {operationLabel} failed ({lastStatus}).");
+                }
+                catch (OperationCanceledException ex) when (!ct.IsCancellationRequested && hasNext)
+                {
+                    lastException = ex;
+                }
+                catch (HttpRequestException ex) when (hasNext)
+                {
+                    lastException = ex;
+                }
+            }
+
+            if (lastException != null)
+                throw new InvalidOperationException($"Gemini {operationLabel} failed across fallback models: {lastException.Message}", lastException);
+
+            throw new InvalidOperationException($"Gemini {operationLabel} failed ({lastStatus}).");
+        }
+
         public async Task<AiChatCompletionResult> CompleteChatAsync(
             string systemInstruction,
             IReadOnlyList<AiChatTurnMessage> history,
@@ -36,7 +95,7 @@ namespace FieldZenPro.Infrastructure.AI
                 throw new AiNotConfiguredException();
 
             var client = _httpClientFactory.CreateClient(AiOptions.HttpClientName);
-            var url = $"{_options.ResolvedBaseUrl}/models/{Uri.EscapeDataString(ModelName)}:generateContent?key={Uri.EscapeDataString(_options.ApiKey)}";
+            var candidateModels = _options.GetGeminiChatModelFallbacks();
 
             var contents = new List<object>();
             foreach (var msg in history)
@@ -82,18 +141,12 @@ namespace FieldZenPro.Infrastructure.AI
                     };
                 }
 
-                var reqJson = JsonSerializer.Serialize(requestObj);
-                using var httpReq = new HttpRequestMessage(HttpMethod.Post, url)
-                {
-                    Content = new StringContent(reqJson, Encoding.UTF8, "application/json")
-                };
-
-                using var resp = await client.SendAsync(httpReq, ct);
-                var respBody = await resp.Content.ReadAsStringAsync(ct);
-                if (!resp.IsSuccessStatusCode)
-                {
-                    throw new InvalidOperationException($"Gemini API request failed ({(int)resp.StatusCode}).");
-                }
+                var respBody = await SendGenerateContentWithFallbackAsync(
+                    client,
+                    candidateModels,
+                    _ => requestObj,
+                    "API request",
+                    ct);
 
                 using var doc = JsonDocument.Parse(respBody);
                 var root = doc.RootElement;
@@ -211,7 +264,7 @@ namespace FieldZenPro.Infrastructure.AI
                 throw new AiNotConfiguredException();
 
             var client = _httpClientFactory.CreateClient(AiOptions.HttpClientName);
-            var url = $"{_options.ResolvedBaseUrl}/models/{Uri.EscapeDataString(ModelName)}:generateContent?key={Uri.EscapeDataString(_options.ApiKey)}";
+            var candidateModels = _options.GetGeminiVisionModelFallbacks();
 
             var prompt =
                 "Extract every Bill of Quantities (BOQ) line item from this document or image. " +
@@ -219,45 +272,53 @@ namespace FieldZenPro.Infrastructure.AI
                 "Return ONLY a valid JSON array of objects with exact keys: " +
                 "[{\"referenceNumber\":\"1.1\",\"description\":\"Full item description\",\"unit\":\"Nos\",\"quantity\":1}].";
 
-            var payload = new
-            {
-                contents = new[]
+            var base64Data = Convert.ToBase64String(bytes);
+            var resolvedMime = string.IsNullOrWhiteSpace(mimeType) ? "application/octet-stream" : mimeType;
+
+            var respBody = await SendGenerateContentWithFallbackAsync(
+                client,
+                candidateModels,
+                model =>
                 {
-                    new
-                    {
-                        role = "user",
-                        parts = new object[]
+                    object genConfig = model.StartsWith("gemini-4-", StringComparison.OrdinalIgnoreCase)
+                        ? new
                         {
-                            new { text = prompt },
+                            temperature = 0.1,
+                            responseMimeType = "application/json",
+                            thinkingConfig = new { thinkingLevel = "MINIMAL" }
+                        }
+                        : new
+                        {
+                            temperature = 0.1,
+                            responseMimeType = "application/json"
+                        };
+
+                    return new
+                    {
+                        contents = new[]
+                        {
                             new
                             {
-                                inline_data = new
+                                role = "user",
+                                parts = new object[]
                                 {
-                                    mime_type = string.IsNullOrWhiteSpace(mimeType) ? "application/octet-stream" : mimeType,
-                                    data = Convert.ToBase64String(bytes)
+                                    new { text = prompt },
+                                    new
+                                    {
+                                        inline_data = new
+                                        {
+                                            mime_type = resolvedMime,
+                                            data = base64Data
+                                        }
+                                    }
                                 }
                             }
-                        }
-                    }
+                        },
+                        generationConfig = genConfig
+                    };
                 },
-                generationConfig = new
-                {
-                    temperature = 0.1,
-                    responseMimeType = "application/json"
-                }
-            };
-
-            using var req = new HttpRequestMessage(HttpMethod.Post, url)
-            {
-                Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
-            };
-
-            using var resp = await client.SendAsync(req, ct);
-            var respBody = await resp.Content.ReadAsStringAsync(ct);
-            if (!resp.IsSuccessStatusCode)
-            {
-                throw new InvalidOperationException($"Gemini BOQ vision extraction failed ({(int)resp.StatusCode}).");
-            }
+                "BOQ vision extraction",
+                ct);
 
             using var doc = JsonDocument.Parse(respBody);
             var sb = new StringBuilder();

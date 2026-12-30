@@ -3,11 +3,54 @@ import { apiClient } from "./apiClient";
 export interface ZenAiStatusDto {
     configured: boolean;
     boqSpreadsheetReady: boolean;
+    boqMediaReady?: boolean;
     provider: string;
     model: string;
+    visionModel?: string;
+    aiEnabled?: boolean;
+    isCeo?: boolean;
+    roleScope?: string;
     monthlyQuota: number;
     usedThisMonth: number;
     remainingThisMonth: number;
+    userMonthlyLimit?: number | null;
+    userUsedThisMonth?: number;
+    effectiveRemainingThisMonth?: number;
+}
+
+export interface ZenAiUserUsageItemDto {
+    userId: string;
+    fullName: string;
+    email: string;
+    primaryRole: string;
+    requestsUsed: number;
+    roleMonthlyLimit?: number | null;
+}
+
+export interface ZenAiGovernanceDto {
+    configured: boolean;
+    provider: string;
+    chatModel: string;
+    visionModel: string;
+    aiEnabled: boolean;
+    yearMonth: string;
+    companyMonthlyQuota: number;
+    companyMonthlyUsed: number;
+    companyRemaining: number;
+    promptTokens: number;
+    completionTokens: number;
+    salesmanMonthlyLimit: number;
+    estimationMonthlyLimit: number;
+    otherStaffMonthlyLimit: number;
+    userBreakdown: ZenAiUserUsageItemDto[];
+}
+
+export interface UpdateZenAiGovernanceDto {
+    aiEnabled: boolean;
+    companyMonthlyQuota: number;
+    salesmanMonthlyLimit: number;
+    estimationMonthlyLimit: number;
+    otherStaffMonthlyLimit: number;
 }
 
 export interface ZenConversationSummaryDto {
@@ -150,6 +193,16 @@ export function getMatchSourceMeta(matchSource: BoqMatchSource): {
 export const zenAiService = {
     getStatus: async (): Promise<ZenAiStatusDto> => {
         const response = await apiClient.get<ZenAiStatusDto>("/ai/status");
+        return response.data;
+    },
+
+    getGovernance: async (): Promise<ZenAiGovernanceDto> => {
+        const response = await apiClient.get<ZenAiGovernanceDto>("/ai/governance");
+        return response.data;
+    },
+
+    updateGovernance: async (payload: UpdateZenAiGovernanceDto): Promise<ZenAiGovernanceDto> => {
+        const response = await apiClient.put<ZenAiGovernanceDto>("/ai/governance", payload);
         return response.data;
     },
 

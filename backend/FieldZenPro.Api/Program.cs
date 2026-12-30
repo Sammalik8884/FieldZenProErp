@@ -194,7 +194,7 @@ builder.Services.Configure<FieldZenPro.Infrastructure.AI.AiOptions>(
     builder.Configuration.GetSection(FieldZenPro.Infrastructure.AI.AiOptions.SectionName));
 builder.Services.AddHttpClient(FieldZenPro.Infrastructure.AI.AiOptions.HttpClientName, client =>
 {
-    client.Timeout = TimeSpan.FromSeconds(30);
+    client.Timeout = TimeSpan.FromSeconds(45);
 });
 builder.Services.AddScoped<FieldZenPro.Infrastructure.AI.IChatModelProviderFactory, FieldZenPro.Infrastructure.AI.ChatModelProviderFactory>();
 builder.Services.AddScoped<FieldZenPro.Infrastructure.AI.IZenToolExecutor, FieldZenPro.Infrastructure.AI.ZenToolExecutor>();

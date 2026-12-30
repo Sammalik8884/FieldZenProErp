@@ -91,17 +91,77 @@ function renderProposalPayloadEntries(payload: any): Array<{ key: string; value:
 
 const ZenCopilotDrawer: React.FC = () => {
     const navigate = useNavigate();
-    const { user, countryProfile } = useAuth();
+    const { user, countryProfile, hasCapability } = useAuth();
 
-    const starterPrompts = useMemo(
-        () => [
-            "Summarize pending ARFs and approvals",
-            "Show our latest quotations and top quoted items",
-            "Check open work orders and pending expenses",
-            `Propose a new client record for ${countryProfile.sampleCities[0] || "Head Office"}`,
-        ],
-        [countryProfile]
-    );
+    const userRoles = user?.roles || [];
+    const isCeoOrDirector =
+        userRoles.includes("CEO") ||
+        userRoles.includes("Admin") ||
+        userRoles.includes("Project Director") ||
+        hasCapability("ceo.override") ||
+        hasCapability("director.approve");
+    const isEstimationOrEngineer =
+        userRoles.includes("Estimation") || userRoles.includes("Engineer");
+    const isSalesman = userRoles.includes("Salesman");
+    const isAccounts =
+        userRoles.includes("Accounts Head") ||
+        userRoles.includes("Accounts Assistant") ||
+        hasCapability("accounts.access");
+    const isProcurement =
+        userRoles.includes("Procurement Head") || userRoles.includes("Procurement Executive");
+
+    const canUseBoqToQuote =
+        isCeoOrDirector || isEstimationOrEngineer || isSalesman || hasCapability("quotations.approve");
+
+    const starterPrompts = useMemo(() => {
+        const sampleCity = countryProfile.sampleCities[0] || "Head Office";
+        if (isCeoOrDirector) {
+            return [
+                "Summarize pending ARFs, cheques, and approvals",
+                "Show our latest quotations and top quoted items",
+                "Show tax sales invoices and procurement purchase orders",
+                `Propose a new client record for ${sampleCity}`,
+            ];
+        }
+        if (isSalesman && !isEstimationOrEngineer) {
+            return [
+                "Show my sales leads and quotation pipeline",
+                "Search product catalog items and unit prices",
+                "Summarize my pending ARFs and expenses",
+                `Propose a new client record for ${sampleCity}`,
+            ];
+        }
+        if (isEstimationOrEngineer) {
+            return [
+                "Show BOQ leads awaiting quotation",
+                "Search quotations and historical line-item prices",
+                "Search product catalog and warehouse stock",
+                "Summarize my pending ARFs and expenses",
+            ];
+        }
+        if (isAccounts) {
+            return [
+                "Summarize pending ARFs and expense submissions",
+                "Check cheque ledger and remaining treasury balances",
+                "Show recent tax sales invoices",
+                "Propose a new ARF operational advance",
+            ];
+        }
+        if (isProcurement) {
+            return [
+                "Show procurement requisitions and purchase orders",
+                "Check warehouse low-stock inventory alerts",
+                "Search product catalog items and codes",
+                "Summarize my pending ARFs and expenses",
+            ];
+        }
+        return [
+            "Check my assigned work orders",
+            "Check warehouse inventory and store tools",
+            "Summarize my pending ARFs and expenses",
+            "Propose a new ARF operational advance",
+        ];
+    }, [countryProfile, isCeoOrDirector, isSalesman, isEstimationOrEngineer, isAccounts, isProcurement]);
 
     const [isOpen, setIsOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<ZenDrawerTab>("chat");
@@ -216,7 +276,11 @@ const ZenCopilotDrawer: React.FC = () => {
             ]);
             if (statusData) {
                 setStatus(statusData);
-                setRemainingQuota(statusData.remainingThisMonth);
+                setRemainingQuota(
+                    statusData.effectiveRemainingThisMonth !== undefined
+                        ? statusData.effectiveRemainingThisMonth
+                        : statusData.remainingThisMonth
+                );
                 setUsedQuota(statusData.usedThisMonth);
             }
             if (Array.isArray(convData)) {
@@ -227,15 +291,26 @@ const ZenCopilotDrawer: React.FC = () => {
         }
     }, []);
 
-    // Fetch AI status & conversation summaries when drawer opens
+    // Fetch AI status & conversation summaries when drawer opens or CEO updates limits
+    useEffect(() => {
+        const onGovUpdated = () => {
+            refreshStatusAndHistory();
+        };
+        window.addEventListener("fzp:ai-governance-updated", onGovUpdated);
+        return () => window.removeEventListener("fzp:ai-governance-updated", onGovUpdated);
+    }, [refreshStatusAndHistory]);
+
     useEffect(() => {
         if (!isOpen) return;
+        if (!canUseBoqToQuote && activeTab === "boq") {
+            setActiveTab("chat");
+        }
         refreshStatusAndHistory();
         if (activeTab === "chat") {
             const timer = setTimeout(() => composerRef.current?.focus(), 60);
             return () => clearTimeout(timer);
         }
-    }, [isOpen, activeTab, refreshStatusAndHistory]);
+    }, [isOpen, activeTab, canUseBoqToQuote, refreshStatusAndHistory]);
 
     // Lazy-load customers (and sites) when BOQ tab is first opened
     useEffect(() => {
@@ -407,6 +482,10 @@ const ZenCopilotDrawer: React.FC = () => {
             }));
             if (proposal.actionType === "CREATE_CUSTOMER") {
                 setCustomersLoaded(false);
+            }
+            if (proposal.actionType === "UPDATE_AI_QUOTA") {
+                window.dispatchEvent(new CustomEvent("fzp:ai-governance-updated"));
+                refreshStatusAndHistory();
             }
             toast.success("Action confirmed & executed");
         } catch (err: any) {
@@ -690,25 +769,27 @@ const ZenCopilotDrawer: React.FC = () => {
                         </span>
                     </button>
 
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab("boq")}
-                        className={`flex-1 sm:flex-initial inline-flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-t-lg text-xs font-semibold border-t border-x transition-colors -mb-px ${
-                            activeTab === "boq"
-                                ? "bg-[#ffffff] dark:bg-[#191919] text-foreground border-slate-200 dark:border-[#2a2a2a] border-b-2 border-b-[#1E3A8A]"
-                                : "bg-transparent text-muted-foreground hover:text-foreground border-transparent"
-                        }`}
-                    >
-                        <FileSpreadsheet
-                            className={`h-3.5 w-3.5 shrink-0 ${
-                                activeTab === "boq" ? "text-[#1E3A8A]" : "text-muted-foreground"
+                    {canUseBoqToQuote && (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab("boq")}
+                            className={`flex-1 sm:flex-initial inline-flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2 rounded-t-lg text-xs font-semibold border-t border-x transition-colors -mb-px ${
+                                activeTab === "boq"
+                                    ? "bg-[#ffffff] dark:bg-[#191919] text-foreground border-slate-200 dark:border-[#2a2a2a] border-b-2 border-b-[#1E3A8A]"
+                                    : "bg-transparent text-muted-foreground hover:text-foreground border-transparent"
                             }`}
-                        />
-                        <span>BOQ → Quote</span>
-                        <span className="hidden sm:inline text-[11px] font-normal text-muted-foreground">
-                            · Price Estimator
-                        </span>
-                    </button>
+                        >
+                            <FileSpreadsheet
+                                className={`h-3.5 w-3.5 shrink-0 ${
+                                    activeTab === "boq" ? "text-[#1E3A8A]" : "text-muted-foreground"
+                                }`}
+                            />
+                            <span>BOQ → Quote</span>
+                            <span className="hidden sm:inline text-[11px] font-normal text-muted-foreground">
+                                · Price Estimator
+                            </span>
+                        </button>
+                    )}
                 </div>
 
                 {/* ═══════════════════════════════════════════════════════════════════════
@@ -809,16 +890,23 @@ const ZenCopilotDrawer: React.FC = () => {
                                 <div className="space-y-4 pt-1">
                                     {/* Workspace Command Welcome Header */}
                                     <div className="rounded-lg border border-slate-200 dark:border-[#2a2a2a] bg-[#F8FAFC] dark:bg-[#141414] p-4">
-                                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-slate-300 dark:border-[#333333] text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground mb-2">
-                                            <Building2 className="h-3 w-3 text-[#1E3A8A]" />
-                                            <span>{user?.companyName || "Active Company Workspace"}</span>
+                                        <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                                            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-slate-300 dark:border-[#333333] text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+                                                <Building2 className="h-3 w-3 text-[#1E3A8A]" />
+                                                <span>{user?.companyName || "Active Company Workspace"}</span>
+                                            </div>
+                                            {status?.roleScope && (
+                                                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1E3A8A]/10 border border-[#1E3A8A]/25 text-[10px] font-semibold text-[#1E3A8A] dark:text-blue-300">
+                                                    <ShieldCheck className="h-3 w-3 shrink-0" />
+                                                    <span>{status.roleScope}</span>
+                                                </div>
+                                            )}
                                         </div>
                                         <h2 className="text-sm font-bold text-foreground tracking-[-0.015em]">
-                                            Ask Zen AI across your live ERP records
+                                            Ask Zen AI across your permitted ERP records
                                         </h2>
                                         <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                                            Inspect pending ARFs, quotation pipelines, work orders, expenses, or stage
-                                            new records with human-in-the-loop confirmation.
+                                            Every query and proposed action is strictly scoped to your company and your assigned role permissions.
                                         </p>
                                     </div>
 
@@ -844,28 +932,29 @@ const ZenCopilotDrawer: React.FC = () => {
                                         </div>
                                     </div>
 
-                                    {/* BOQ -> Quote Shortcut Card */}
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveTab("boq")}
-                                        className="w-full text-left p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#141414] border border-slate-200 dark:border-[#2a2a2a] hover:border-[#1E3A8A]/60 flex items-center justify-between gap-3 transition-colors group"
-                                    >
-                                        <div className="flex items-start gap-3 min-w-0">
-                                            <div className="h-8 w-8 rounded-lg bg-[#1E3A8A] text-white flex items-center justify-center shrink-0">
-                                                <FileSpreadsheet className="h-4 w-4 text-[#1E3A8A]" />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <div className="text-xs font-semibold text-foreground">
-                                                    Have an Excel/PDF BOQ? Switch to BOQ → Quote
+                                    {/* BOQ -> Quote Shortcut Card (only for quoting roles) */}
+                                    {canUseBoqToQuote && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveTab("boq")}
+                                            className="w-full text-left p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#141414] border border-slate-200 dark:border-[#2a2a2a] hover:border-[#1E3A8A]/60 flex items-center justify-between gap-3 transition-colors group"
+                                        >
+                                            <div className="flex items-start gap-3 min-w-0">
+                                                <div className="h-8 w-8 rounded-lg bg-[#1E3A8A] text-white flex items-center justify-center shrink-0">
+                                                    <FileSpreadsheet className="h-4 w-4 text-white" />
                                                 </div>
-                                                <div className="text-[11px] text-muted-foreground mt-0.5">
-                                                    Auto-match BOQ lines against historical customer quotes & catalog in
-                                                    one step.
+                                                <div className="min-w-0">
+                                                    <div className="text-xs font-semibold text-foreground">
+                                                        Have an Excel/PDF BOQ? Switch to BOQ → Quote
+                                                    </div>
+                                                    <div className="text-[11px] text-muted-foreground mt-0.5">
+                                                        Auto-match BOQ lines against historical quotes & catalog in one step.
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-[#1E3A8A] shrink-0 transition-colors" />
-                                    </button>
+                                            <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-[#1E3A8A] shrink-0 transition-colors" />
+                                        </button>
+                                    )}
                                 </div>
                             ) : (
                                 <>

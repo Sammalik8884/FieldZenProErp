@@ -170,7 +170,21 @@ namespace FieldZenPro.Infrastructure.Services
             entity.PoPrefix = string.IsNullOrWhiteSpace(dto.PoPrefix) ? "PO" : dto.PoPrefix.Trim().TrimEnd('-');
             entity.WorkOrderPrefix = string.IsNullOrWhiteSpace(dto.WorkOrderPrefix) ? "JOB" : dto.WorkOrderPrefix.Trim().TrimEnd('-');
 
-            entity.WorkflowRulesJson = JsonSerializer.Serialize(dto.WorkflowRules ?? new TenantWorkflowRulesDto());
+            var nextRules = dto.WorkflowRules ?? new TenantWorkflowRulesDto();
+            if (nextRules.AiGovernance == null && !string.IsNullOrWhiteSpace(entity.WorkflowRulesJson))
+            {
+                try
+                {
+                    var prevRules = JsonSerializer.Deserialize<TenantWorkflowRulesDto>(entity.WorkflowRulesJson, JsonOpts);
+                    if (prevRules?.AiGovernance != null)
+                        nextRules.AiGovernance = prevRules.AiGovernance;
+                }
+                catch
+                {
+                    // Ignore malformed legacy JSON
+                }
+            }
+            entity.WorkflowRulesJson = JsonSerializer.Serialize(nextRules);
 
             var tenantRow = await _db.Tenants.FirstOrDefaultAsync(t => t.Id == tenantId);
             if (tenantRow != null && !string.Equals(tenantRow.CountryCode, entity.CountryCode, StringComparison.OrdinalIgnoreCase))

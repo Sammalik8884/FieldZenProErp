@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Extensions.Configuration;
 
 namespace FieldZenPro.Infrastructure.AI
@@ -11,6 +13,7 @@ namespace FieldZenPro.Infrastructure.AI
         public string Provider { get; set; } = string.Empty;
         public string ApiKey { get; set; } = string.Empty;
         public string Model { get; set; } = string.Empty;
+        public string VisionModel { get; set; } = string.Empty;
         public string BaseUrl { get; set; } = string.Empty;
 
         public string ResolvedProvider
@@ -55,9 +58,56 @@ namespace FieldZenPro.Infrastructure.AI
                 {
                     "Fake" => "zen-fake-v1",
                     "OpenAI" => "gpt-4o-mini",
-                    _ => "gemini-2.5-flash"
+                    _ => "gemini-3.5-flash-lite"
                 };
             }
+        }
+
+        public string ResolvedVisionModel
+        {
+            get
+            {
+                if (!string.IsNullOrWhiteSpace(VisionModel))
+                    return VisionModel.Trim();
+
+                return ResolvedProvider switch
+                {
+                    "Fake" => "zen-fake-v1",
+                    "OpenAI" => ResolvedModel,
+                    _ => "gemini-4-helium"
+                };
+            }
+        }
+
+        public IReadOnlyList<string> GetGeminiChatModelFallbacks()
+        {
+            var list = new[]
+            {
+                ResolvedModel,
+                "gemini-3.5-flash-lite",
+                "gemini-flash-lite-latest",
+                "gemini-3.1-flash-lite"
+            };
+            return list
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .Select(m => m.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        public IReadOnlyList<string> GetGeminiVisionModelFallbacks()
+        {
+            var list = new[]
+            {
+                ResolvedVisionModel,
+                "gemini-3.5-flash-lite",
+                "gemini-flash-lite-latest"
+            };
+            return list
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .Select(m => m.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         public string ResolvedBaseUrl

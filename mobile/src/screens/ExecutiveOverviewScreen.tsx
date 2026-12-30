@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Linking, Alert } from "react-native";
 import { COLORS } from "../theme/colors";
 import { useErpMobile } from "../context/ErpMobileContext";
 import {
+  erpMobileApi,
   fmtErpMoney,
   ERP_INTERNATIONAL_PLANS,
   ERP_HRM_PORTAL_URL,
@@ -13,6 +14,7 @@ type OverviewSub = "cockpit" | "team" | "audit" | "plans";
 
 export const ExecutiveOverviewScreen: React.FC = () => {
   const {
+    isDemo,
     quotations,
     arfRequests,
     cheques,
@@ -28,6 +30,75 @@ export const ExecutiveOverviewScreen: React.FC = () => {
   } = useErpMobile();
 
   const [sub, setSub] = useState<OverviewSub>("cockpit");
+
+  // CEO Zen AI Governance & Role Limits state
+  const [aiGovVisible, setAiGovVisible] = useState(true);
+  const [aiEnabled, setAiEnabled] = useState(true);
+  const [aiUsedThisMonth, setAiUsedThisMonth] = useState(14);
+  const [aiCompanyLimit, setAiCompanyLimit] = useState("500");
+  const [aiSalesmanLimit, setAiSalesmanLimit] = useState("100");
+  const [aiEstimatorLimit, setAiEstimatorLimit] = useState("200");
+  const [aiOtherStaffLimit, setAiOtherStaffLimit] = useState("75");
+  const [aiSaving, setAiSaving] = useState(false);
+
+  useEffect(() => {
+    if (isDemo) {
+      setAiGovVisible(true);
+      return;
+    }
+    let mounted = true;
+    erpMobileApi
+      .request<any>("/ai/governance", "GET")
+      .then((res) => {
+        if (!mounted || !res) return;
+        setAiGovVisible(true);
+        setAiEnabled(Boolean(res.aiEnabled));
+        setAiUsedThisMonth(Number(res.companyMonthlyUsed) || 0);
+        setAiCompanyLimit(String(res.companyMonthlyQuota ?? 500));
+        setAiSalesmanLimit(String(res.salesmanMonthlyLimit ?? 100));
+        setAiEstimatorLimit(String(res.estimationMonthlyLimit ?? 200));
+        setAiOtherStaffLimit(String(res.otherStaffMonthlyLimit ?? 75));
+      })
+      .catch(() => {
+        if (mounted) setAiGovVisible(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isDemo]);
+
+  const handleSaveMobileAiLimits = async () => {
+    if (aiSaving) return;
+    const nextCompany = Math.max(0, parseInt(aiCompanyLimit, 10) || 0);
+    const nextSales = Math.max(0, parseInt(aiSalesmanLimit, 10) || 0);
+    const nextEst = Math.max(0, parseInt(aiEstimatorLimit, 10) || 0);
+    const nextOther = Math.max(0, parseInt(aiOtherStaffLimit, 10) || 0);
+    setAiSaving(true);
+    try {
+      if (!isDemo) {
+        const res = await erpMobileApi.request<any>("/ai/governance", "PUT", {
+          aiEnabled,
+          companyMonthlyQuota: nextCompany,
+          salesmanMonthlyLimit: nextSales,
+          estimationMonthlyLimit: nextEst,
+          otherStaffMonthlyLimit: nextOther,
+        });
+        if (res) {
+          setAiEnabled(Boolean(res.aiEnabled));
+          setAiUsedThisMonth(Number(res.companyMonthlyUsed) || 0);
+          setAiCompanyLimit(String(res.companyMonthlyQuota ?? nextCompany));
+          setAiSalesmanLimit(String(res.salesmanMonthlyLimit ?? nextSales));
+          setAiEstimatorLimit(String(res.estimationMonthlyLimit ?? nextEst));
+          setAiOtherStaffLimit(String(res.otherStaffMonthlyLimit ?? nextOther));
+        }
+      }
+      Alert.alert("Zen AI Limits Saved", `Company limit: ${nextCompany}/mo · Salesman: ${nextSales}/mo · Estimator: ${nextEst}/mo.`);
+    } catch {
+      Alert.alert("Update Failed", "Only CEO accounts can modify Zen AI monthly limits.");
+    } finally {
+      setAiSaving(false);
+    }
+  };
 
   // Team & HRM state
   const [empFilter, setEmpFilter] = useState<"All" | "Permanent Employee" | "Temporary Employee">("All");
@@ -186,6 +257,66 @@ export const ExecutiveOverviewScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
           </View>
+
+          {aiGovVisible && (
+            <View style={styles.sectionCard}>
+              <View style={styles.cardTopRow}>
+                <Text style={styles.secTitle}>CEO Zen AI Limits &amp; Role Caps</Text>
+                <TouchableOpacity
+                  style={[styles.badge, aiEnabled && styles.badgeGreen]}
+                  onPress={() => setAiEnabled((v) => !v)}
+                >
+                  <Text style={{ fontSize: 11.5, fontWeight: "800", color: aiEnabled ? COLORS.green : COLORS.navy }}>
+                    {aiEnabled ? "AI Live · Tap to Pause" : "AI Paused · Tap to Resume"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={[styles.rowSub, { marginBottom: 8 }]}>
+                Used {aiUsedThisMonth} / {aiCompanyLimit} company turns this month · Dual-Model (gemini-3.5-flash-lite + gemini-4-helium) · Strict RBAC active.
+              </Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                <View style={{ flex: 1, minWidth: "46%" }}>
+                  <Text style={styles.lbl}>Company Limit / Mo</Text>
+                  <TextInput
+                    style={styles.input}
+                    keyboardType="numeric"
+                    value={aiCompanyLimit}
+                    onChangeText={setAiCompanyLimit}
+                  />
+                </View>
+                <View style={{ flex: 1, minWidth: "46%" }}>
+                  <Text style={styles.lbl}>Salesman Cap / Mo</Text>
+                  <TextInput
+                    style={styles.input}
+                    keyboardType="numeric"
+                    value={aiSalesmanLimit}
+                    onChangeText={setAiSalesmanLimit}
+                  />
+                </View>
+                <View style={{ flex: 1, minWidth: "46%" }}>
+                  <Text style={styles.lbl}>Estimator Cap / Mo</Text>
+                  <TextInput
+                    style={styles.input}
+                    keyboardType="numeric"
+                    value={aiEstimatorLimit}
+                    onChangeText={setAiEstimatorLimit}
+                  />
+                </View>
+                <View style={{ flex: 1, minWidth: "46%" }}>
+                  <Text style={styles.lbl}>Other Staff Cap / Mo</Text>
+                  <TextInput
+                    style={styles.input}
+                    keyboardType="numeric"
+                    value={aiOtherStaffLimit}
+                    onChangeText={setAiOtherStaffLimit}
+                  />
+                </View>
+              </View>
+              <TouchableOpacity style={[styles.primaryBtn, { marginTop: 10 }]} onPress={handleSaveMobileAiLimits}>
+                <Text style={styles.primaryBtnTxt}>{aiSaving ? "Saving..." : "Save Zen AI Limits"}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           <View style={styles.sectionCard}>
             <Text style={styles.secTitle}>Active Site &amp; Field Work Orders ({workOrders.length})</Text>

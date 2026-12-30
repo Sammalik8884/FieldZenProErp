@@ -7,8 +7,12 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using FieldZenPro.Application.DTOs.AI;
+using FieldZenPro.Application.DTOs.Company;
 using FieldZenPro.Application.Interfaces;
+using FieldZenPro.Domain.Constants;
+using FieldZenPro.Domain.Entities;
 using FieldZenPro.Domain.Entities.AI;
+using FieldZenPro.Domain.Roles;
 using FieldZenPro.Infrastructure.AI;
 using FieldZenPro.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
@@ -30,6 +34,7 @@ namespace FieldZenPro.Api.Controllers
         private readonly ApplicationDbContext _db;
         private readonly ICurrentUserService _currentUser;
         private readonly ITenantBrandingService _branding;
+        private readonly ITenantPermissionService _permissions;
         private readonly IChatModelProviderFactory _providerFactory;
         private readonly IZenToolExecutor _toolExecutor;
         private readonly IBoqToQuoteService _boqService;
@@ -38,6 +43,7 @@ namespace FieldZenPro.Api.Controllers
             ApplicationDbContext db,
             ICurrentUserService currentUser,
             ITenantBrandingService branding,
+            ITenantPermissionService permissions,
             IChatModelProviderFactory providerFactory,
             IZenToolExecutor toolExecutor,
             IBoqToQuoteService boqService)
@@ -45,6 +51,7 @@ namespace FieldZenPro.Api.Controllers
             _db = db;
             _currentUser = currentUser;
             _branding = branding;
+            _permissions = permissions;
             _providerFactory = providerFactory;
             _toolExecutor = toolExecutor;
             _boqService = boqService;
@@ -57,14 +64,74 @@ namespace FieldZenPro.Api.Controllers
             return tenantId > 0 && !string.IsNullOrWhiteSpace(userId);
         }
 
+        private List<string> GetCurrentRolesList()
+        {
+            var list = _currentUser.Roles?.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).ToList()
+                       ?? new List<string>();
+            if (!string.IsNullOrWhiteSpace(_currentUser.Role))
+            {
+                var primary = _currentUser.Role.Trim();
+                if (!list.Any(r => string.Equals(r, primary, StringComparison.OrdinalIgnoreCase)))
+                    list.Add(primary);
+            }
+            return list;
+        }
+
+        private async Task<bool> IsCeoUserAsync()
+        {
+            var roles = GetCurrentRolesList();
+            if (roles.Any(r => string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase) ||
+                               string.Equals(r, "Admin", StringComparison.OrdinalIgnoreCase)))
+                return true;
+            return await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+        }
+
+        private static int? ResolveRoleMonthlyLimit(IReadOnlyCollection<string> roles, bool isCeo, TenantAiGovernanceDto gov)
+        {
+            if (isCeo) return null;
+
+            bool hasEst = roles.Any(r =>
+                string.Equals(r, Roles.Estimation, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(r, Roles.Engineer, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(r, Roles.Manager, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(r, "Manager", StringComparison.OrdinalIgnoreCase));
+            bool hasSales = roles.Any(r => string.Equals(r, Roles.Salesman, StringComparison.OrdinalIgnoreCase));
+
+            var caps = new List<int>();
+            if (hasEst) caps.Add(Math.Max(0, gov.EstimationMonthlyLimit));
+            if (hasSales) caps.Add(Math.Max(0, gov.SalesmanMonthlyLimit));
+            if (!hasEst && !hasSales) caps.Add(Math.Max(0, gov.OtherStaffMonthlyLimit));
+            return caps.Count > 0 ? caps.Max() : Math.Max(0, gov.OtherStaffMonthlyLimit);
+        }
+
+        private async Task<int> CountUserAssistantMessagesThisMonthAsync(int tenantId, string userId, CancellationToken ct)
+        {
+            var now = DateTime.UtcNow;
+            var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+            return await _db.AiMessages.AsNoTracking()
+                .Where(m => m.TenantId == tenantId &&
+                            m.Role == "assistant" &&
+                            m.CreatedAt >= monthStart &&
+                            m.Conversation != null &&
+                            m.Conversation.UserId == userId)
+                .CountAsync(ct);
+        }
+
         [HttpGet("status")]
         public async Task<IActionResult> GetStatus(CancellationToken ct)
         {
-            if (!TryGetContext(out int tenantId, out _))
+            if (!TryGetContext(out int tenantId, out string userId))
                 return Unauthorized(new { error = "Tenant context required.", code = "unauthorized" });
 
+            await _toolExecutor.WarmRoleContextAsync(ct);
             var options = _providerFactory.GetOptions();
             var settings = await _branding.GetCurrentAsync();
+            var gov = settings.WorkflowRules?.AiGovernance ?? new TenantAiGovernanceDto();
+            bool isCeo = await IsCeoUserAsync();
+            var roles = GetCurrentRolesList();
+            var userRoleLimit = ResolveRoleMonthlyLimit(roles, isCeo, gov);
+            var userUsed = await CountUserAssistantMessagesThisMonthAsync(tenantId, userId, ct);
+
             var ym = DateTime.UtcNow.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
             var quota = await _db.Tenants.AsNoTracking()
@@ -77,14 +144,24 @@ namespace FieldZenPro.Api.Controllers
                 .Select(u => u.RequestCount)
                 .FirstOrDefaultAsync(ct);
 
-            var remaining = Math.Max(0, quota - used);
+            var remaining = gov.AiEnabled ? Math.Max(0, quota - used) : 0;
+            var effectiveRemaining = !gov.AiEnabled
+                ? 0
+                : userRoleLimit.HasValue
+                    ? Math.Min(remaining, Math.Max(0, userRoleLimit.Value - userUsed))
+                    : remaining;
+
             return Ok(new AiStatusDto
             {
                 Configured = options.IsConfigured,
                 Provider = options.ResolvedProvider,
                 Model = options.ResolvedModel,
+                VisionModel = options.ResolvedVisionModel,
+                AiEnabled = gov.AiEnabled,
+                IsCeo = isCeo,
+                RoleScope = _toolExecutor.GetRoleScopeDescription(),
                 BoqSpreadsheetReady = true,
-                BoqMediaReady = options.IsConfigured,
+                BoqMediaReady = options.IsConfigured && gov.AiEnabled,
                 CompanyName = settings.DisplayName,
                 Currency = string.IsNullOrWhiteSpace(settings.Currency) ? "PKR" : settings.Currency,
                 MonthlyQuota = quota,
@@ -92,8 +169,180 @@ namespace FieldZenPro.Api.Controllers
                 UsedThisMonth = used,
                 RemainingQuota = remaining,
                 RemainingThisMonth = remaining,
+                UserMonthlyLimit = userRoleLimit,
+                UserUsedThisMonth = userUsed,
+                EffectiveRemainingThisMonth = effectiveRemaining,
                 YearMonth = ym
             });
+        }
+
+        [HttpGet("governance")]
+        public async Task<IActionResult> GetGovernance(CancellationToken ct)
+        {
+            if (!TryGetContext(out int tenantId, out _))
+                return Unauthorized(new { error = "Tenant context required.", code = "unauthorized" });
+
+            if (!await IsCeoUserAsync())
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = "Only the CEO can access Zen AI Governance & Limits.", code = "forbidden" });
+
+            return Ok(await BuildGovernanceSummaryAsync(tenantId, ct));
+        }
+
+        [HttpPut("governance")]
+        public async Task<IActionResult> UpdateGovernance([FromBody] UpdateAiGovernanceRequestDto request, CancellationToken ct)
+        {
+            if (!TryGetContext(out int tenantId, out string userId))
+                return Unauthorized(new { error = "Tenant context required.", code = "unauthorized" });
+
+            if (!await IsCeoUserAsync())
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = "Only the CEO can modify Zen AI usage limits.", code = "forbidden" });
+
+            if (request == null)
+                return BadRequest(new { error = "Request payload is required.", code = "invalid_request" });
+
+            var tenant = await _db.Tenants.FirstOrDefaultAsync(t => t.Id == tenantId, ct);
+            if (tenant == null)
+                return NotFound(new { error = "Company not found.", code = "not_found" });
+
+            int oldQuota = tenant.AiMonthlyQuota;
+            tenant.AiMonthlyQuota = Math.Clamp(request.CompanyMonthlyQuota, 0, 100000);
+
+            var settingsEntity = await _db.TenantSettings.FirstOrDefaultAsync(s => s.TenantId == tenantId, ct);
+            if (settingsEntity == null)
+            {
+                await _branding.EnsureDefaultSettingsAsync(tenantId, tenant.CompanyName, tenant.CountryCode);
+                settingsEntity = await _db.TenantSettings.FirstOrDefaultAsync(s => s.TenantId == tenantId, ct);
+            }
+
+            TenantWorkflowRulesDto rules = new();
+            if (settingsEntity != null && !string.IsNullOrWhiteSpace(settingsEntity.WorkflowRulesJson))
+            {
+                try
+                {
+                    rules = JsonSerializer.Deserialize<TenantWorkflowRulesDto>(
+                        settingsEntity.WorkflowRulesJson,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new TenantWorkflowRulesDto();
+                }
+                catch { }
+            }
+
+            var gov = new TenantAiGovernanceDto
+            {
+                AiEnabled = request.AiEnabled,
+                SalesmanMonthlyLimit = Math.Clamp(request.SalesmanMonthlyLimit, 0, 50000),
+                EstimationMonthlyLimit = Math.Clamp(request.EstimationMonthlyLimit, 0, 50000),
+                OtherStaffMonthlyLimit = Math.Clamp(request.OtherStaffMonthlyLimit, 0, 50000)
+            };
+            rules.AiGovernance = gov;
+
+            if (settingsEntity != null)
+            {
+                settingsEntity.WorkflowRulesJson = JsonSerializer.Serialize(rules);
+            }
+
+            _db.AuditLogs.Add(new AuditLog
+            {
+                TenantId = tenantId,
+                EntityName = "ZenAiGovernance",
+                EntityId = tenantId,
+                Action = "Updated",
+                UserId = userId,
+                OldValue = $"CompanyQuota={oldQuota}",
+                NewValue = $"CompanyQuota={tenant.AiMonthlyQuota};Salesman={gov.SalesmanMonthlyLimit};Estimation={gov.EstimationMonthlyLimit};Other={gov.OtherStaffMonthlyLimit};Enabled={gov.AiEnabled}",
+                Details = $"CEO updated Zen AI limits: Company={tenant.AiMonthlyQuota}/mo, Salesman={gov.SalesmanMonthlyLimit}/mo, Estimation={gov.EstimationMonthlyLimit}/mo, Other={gov.OtherStaffMonthlyLimit}/mo, Active={gov.AiEnabled}",
+                Timestamp = DateTime.UtcNow
+            });
+
+            await _db.SaveChangesAsync(ct);
+            _branding.InvalidateCache(tenantId);
+
+            return Ok(await BuildGovernanceSummaryAsync(tenantId, ct));
+        }
+
+        private async Task<AiGovernanceSummaryDto> BuildGovernanceSummaryAsync(int tenantId, CancellationToken ct)
+        {
+            var options = _providerFactory.GetOptions();
+            var settings = await _branding.GetForTenantAsync(tenantId);
+            var gov = settings.WorkflowRules?.AiGovernance ?? new TenantAiGovernanceDto();
+            var now = DateTime.UtcNow;
+            var ym = now.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+            var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+
+            var quota = await _db.Tenants.AsNoTracking()
+                .Where(t => t.Id == tenantId)
+                .Select(t => t.AiMonthlyQuota)
+                .FirstOrDefaultAsync(ct);
+
+            var usage = await _db.TenantAiUsages.AsNoTracking()
+                .FirstOrDefaultAsync(u => u.TenantId == tenantId && u.YearMonth == ym, ct);
+
+            int used = usage?.RequestCount ?? 0;
+
+            var users = await _db.Users.AsNoTracking()
+                .Where(u => u.TenantId == tenantId && u.IsActive)
+                .Select(u => new { u.Id, u.FullName, u.Email })
+                .ToListAsync(ct);
+
+            var userIds = users.Select(u => u.Id).ToList();
+            var roleMappings = await (from ur in _db.UserRoles.AsNoTracking()
+                                      join r in _db.Roles.AsNoTracking() on ur.RoleId equals r.Id
+                                      where userIds.Contains(ur.UserId)
+                                      select new { ur.UserId, RoleName = r.Name ?? "Staff" }).ToListAsync(ct);
+
+            var rolesByUser = roleMappings
+                .GroupBy(x => x.UserId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.RoleName).ToList());
+
+            var msgCounts = await _db.AiMessages.AsNoTracking()
+                .Where(m => m.TenantId == tenantId && m.Role == "assistant" && m.CreatedAt >= monthStart && m.Conversation != null)
+                .GroupBy(m => m.Conversation!.UserId)
+                .Select(g => new { UserId = g.Key, Count = g.Count() })
+                .ToListAsync(ct);
+
+            var countsByUser = msgCounts.ToDictionary(x => x.UserId, x => x.Count);
+
+            var breakdown = users
+                .Select(u =>
+                {
+                    rolesByUser.TryGetValue(u.Id, out var rList);
+                    rList ??= new List<string>();
+                    bool userIsCeo = rList.Any(r => string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase) ||
+                                                    string.Equals(r, "Admin", StringComparison.OrdinalIgnoreCase));
+                    string primaryRole = rList.FirstOrDefault() ?? "Staff";
+                    countsByUser.TryGetValue(u.Id, out int reqUsed);
+                    return new AiUserUsageItemDto
+                    {
+                        UserId = u.Id,
+                        FullName = string.IsNullOrWhiteSpace(u.FullName) ? (u.Email ?? "User") : u.FullName,
+                        Email = u.Email ?? string.Empty,
+                        PrimaryRole = primaryRole,
+                        RequestsUsed = reqUsed,
+                        RoleMonthlyLimit = ResolveRoleMonthlyLimit(rList, userIsCeo, gov)
+                    };
+                })
+                .OrderByDescending(x => x.RequestsUsed)
+                .ThenBy(x => x.FullName)
+                .Take(25)
+                .ToList();
+
+            return new AiGovernanceSummaryDto
+            {
+                Configured = options.IsConfigured,
+                Provider = options.ResolvedProvider,
+                ChatModel = options.ResolvedModel,
+                VisionModel = options.ResolvedVisionModel,
+                AiEnabled = gov.AiEnabled,
+                YearMonth = ym,
+                CompanyMonthlyQuota = quota,
+                CompanyMonthlyUsed = used,
+                CompanyRemaining = Math.Max(0, quota - used),
+                PromptTokens = usage?.PromptTokens ?? 0L,
+                CompletionTokens = usage?.CompletionTokens ?? 0L,
+                SalesmanMonthlyLimit = gov.SalesmanMonthlyLimit,
+                EstimationMonthlyLimit = gov.EstimationMonthlyLimit,
+                OtherStaffMonthlyLimit = gov.OtherStaffMonthlyLimit,
+                UserBreakdown = breakdown
+            };
         }
 
         [HttpGet("conversations")]
@@ -228,7 +477,7 @@ namespace FieldZenPro.Api.Controllers
                 });
             }
 
-            // Enforce monthly per-company AI request quota
+            // Enforce monthly per-company AI request quota + CEO AI governance & per-role caps
             var quota = await _db.Tenants.AsNoTracking()
                 .Where(t => t.Id == tenantId)
                 .Select(t => t.AiMonthlyQuota)
@@ -248,6 +497,37 @@ namespace FieldZenPro.Api.Controllers
                     monthlyQuota = quota,
                     monthlyUsed = currentUsed
                 });
+            }
+
+            var settings = await _branding.GetCurrentAsync();
+            var gov = settings.WorkflowRules?.AiGovernance ?? new TenantAiGovernanceDto();
+            if (!gov.AiEnabled)
+            {
+                return StatusCode(StatusCodes.Status429TooManyRequests, new
+                {
+                    error = "Zen AI Copilot is currently paused by your CEO.",
+                    code = "ai_paused_by_ceo",
+                    monthlyQuota = quota,
+                    monthlyUsed = currentUsed
+                });
+            }
+
+            bool isCeo = await IsCeoUserAsync();
+            var userRoles = GetCurrentRolesList();
+            int? userRoleCap = ResolveRoleMonthlyLimit(userRoles, isCeo, gov);
+            if (userRoleCap.HasValue)
+            {
+                int userUsedThisMonth = await CountUserAssistantMessagesThisMonthAsync(tenantId, userId, ct);
+                if (userUsedThisMonth >= userRoleCap.Value)
+                {
+                    return StatusCode(StatusCodes.Status429TooManyRequests, new
+                    {
+                        error = $"Monthly AI usage limit ({userRoleCap.Value}) for your role has been reached. Contact your CEO to increase your AI limit.",
+                        code = "ai_role_limit_exceeded",
+                        monthlyQuota = userRoleCap.Value,
+                        monthlyUsed = userUsedThisMonth
+                    });
+                }
             }
 
             AiConversation conversation;
@@ -298,17 +578,19 @@ namespace FieldZenPro.Api.Controllers
 
             historyTurns.Add(new AiChatTurnMessage("user", messageText));
 
-            var settings = await _branding.GetCurrentAsync();
-            var rolesStr = string.Join(", ", _currentUser.Roles ?? Enumerable.Empty<string>());
+            await _toolExecutor.WarmRoleContextAsync(ct);
+            var rolesStr = string.Join(", ", userRoles);
             var currency = string.IsNullOrWhiteSpace(settings.Currency) ? "PKR" : settings.Currency;
+            var roleScope = _toolExecutor.GetRoleScopeDescription();
 
             var systemInstruction =
-                $"You are Zen, the AI Operations & Estimation Copilot for {settings.DisplayName} inside FieldZenPro. " +
-                $"Current user email: {_currentUser.Email ?? "unknown"}, roles: {(string.IsNullOrWhiteSpace(rolesStr) ? "Staff" : rolesStr)}. " +
+                $"You are Zen, the AI Operations & Estimation Copilot for {settings.DisplayName} inside FzpERP. " +
+                $"Current user email: {_currentUser.Email ?? "unknown"}, roles: {(string.IsNullOrWhiteSpace(rolesStr) ? "Staff" : rolesStr)}, active permission scope: {roleScope}. " +
                 $"Company default currency: {currency}, default GST: {settings.DefaultGstPercent}%. " +
-                "All tool outputs are strictly scoped to this company and this user's permissions. " +
+                "All declared tools and database queries are strictly restricted to this company and this user's role permissions. " +
+                "If the user asks to view or change data outside their role permission scope (for example, a Salesman or Estimation Engineer asking for company-wide tax sales invoices, cheque ledgers, procurement POs, other salesmen's private leads/quotes, or CEO AI quota settings), clearly explain that their current role does not have permission to access those records. " +
                 "Never invent document numbers, prices, or records. Always call the provided tools before answering factual company questions. " +
-                "For any create/write request, call the matching propose_create_* tool so the user can review and confirm the action card.";
+                "For any create/update request allowed for their role, call the matching propose_* tool so the user can review and confirm the action card.";
 
             _toolExecutor.ConversationId = conversation.Id;
             var provider = _providerFactory.GetProvider();
@@ -530,7 +812,7 @@ namespace FieldZenPro.Api.Controllers
                 return StatusCode(StatusCodes.Status429TooManyRequests, new
                 {
                     error = ex.Message,
-                    code = "ai_quota_exceeded",
+                    code = ex.ErrorCode,
                     monthlyQuota = ex.MonthlyQuota,
                     monthlyUsed = ex.MonthlyUsed
                 });

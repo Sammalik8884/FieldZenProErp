@@ -2,6 +2,14 @@
 
 namespace FieldZenPro.Application.DTOs.Company
 {
+    public class TenantAiGovernanceDto
+    {
+        public bool AiEnabled { get; set; } = true;
+        public int SalesmanMonthlyLimit { get; set; } = 100;
+        public int EstimationMonthlyLimit { get; set; } = 200;
+        public int OtherStaffMonthlyLimit { get; set; } = 75;
+    }
+
     public class TenantWorkflowRulesDto
     {
         public List<string> CeoEmails { get; set; } = new();
@@ -9,6 +17,7 @@ namespace FieldZenPro.Application.DTOs.Company
         public List<string> AccountsNotifyEmails { get; set; } = new();
         public List<string> EstimationLeadEmails { get; set; } = new();
         public Dictionary<string, string> SubmitterApproverMap { get; set; } = new();
+        public TenantAiGovernanceDto? AiGovernance { get; set; }
     }
 
     public class TenantSettingsDto

@@ -363,15 +363,39 @@ namespace FieldZenPro.Infrastructure.AI
             var currency = string.IsNullOrWhiteSpace(settings.Currency) ? "PKR" : settings.Currency.Trim();
             var gstPercent = options.GstPercentage ?? settings.DefaultGstPercent;
 
-            // Load ONLY current tenant's historical quotation items (defense-in-depth TenantId predicates + EF global query filters)
-            var historicalRaw = await _db.QuotationsItem
+            // Load ONLY current tenant's historical quotation items (and scope strictly to own quotes/leads for Salesman role!)
+            var userId = _currentUser.UserId ?? string.Empty;
+            var userRoles = _currentUser.Roles?.ToList() ?? new List<string>();
+            if (!string.IsNullOrWhiteSpace(_currentUser.Role) && !userRoles.Contains(_currentUser.Role))
+                userRoles.Add(_currentUser.Role);
+
+            bool canMatchAllCompanyHistory =
+                userRoles.Any(ur => new[] { Roles.Admin, "Admin", Roles.Manager, "Manager", Roles.Estimation }
+                    .Any(ar => string.Equals(ur?.Trim(), ar, StringComparison.OrdinalIgnoreCase))) ||
+                await _permissions.HasCapabilityAsync(Capabilities.QuotationsApprove) ||
+                await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+
+            var histQuery = _db.QuotationsItem
                 .AsNoTracking()
                 .Where(qi => qi.TenantId == tenantId &&
                              !qi.IsDeleted &&
                              qi.UnitPrice > 0 &&
                              qi.Quotation != null &&
                              qi.Quotation.TenantId == tenantId &&
-                             !qi.Quotation.IsDeleted)
+                             !qi.Quotation.IsDeleted);
+
+            if (!canMatchAllCompanyHistory)
+            {
+                var myLeadQuoteIds = await _db.SalesLeads.AsNoTracking()
+                    .Where(l => l.TenantId == tenantId && !l.IsDeleted && l.SalesmanUserId == userId && l.QuotationId != null)
+                    .Select(l => l.QuotationId!.Value)
+                    .ToListAsync(ct);
+
+                histQuery = histQuery.Where(qi =>
+                    qi.Quotation!.CreatedByUserId == userId || myLeadQuoteIds.Contains(qi.QuotationId));
+            }
+
+            var historicalRaw = await histQuery
                 .OrderByDescending(qi => qi.Quotation!.CreatedAt)
                 .Take(3000)
                 .Select(qi => new HistoricalItemCandidate
@@ -751,6 +775,44 @@ namespace FieldZenPro.Infrastructure.AI
             if (currentUsed >= quota)
                 throw new AiQuotaExceededException(quota, currentUsed);
 
+            var settings = await _branding.GetCurrentAsync();
+            var gov = settings.WorkflowRules?.AiGovernance ?? new FieldZenPro.Application.DTOs.Company.TenantAiGovernanceDto();
+            if (!gov.AiEnabled)
+            {
+                throw new AiQuotaExceededException(quota, currentUsed, "ai_paused_by_ceo", "Zen AI Copilot is currently paused by your CEO.");
+            }
+
+            var userRoles = _currentUser.Roles?.ToList() ?? new List<string>();
+            if (!string.IsNullOrWhiteSpace(_currentUser.Role) && !userRoles.Contains(_currentUser.Role))
+                userRoles.Add(_currentUser.Role);
+
+            bool isCeo = userRoles.Any(r => string.Equals(r?.Trim(), Roles.Admin, StringComparison.OrdinalIgnoreCase) ||
+                                            string.Equals(r?.Trim(), "Admin", StringComparison.OrdinalIgnoreCase)) ||
+                         await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
+
+            if (!isCeo && !string.IsNullOrWhiteSpace(_currentUser.UserId))
+            {
+                int roleCap = ResolveNonCeoRoleMonthlyLimit(userRoles, gov);
+                var now = DateTime.UtcNow;
+                var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                int userUsed = await _db.AiMessages.AsNoTracking()
+                    .Where(m => m.TenantId == tenantId &&
+                                m.Role == "assistant" &&
+                                m.CreatedAt >= monthStart &&
+                                m.Conversation != null &&
+                                m.Conversation.UserId == _currentUser.UserId)
+                    .CountAsync(ct);
+
+                if (userUsed >= roleCap)
+                {
+                    throw new AiQuotaExceededException(
+                        roleCap,
+                        userUsed,
+                        "ai_role_limit_exceeded",
+                        $"Monthly AI usage limit ({roleCap}) for your role has been reached. Contact your CEO to increase your AI limit.");
+                }
+            }
+
             if (usage == null)
             {
                 usage = new TenantAiUsage
@@ -769,6 +831,24 @@ namespace FieldZenPro.Infrastructure.AI
             }
 
             await _db.SaveChangesAsync(ct);
+        }
+
+        private static int ResolveNonCeoRoleMonthlyLimit(
+            IReadOnlyCollection<string> roles,
+            FieldZenPro.Application.DTOs.Company.TenantAiGovernanceDto gov)
+        {
+            bool hasEst = roles.Any(r =>
+                string.Equals(r?.Trim(), Roles.Estimation, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(r?.Trim(), Roles.Engineer, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(r?.Trim(), Roles.Manager, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(r?.Trim(), "Manager", StringComparison.OrdinalIgnoreCase));
+            bool hasSales = roles.Any(r => string.Equals(r?.Trim(), Roles.Salesman, StringComparison.OrdinalIgnoreCase));
+
+            var caps = new List<int>();
+            if (hasEst) caps.Add(Math.Max(0, gov.EstimationMonthlyLimit));
+            if (hasSales) caps.Add(Math.Max(0, gov.SalesmanMonthlyLimit));
+            if (!hasEst && !hasSales) caps.Add(Math.Max(0, gov.OtherStaffMonthlyLimit));
+            return caps.Count > 0 ? caps.Max() : Math.Max(0, gov.OtherStaffMonthlyLimit);
         }
 
         // ── TEXT TOKENIZATION & SIMILARITY SCORING ───────────────────────────────

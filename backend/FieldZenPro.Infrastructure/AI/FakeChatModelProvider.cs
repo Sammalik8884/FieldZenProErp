@@ -142,6 +142,15 @@ namespace FieldZenPro.Infrastructure.AI
                 });
                 AppendProposalSummary(reply, toolRes);
             }
+            else if (ContainsAny(lower, "set ai limit", "update ai quota", "set monthly ai limit", "update ai limit"))
+            {
+                int quota = (int)(ExtractFirstNumber(prompt) ?? 1000m);
+                var toolRes = await CallToolAsync("propose_update_ai_quota", new
+                {
+                    companyMonthlyQuota = quota
+                });
+                AppendProposalSummary(reply, toolRes);
+            }
             else
             {
                 // ── 2. Read intents (supports multi-topic queries cleanly) ───────
@@ -159,6 +168,27 @@ namespace FieldZenPro.Infrastructure.AI
                     matchedAnyRead = true;
                     var invRes = await CallToolAsync("query_sales_invoices", new { query = "", limit = 15 });
                     FormatSalesInvoicesSection(reply, invRes, tenantCurrency);
+                }
+
+                if (ContainsAny(lower, "cheque", "cheques", "treasury"))
+                {
+                    matchedAnyRead = true;
+                    var chqRes = await CallToolAsync("query_cheques_and_treasury", new { query = "", limit = 15 });
+                    FormatChequesSection(reply, chqRes, tenantCurrency);
+                }
+
+                if (ContainsAny(lower, "procurement", "purchase order", "purchase orders", "requisition", "pos"))
+                {
+                    matchedAnyRead = true;
+                    var procRes = await CallToolAsync("query_procurement_and_pos", new { query = "", limit = 15 });
+                    FormatProcurementSection(reply, procRes, tenantCurrency);
+                }
+
+                if (ContainsAny(lower, "lead", "leads", "boq submittal", "my leads"))
+                {
+                    matchedAnyRead = true;
+                    var leadRes = await CallToolAsync("query_sales_leads_and_boqs", new { query = "", status = "", limit = 15 });
+                    FormatSalesLeadsSection(reply, leadRes);
                 }
 
                 if (ContainsAny(lower, "quote", "quotation", "quotations", "price", "pricing"))
@@ -301,6 +331,12 @@ namespace FieldZenPro.Infrastructure.AI
         private static void FormatQuotationsSection(StringBuilder sb, JsonElement res, string currency)
         {
             sb.AppendLine("### Quotations & Historical Pricing");
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine($"- **{err.GetString()}**");
+                sb.AppendLine();
+                return;
+            }
             if (res.TryGetProperty("quotations", out var quotes) && quotes.ValueKind == JsonValueKind.Array && quotes.GetArrayLength() > 0)
             {
                 foreach (var q in quotes.EnumerateArray())
@@ -399,7 +435,11 @@ namespace FieldZenPro.Infrastructure.AI
                 sb.AppendLine("- No catalog products found.");
             }
 
-            if (invRes.TryGetProperty("storeTools", out var tools) && tools.ValueKind == JsonValueKind.Array && tools.GetArrayLength() > 0)
+            if (invRes.TryGetProperty("error", out var invErr))
+            {
+                sb.AppendLine($"\n**Inventory Access:** {invErr.GetString()}");
+            }
+            else if (invRes.TryGetProperty("storeTools", out var tools) && tools.ValueKind == JsonValueKind.Array && tools.GetArrayLength() > 0)
             {
                 sb.AppendLine("\n**Store Tools:**");
                 foreach (var t in tools.EnumerateArray())
@@ -416,6 +456,12 @@ namespace FieldZenPro.Infrastructure.AI
         private static void FormatCustomersSection(StringBuilder sb, JsonElement res)
         {
             sb.AppendLine("### Customers & Sites");
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine($"- **{err.GetString()}**");
+                sb.AppendLine();
+                return;
+            }
             if (res.TryGetProperty("customers", out var custs) && custs.ValueKind == JsonValueKind.Array && custs.GetArrayLength() > 0)
             {
                 foreach (var c in custs.EnumerateArray())
@@ -435,6 +481,12 @@ namespace FieldZenPro.Infrastructure.AI
         private static void FormatWorkOrdersSection(StringBuilder sb, JsonElement res)
         {
             sb.AppendLine("### Work Orders");
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine($"- **{err.GetString()}**");
+                sb.AppendLine();
+                return;
+            }
             if (!res.TryGetProperty("workOrders", out var arr) || arr.ValueKind != JsonValueKind.Array || arr.GetArrayLength() == 0)
             {
                 sb.AppendLine("- No work orders found.");
@@ -448,6 +500,91 @@ namespace FieldZenPro.Infrastructure.AI
                 var desc = GetStr(w, "description");
                 var st = GetStr(w, "status");
                 sb.AppendLine($"- **{job}** — {desc} ({st})");
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatChequesSection(StringBuilder sb, JsonElement res, string currency)
+        {
+            sb.AppendLine("### Cheque Ledger & Treasury");
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine($"- **{err.GetString()}**");
+                sb.AppendLine();
+                return;
+            }
+
+            if (!res.TryGetProperty("cheques", out var arr) || arr.ValueKind != JsonValueKind.Array || arr.GetArrayLength() == 0)
+            {
+                sb.AppendLine("- No cheques found.");
+                sb.AppendLine();
+                return;
+            }
+
+            foreach (var c in arr.EnumerateArray())
+            {
+                var num = GetStr(c, "chequeNumber");
+                var bank = GetStr(c, "bankName");
+                var rem = GetDec(c, "remainingBalance");
+                sb.AppendLine($"- **{num}** ({bank}) | Remaining Balance: **{currency} {rem:N2}**");
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatProcurementSection(StringBuilder sb, JsonElement res, string currency)
+        {
+            sb.AppendLine("### Procurement & Purchase Orders");
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine($"- **{err.GetString()}**");
+                sb.AppendLine();
+                return;
+            }
+
+            bool any = false;
+            if (res.TryGetProperty("requisitions", out var reqs) && reqs.ValueKind == JsonValueKind.Array && reqs.GetArrayLength() > 0)
+            {
+                any = true;
+                foreach (var r in reqs.EnumerateArray())
+                {
+                    sb.AppendLine($"- **{GetStr(r, "procurementNumber")}** — {GetStr(r, "supervisorName")} ({GetStr(r, "status")})");
+                }
+            }
+            if (res.TryGetProperty("purchaseOrders", out var pos) && pos.ValueKind == JsonValueKind.Array && pos.GetArrayLength() > 0)
+            {
+                any = true;
+                foreach (var po in pos.EnumerateArray())
+                {
+                    sb.AppendLine($"- **{GetStr(po, "poNumber")}** — {GetStr(po, "vendorName")} | Total: **{currency} {GetDec(po, "totalAmount"):N2}** ({GetStr(po, "status")})");
+                }
+            }
+            if (!any)
+            {
+                sb.AppendLine("- No procurement records found.");
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatSalesLeadsSection(StringBuilder sb, JsonElement res)
+        {
+            sb.AppendLine("### Sales Leads & BOQ Submittals");
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine($"- **{err.GetString()}**");
+                sb.AppendLine();
+                return;
+            }
+
+            if (!res.TryGetProperty("leads", out var arr) || arr.ValueKind != JsonValueKind.Array || arr.GetArrayLength() == 0)
+            {
+                sb.AppendLine("- No visible sales leads found.");
+                sb.AppendLine();
+                return;
+            }
+
+            foreach (var l in arr.EnumerateArray())
+            {
+                sb.AppendLine($"- **{GetStr(l, "leadNumber")}** — {GetStr(l, "customerName")} ({GetStr(l, "status")})");
             }
             sb.AppendLine();
         }
