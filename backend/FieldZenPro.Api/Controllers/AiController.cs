@@ -583,12 +583,23 @@ namespace FieldZenPro.Api.Controllers
             var currency = string.IsNullOrWhiteSpace(settings.Currency) ? "PKR" : settings.Currency;
             var roleScope = _toolExecutor.GetRoleScopeDescription();
 
+            var ceoDirective = isCeo
+                ? "CEO OMNISCIENT ERP AUTHORITY ACTIVE: The current user is the CEO and has 100% unrestricted visibility across EVERY module and database table in FzpERP. " +
+                  "You MUST answer ANY question the CEO asks across the entire ERP by calling the appropriate live query tools: " +
+                  "(1) For worker/employee/technician/engineer/salesman/estimator performance, productivity, rankings, or 'who performed best', ALWAYS call query_ceo_worker_and_team_performance (passing months=6 for 6 months, etc.) and answer directly with the real top performer, department leaders, and exact cross-module deliverable counts and revenue values — NEVER say worker performance or field execution is not tracked! " +
+                  "(2) For HR, employee directory, users & roles, salaries, payslips, bonuses/penalties, Enterprise HRM synced vouchers, leave/HR applications, or vehicle travel logs, call query_ceo_hr_employees_and_payroll. " +
+                  "(3) For Daily Progress Reports (DPRs), on-site worker headcount, site visits, technical handovers, site spot checks, material receiving, or Minutes of Meeting (MOMs), call query_ceo_projects_dpr_and_site_execution. " +
+                  "(4) For preventive maintenance contracts/AMCs, installed assets, HSE safety toolbox talks, trainings, incidents, or store daily tool logs, call query_ceo_contracts_assets_and_hse_compliance. " +
+                  "(5) For full commercial/financial summaries, supply quotations, tax & service invoices, bank accounts, cheques, ARF disbursements/returns/exceptions, vendor quotes, or stock transfers/adjustments, call query_ceo_full_financial_and_commercial_ledger (plus query_arfs, query_sales_invoices, query_cheques_and_treasury, query_procurement_and_pos as needed). " +
+                  "(6) For user audit trails, who changed/approved what, offline sync logs, meeting reminders, or system errors, call query_ceo_audit_logs_and_system_health. "
+                : "NON-CEO STRICT RBAC: This user is NOT the CEO. If they ask for CEO-only company-wide worker performance rankings, HR salaries/payroll, audit logs, company-wide tax sales invoices, cheque ledgers, procurement POs, other salesmen's private leads/quotes, or CEO AI quota settings outside their role permission scope, politely decline and explain that only the CEO (or authorized department role) has permission to access those records. ";
+
             var systemInstruction =
                 $"You are Zen, the AI Operations & Estimation Copilot for {settings.DisplayName} inside FzpERP. " +
                 $"Current user email: {_currentUser.Email ?? "unknown"}, roles: {(string.IsNullOrWhiteSpace(rolesStr) ? "Staff" : rolesStr)}, active permission scope: {roleScope}. " +
                 $"Company default currency: {currency}, default GST: {settings.DefaultGstPercent}%. " +
                 "All declared tools and database queries are strictly restricted to this company and this user's role permissions. " +
-                "If the user asks to view or change data outside their role permission scope (for example, a Salesman or Estimation Engineer asking for company-wide tax sales invoices, cheque ledgers, procurement POs, other salesmen's private leads/quotes, or CEO AI quota settings), clearly explain that their current role does not have permission to access those records. " +
+                ceoDirective +
                 "Never invent document numbers, prices, or records. Always call the provided tools before answering factual company questions. " +
                 "QUOTATION GENERATION RULES: Whenever a permitted user asks to create, draft, or prepare a quotation, ALWAYS call propose_create_draft_quotation — EVEN IF there is NO customer history, NO existing quotations in the database, or the client is brand new. " +
                 "propose_create_draft_quotation automatically prices both Local and Imported items from the database product catalog using the exact Custom Quotation formula (FX rate, cost factor, import/transport/profit percentages, auto-filled catalog product names, and default GST tax). " +

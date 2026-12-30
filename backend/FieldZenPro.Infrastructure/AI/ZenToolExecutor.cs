@@ -14,8 +14,11 @@ using FieldZenPro.Domain.Constants;
 using FieldZenPro.Domain.Entities;
 using FieldZenPro.Domain.Entities.AI;
 using FieldZenPro.Domain.Entities.CRM;
+using FieldZenPro.Domain.Entities.Finance;
+using FieldZenPro.Domain.Entities.HR;
 using FieldZenPro.Domain.Entities.System;
 using FieldZenPro.Domain.Enums;
+using FieldZenPro.Domain.Inventory;
 using FieldZenPro.Domain.Roles;
 using FieldZenPro.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +58,11 @@ namespace FieldZenPro.Infrastructure.AI
             _arfService = arfService;
             _docNumbers = docNumbers;
         }
+
+        private static readonly JsonSerializerOptions CamelCaseJsonOptions = new()
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
 
         public int? ConversationId { get; set; }
         public IReadOnlyList<int> CreatedProposalIds => _createdProposalIds;
@@ -363,6 +371,12 @@ namespace FieldZenPro.Infrastructure.AI
                 "query_sales_leads_and_boqs" => await QuerySalesLeadsAndBoqsAsync(args, ct),
                 "query_procurement_and_pos" => await QueryProcurementAndPosAsync(args, ct),
                 "query_cheques_and_treasury" => await QueryChequesAndTreasuryAsync(args, ct),
+                "query_ceo_worker_and_team_performance" => await QueryCeoWorkerAndTeamPerformanceAsync(args, ct),
+                "query_ceo_hr_employees_and_payroll" => await QueryCeoHrEmployeesAndPayrollAsync(args, ct),
+                "query_ceo_projects_dpr_and_site_execution" => await QueryCeoProjectsDprAndSiteExecutionAsync(args, ct),
+                "query_ceo_contracts_assets_and_hse_compliance" => await QueryCeoContractsAssetsAndHseComplianceAsync(args, ct),
+                "query_ceo_full_financial_and_commercial_ledger" => await QueryCeoFullFinancialAndCommercialLedgerAsync(args, ct),
+                "query_ceo_audit_logs_and_system_health" => await QueryCeoAuditLogsAndSystemHealthAsync(args, ct),
                 "propose_create_customer" => await ProposeCreateCustomerAsync(args, ct),
                 "propose_create_arf" => await ProposeCreateArfAsync(args, ct),
                 "propose_create_work_order" => await ProposeCreateWorkOrderAsync(args, ct),
@@ -371,7 +385,7 @@ namespace FieldZenPro.Infrastructure.AI
                 _ => new { error = $"Unknown tool '{toolName}'." }
             };
 
-            return JsonSerializer.Serialize(response);
+            return JsonSerializer.Serialize(response, CamelCaseJsonOptions);
         }
 
         // ── READ TOOLS ───────────────────────────────────────────────────────────
@@ -459,6 +473,38 @@ namespace FieldZenPro.Infrastructure.AI
             }
 
             var profile = FieldZenPro.Application.Common.CountryProfileHelper.Get(settings.CountryCode);
+            object? ceoEnterprisePulse = null;
+            if (await IsCeoAsync())
+            {
+                ceoEnterprisePulse = new
+                {
+                    activeSystemUsers = await _db.Users.AsNoTracking().CountAsync(u => u.TenantId == tenantId && u.IsActive, ct),
+                    employeeDirectoryRecords = await _db.EmployeeInfos.AsNoTracking().CountAsync(e => e.TenantId == tenantId && e.IsActive, ct),
+                    supplyQuotations = await _db.SupplyQuotations.AsNoTracking().CountAsync(q => q.TenantId == tenantId && !q.IsDeleted, ct),
+                    salesTaxInvoices = await _db.SalesInvoices.AsNoTracking().CountAsync(i => i.TenantId == tenantId && !i.IsDeleted, ct),
+                    serviceInvoices = await _db.Invoices.AsNoTracking().CountAsync(i => i.TenantId == tenantId && !i.IsDeleted, ct),
+                    salesLeads = await _db.SalesLeads.AsNoTracking().CountAsync(l => l.TenantId == tenantId && !l.IsDeleted, ct),
+                    clientSiteVisits = await _db.SiteVisits.AsNoTracking().CountAsync(v => v.TenantId == tenantId && !v.IsDeleted, ct),
+                    dailyProgressReports = await _db.DailyProgressReports.AsNoTracking().CountAsync(d => d.TenantId == tenantId && !d.IsDeleted, ct),
+                    technicalHandovers = await _db.ProjectTechnicalHandovers.AsNoTracking().CountAsync(h => h.TenantId == tenantId && !h.IsDeleted, ct),
+                    siteSpotChecks = await _db.ProjectSpotCheckSites.AsNoTracking().CountAsync(s => s.TenantId == tenantId && !s.IsDeleted, ct),
+                    materialReceivings = await _db.MaterialReceivingForms.AsNoTracking().CountAsync(m => m.TenantId == tenantId && !m.IsDeleted, ct),
+                    momMeetings = await _db.MomMeetings.AsNoTracking().CountAsync(m => m.TenantId == tenantId && !m.IsDeleted, ct),
+                    activeContracts = await _db.Contracts.AsNoTracking().CountAsync(c => c.TenantId == tenantId && !c.IsDeleted && c.IsActive, ct),
+                    installedAssets = await _db.Assets.AsNoTracking().CountAsync(a => a.TenantId == tenantId && !a.IsDeleted, ct),
+                    toolBoxTalks = await _db.ToolBoxTalks.AsNoTracking().CountAsync(t => t.TenantId == tenantId && !t.IsDeleted, ct),
+                    safetyTrainings = await _db.TrainingDetails.AsNoTracking().CountAsync(t => t.TenantId == tenantId && !t.IsDeleted, ct),
+                    incidentRecords = await _db.IncidentRecords.AsNoTracking().CountAsync(i => i.TenantId == tenantId && !i.IsDeleted, ct),
+                    procurementRequisitions = await _db.ProcurementRequests.AsNoTracking().CountAsync(p => p.TenantId == tenantId, ct),
+                    purchaseOrders = await _db.PurchaseOrders.AsNoTracking().CountAsync(p => p.TenantId == tenantId && !p.IsDeleted, ct),
+                    cheques = await _db.Cheques.AsNoTracking().CountAsync(c => c.TenantId == tenantId && !c.IsDeleted, ct),
+                    staffApplications = await _db.ApplicationForms.AsNoTracking().CountAsync(a => a.TenantId == tenantId && !a.IsDeleted, ct),
+                    vehicleTravelForms = await _db.VehicleTravelForms.AsNoTracking().CountAsync(v => v.TenantId == tenantId && !v.IsDeleted, ct),
+                    hrmFinancialVouchers = await _db.HrmFinancialVouchers.AsNoTracking().CountAsync(v => v.TenantId == tenantId && !v.IsDeleted, ct),
+                    auditLogsLast180Days = await _db.AuditLogs.AsNoTracking().CountAsync(a => a.TenantId == tenantId && a.Timestamp >= DateTime.UtcNow.AddDays(-180), ct)
+                };
+            }
+
             return new
             {
                 displayName = settings.DisplayName,
@@ -479,7 +525,8 @@ namespace FieldZenPro.Infrastructure.AI
                     pendingArfs = pendingArfsCount,
                     pendingExpenses = pendingExpensesCount,
                     openWorkOrders = openWorkOrdersCount
-                }
+                },
+                ceoEnterprisePulse
             };
         }
 
@@ -1226,6 +1273,1298 @@ namespace FieldZenPro.Infrastructure.AI
             return new { count = cheques.Count, cheques };
         }
 
+        // ── CEO-ONLY OMNISCIENT CROSS-MODULE ERP INTELLIGENCE TOOLS ──────────────
+
+        private sealed class WorkerPerfAccumulator
+        {
+            public string Key { get; set; } = string.Empty;
+            public string? UserId { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public string Email { get; set; } = string.Empty;
+            public string Designation { get; set; } = string.Empty;
+            public string Region { get; set; } = string.Empty;
+            public List<string> Roles { get; set; } = new();
+            public bool IsCeoAccount { get; set; }
+            public bool IsActive { get; set; } = true;
+
+            // Commercial & Estimation
+            public int QuotationsCreated { get; set; }
+            public int QuotationsApproved { get; set; }
+            public decimal TotalQuotedValue { get; set; }
+            public decimal ApprovedQuotedValue { get; set; }
+            public int SupplyQuotationsCreated { get; set; }
+            public decimal SupplyQuotedValue { get; set; }
+            public int BoqsAssignedAsEstimator { get; set; }
+
+            // Sales & Client Visits
+            public int SalesLeadsGenerated { get; set; }
+            public int BoqSubmittalsUploaded { get; set; }
+            public int LeadsConvertedToQuotation { get; set; }
+            public int ClientSiteVisitsCompleted { get; set; }
+
+            // Field Work Orders & Logged Hours
+            public int WorkOrdersAssigned { get; set; }
+            public int WorkOrdersCompleted { get; set; }
+            public double FieldHoursLogged { get; set; }
+
+            // Project Engineering & Site Execution
+            public int DprsSubmitted { get; set; }
+            public int OnSiteDprAttendanceDays { get; set; }
+            public int TechnicalHandoversCompleted { get; set; }
+            public int SiteSpotChecksCompleted { get; set; }
+            public int MaterialReceivingsLogged { get; set; }
+            public int SiteItemProcurementsLogged { get; set; }
+            public int MomMeetingsLed { get; set; }
+            public int SafetyToolBoxTalksLed { get; set; }
+            public int SafetyTrainingsLed { get; set; }
+
+            // Procurement, Billing, Travel & Payroll Recognition
+            public int ProcurementRequestsHandled { get; set; }
+            public int SalesInvoicesIssued { get; set; }
+            public decimal SalesInvoicesBilledValue { get; set; }
+            public int ArfsHandled { get; set; }
+            public int ExpensesSubmitted { get; set; }
+            public int VehicleTripsLogged { get; set; }
+            public double VehicleKmTraveled { get; set; }
+            public decimal BonusesEarned { get; set; }
+            public decimal PenaltiesRecorded { get; set; }
+            public int AuditActionsCount { get; set; }
+        }
+
+        private async Task<object> QueryCeoWorkerAndTeamPerformanceAsync(JsonElement args, CancellationToken ct)
+        {
+            var (tenantId, _, _) = RequireContext();
+            if (!await IsCeoAsync())
+            {
+                return new { error = "Permission denied: Only the CEO can access company-wide worker and team performance analytics.", code = "permission_denied" };
+            }
+
+            int months = GetInt(args, "months", 6);
+            int daysArg = GetInt(args, "days", 0);
+            int lookbackDays = daysArg > 0
+                ? Math.Clamp(daysArg, 1, 1825)
+                : Math.Clamp((months <= 0 ? 6 : months) * 30, 7, 1825);
+            var sinceUtc = DateTime.UtcNow.AddDays(-lookbackDays);
+            var filterQuery = GetStr(args, "query").Trim().ToLowerInvariant();
+            var limit = Math.Clamp(GetInt(args, "limit", 15), 1, 40);
+
+            var users = await _db.Users.AsNoTracking()
+                .Where(u => u.TenantId == tenantId)
+                .Select(u => new
+                {
+                    u.Id,
+                    u.FullName,
+                    u.Email,
+                    u.Designation,
+                    u.Region,
+                    u.IsActive
+                })
+                .ToListAsync(ct);
+
+            var userIds = users.Select(u => u.Id).ToList();
+            var userRolePairs = userIds.Count == 0
+                ? new List<(string UserId, string RoleName)>()
+                : (await (from ur in _db.UserRoles.AsNoTracking()
+                          join r in _db.Roles.AsNoTracking() on ur.RoleId equals r.Id
+                          where userIds.Contains(ur.UserId)
+                          select new { ur.UserId, RoleName = r.Name ?? "" })
+                    .ToListAsync(ct))
+                    .Select(x => (x.UserId, x.RoleName))
+                    .ToList();
+
+            var rolesByUser = userRolePairs
+                .GroupBy(x => x.UserId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(x => x.RoleName).Where(r => !string.IsNullOrWhiteSpace(r)).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+
+            var employeeInfos = await _db.EmployeeInfos.AsNoTracking()
+                .Where(e => e.TenantId == tenantId)
+                .Select(e => new { e.EmployeeName, e.EmailAddress, e.Designation, e.EmploymentType, e.IsActive })
+                .ToListAsync(ct);
+
+            var byId = new Dictionary<string, WorkerPerfAccumulator>(StringComparer.OrdinalIgnoreCase);
+            var byEmail = new Dictionary<string, WorkerPerfAccumulator>(StringComparer.OrdinalIgnoreCase);
+            var byName = new Dictionary<string, WorkerPerfAccumulator>(StringComparer.OrdinalIgnoreCase);
+            var allWorkers = new List<WorkerPerfAccumulator>();
+
+            foreach (var u in users)
+            {
+                rolesByUser.TryGetValue(u.Id, out var rList);
+                rList ??= new List<string>();
+                if (rList.Count == 1 && string.Equals(rList[0], Roles.Customers, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var displayName = !string.IsNullOrWhiteSpace(u.FullName)
+                    ? u.FullName.Trim()
+                    : (!string.IsNullOrWhiteSpace(u.Email) ? u.Email.Trim() : $"User {u.Id}");
+
+                var acc = new WorkerPerfAccumulator
+                {
+                    Key = $"user:{u.Id}",
+                    UserId = u.Id,
+                    Name = displayName,
+                    Email = (u.Email ?? string.Empty).Trim(),
+                    Designation = (u.Designation ?? string.Empty).Trim(),
+                    Region = (u.Region ?? string.Empty).Trim(),
+                    Roles = rList,
+                    IsCeoAccount = rList.Any(r => string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase) || string.Equals(r, "Admin", StringComparison.OrdinalIgnoreCase)),
+                    IsActive = u.IsActive
+                };
+
+                allWorkers.Add(acc);
+                byId[u.Id] = acc;
+                if (!string.IsNullOrWhiteSpace(acc.Email) && !byEmail.ContainsKey(acc.Email))
+                    byEmail[acc.Email] = acc;
+                if (!string.IsNullOrWhiteSpace(acc.Name) && !byName.ContainsKey(acc.Name))
+                    byName[acc.Name] = acc;
+            }
+
+            foreach (var emp in employeeInfos)
+            {
+                var eName = (emp.EmployeeName ?? string.Empty).Trim();
+                var eMail = (emp.EmailAddress ?? string.Empty).Trim();
+                if (!string.IsNullOrWhiteSpace(eMail) && byEmail.TryGetValue(eMail, out var existingByMail))
+                {
+                    if (string.IsNullOrWhiteSpace(existingByMail.Designation) && !string.IsNullOrWhiteSpace(emp.Designation))
+                        existingByMail.Designation = emp.Designation.Trim();
+                    continue;
+                }
+                if (!string.IsNullOrWhiteSpace(eName) && byName.TryGetValue(eName, out var existingByName))
+                {
+                    if (string.IsNullOrWhiteSpace(existingByName.Designation) && !string.IsNullOrWhiteSpace(emp.Designation))
+                        existingByName.Designation = emp.Designation.Trim();
+                    continue;
+                }
+                if (!string.IsNullOrWhiteSpace(eName))
+                {
+                    var empAcc = new WorkerPerfAccumulator
+                    {
+                        Key = $"emp:{eName.ToLowerInvariant()}",
+                        Name = eName,
+                        Email = eMail,
+                        Designation = !string.IsNullOrWhiteSpace(emp.Designation) ? emp.Designation.Trim() : (emp.EmploymentType ?? "Employee"),
+                        Roles = new List<string> { string.IsNullOrWhiteSpace(emp.EmploymentType) ? "Employee" : emp.EmploymentType },
+                        IsActive = emp.IsActive
+                    };
+                    allWorkers.Add(empAcc);
+                    byName[eName] = empAcc;
+                    if (!string.IsNullOrWhiteSpace(eMail) && !byEmail.ContainsKey(eMail))
+                        byEmail[eMail] = empAcc;
+                }
+            }
+
+            WorkerPerfAccumulator ResolveOrAddNamedWorker(string? rawName, string fallbackRole)
+            {
+                var clean = (rawName ?? string.Empty).Trim();
+                if (byName.TryGetValue(clean, out var found))
+                    return found;
+                var matchPartial = allWorkers.FirstOrDefault(w =>
+                    !string.IsNullOrWhiteSpace(w.Name) &&
+                    (string.Equals(w.Name, clean, StringComparison.OrdinalIgnoreCase) ||
+                     (clean.Length >= 5 && w.Name.Contains(clean, StringComparison.OrdinalIgnoreCase))));
+                if (matchPartial != null)
+                    return matchPartial;
+
+                var created = new WorkerPerfAccumulator
+                {
+                    Key = $"field:{clean.ToLowerInvariant()}",
+                    Name = clean,
+                    Designation = fallbackRole,
+                    Roles = new List<string> { fallbackRole },
+                    IsActive = true
+                };
+                allWorkers.Add(created);
+                byName[clean] = created;
+                return created;
+            }
+
+            // 1. Quotations
+            var quotes = await _db.Quotations.AsNoTracking()
+                .Where(q => q.TenantId == tenantId && !q.IsDeleted && q.CreatedAt >= sinceUtc)
+                .Select(q => new { q.CreatedByUserId, q.Status, q.GrandTotal })
+                .ToListAsync(ct);
+            foreach (var q in quotes)
+            {
+                if (!string.IsNullOrWhiteSpace(q.CreatedByUserId) && byId.TryGetValue(q.CreatedByUserId, out var w))
+                {
+                    w.QuotationsCreated++;
+                    w.TotalQuotedValue += q.GrandTotal;
+                    if (q.Status == QuotationStatus.Approved)
+                    {
+                        w.QuotationsApproved++;
+                        w.ApprovedQuotedValue += q.GrandTotal;
+                    }
+                }
+            }
+
+            // 2. Supply Quotations
+            var supplyQuotes = await _db.SupplyQuotations.AsNoTracking()
+                .Where(q => q.TenantId == tenantId && !q.IsDeleted && (q.QuoteDate >= sinceUtc || q.UpdatedAt >= sinceUtc))
+                .Select(q => new { q.CreatedByUserId, q.GrandTotal })
+                .ToListAsync(ct);
+            foreach (var sq in supplyQuotes)
+            {
+                if (!string.IsNullOrWhiteSpace(sq.CreatedByUserId) && byId.TryGetValue(sq.CreatedByUserId, out var w))
+                {
+                    w.SupplyQuotationsCreated++;
+                    w.SupplyQuotedValue += sq.GrandTotal;
+                }
+            }
+
+            // 3. Sales Leads & BOQ Submittals
+            var leads = await _db.SalesLeads.AsNoTracking()
+                .Where(l => l.TenantId == tenantId && !l.IsDeleted && l.CreatedAt >= sinceUtc)
+                .Select(l => new
+                {
+                    l.SalesmanUserId,
+                    l.AssignedEstimatorId,
+                    HasBoq = (l.BOQFileUrl != null && l.BOQFileUrl != "") || (l.DrawingsFileUrl != null && l.DrawingsFileUrl != ""),
+                    HasQuote = l.QuotationId != null
+                })
+                .ToListAsync(ct);
+            foreach (var l in leads)
+            {
+                if (!string.IsNullOrWhiteSpace(l.SalesmanUserId) && byId.TryGetValue(l.SalesmanUserId, out var sw))
+                {
+                    sw.SalesLeadsGenerated++;
+                    if (l.HasBoq) sw.BoqSubmittalsUploaded++;
+                    if (l.HasQuote) sw.LeadsConvertedToQuotation++;
+                }
+                if (!string.IsNullOrWhiteSpace(l.AssignedEstimatorId) && byId.TryGetValue(l.AssignedEstimatorId, out var ew))
+                {
+                    ew.BoqsAssignedAsEstimator++;
+                }
+            }
+
+            // 4. Client Site Visits
+            var visits = await _db.SiteVisits.AsNoTracking()
+                .Where(v => v.TenantId == tenantId && !v.IsDeleted && v.CreatedAt >= sinceUtc && v.SalesLead != null)
+                .Select(v => v.SalesLead!.SalesmanUserId)
+                .ToListAsync(ct);
+            foreach (var smId in visits)
+            {
+                if (!string.IsNullOrWhiteSpace(smId) && byId.TryGetValue(smId, out var w))
+                    w.ClientSiteVisitsCompleted++;
+            }
+
+            // 5. Work Orders & Field Time Logs
+            var workOrders = await _db.WorkOrders.AsNoTracking()
+                .Where(wo => wo.TenantId == tenantId && !wo.IsDeleted &&
+                             (wo.CreatedAt >= sinceUtc || wo.UpdatedAt >= sinceUtc || wo.ScheduledDate >= sinceUtc))
+                .Select(wo => new { wo.TechnicianId, wo.Status })
+                .ToListAsync(ct);
+            foreach (var wo in workOrders)
+            {
+                if (!string.IsNullOrWhiteSpace(wo.TechnicianId) && byId.TryGetValue(wo.TechnicianId, out var w))
+                {
+                    w.WorkOrdersAssigned++;
+                    if (wo.Status == WorkOrderStatus.Completed || wo.Status == WorkOrderStatus.Approved)
+                        w.WorkOrdersCompleted++;
+                }
+            }
+
+            var timeLogs = await _db.TimeLogs.AsNoTracking()
+                .Where(t => t.TenantId == tenantId && t.CheckInTime >= sinceUtc && t.CheckOutTime != null)
+                .Select(t => new { t.TechnicianId, t.CheckInTime, CheckOut = t.CheckOutTime!.Value })
+                .ToListAsync(ct);
+            foreach (var tl in timeLogs)
+            {
+                if (!string.IsNullOrWhiteSpace(tl.TechnicianId) && byId.TryGetValue(tl.TechnicianId, out var w))
+                {
+                    double hrs = Math.Max(0, (tl.CheckOut - tl.CheckInTime).TotalHours);
+                    w.FieldHoursLogged += Math.Min(hrs, 24.0);
+                }
+            }
+
+            // 6. Daily Progress Reports (DPRs) & On-Site DPR Worker Attendance
+            var dprs = await _db.DailyProgressReports.AsNoTracking()
+                .Where(d => d.TenantId == tenantId && !d.IsDeleted && (d.Date >= sinceUtc || d.CreatedAt >= sinceUtc))
+                .Select(d => new { d.CreatedByUserId, d.SiteInCharge })
+                .ToListAsync(ct);
+            foreach (var d in dprs)
+            {
+                if (!string.IsNullOrWhiteSpace(d.CreatedByUserId) && byId.TryGetValue(d.CreatedByUserId, out var cw))
+                    cw.DprsSubmitted++;
+                else if (!string.IsNullOrWhiteSpace(d.SiteInCharge))
+                    ResolveOrAddNamedWorker(d.SiteInCharge, "Site In-Charge").DprsSubmitted++;
+            }
+
+            var dprEmps = await _db.DprEmployees.AsNoTracking()
+                .Where(de => de.TenantId == tenantId && !de.IsDeleted && de.CreatedAt >= sinceUtc)
+                .Select(de => de.EmployeeName)
+                .ToListAsync(ct);
+            foreach (var empName in dprEmps)
+            {
+                if (!string.IsNullOrWhiteSpace(empName))
+                    ResolveOrAddNamedWorker(empName, "Field Site Worker").OnSiteDprAttendanceDays++;
+            }
+
+            // 7. Project Technical Handovers, Spot Checks, Material Receivings, Item Procurements & MOMs
+            var handoverUsers = await _db.ProjectTechnicalHandovers.AsNoTracking()
+                .Where(h => h.TenantId == tenantId && !h.IsDeleted && h.CreatedAt >= sinceUtc)
+                .Select(h => h.CreatedByUserId)
+                .ToListAsync(ct);
+            foreach (var uid in handoverUsers)
+                if (!string.IsNullOrWhiteSpace(uid) && byId.TryGetValue(uid, out var w)) w.TechnicalHandoversCompleted++;
+
+            var spotUsers = await _db.ProjectSpotCheckSites.AsNoTracking()
+                .Where(s => s.TenantId == tenantId && !s.IsDeleted && s.CreatedAt >= sinceUtc)
+                .Select(s => s.CreatedByUserId)
+                .ToListAsync(ct);
+            foreach (var uid in spotUsers)
+                if (!string.IsNullOrWhiteSpace(uid) && byId.TryGetValue(uid, out var w)) w.SiteSpotChecksCompleted++;
+
+            var mrfUsers = await _db.MaterialReceivingForms.AsNoTracking()
+                .Where(m => m.TenantId == tenantId && !m.IsDeleted && m.CreatedAt >= sinceUtc)
+                .Select(m => m.CreatedByUserId)
+                .ToListAsync(ct);
+            foreach (var uid in mrfUsers)
+                if (!string.IsNullOrWhiteSpace(uid) && byId.TryGetValue(uid, out var w)) w.MaterialReceivingsLogged++;
+
+            var itemProcUsers = await _db.ItemProcurements.AsNoTracking()
+                .Where(ip => ip.TenantId == tenantId && !ip.IsDeleted && ip.CreatedAt >= sinceUtc)
+                .Select(ip => ip.CreatedByUserId)
+                .ToListAsync(ct);
+            foreach (var uid in itemProcUsers)
+                if (!string.IsNullOrWhiteSpace(uid) && byId.TryGetValue(uid, out var w)) w.SiteItemProcurementsLogged++;
+
+            var momUsers = await _db.MomMeetings.AsNoTracking()
+                .Where(m => m.TenantId == tenantId && !m.IsDeleted && m.CreatedAt >= sinceUtc)
+                .Select(m => m.CreatedByUserId)
+                .ToListAsync(ct);
+            foreach (var uid in momUsers)
+                if (!string.IsNullOrWhiteSpace(uid) && byId.TryGetValue(uid, out var w)) w.MomMeetingsLed++;
+
+            var execMomUsers = await _db.MeetingMinutesExecutions.AsNoTracking()
+                .Where(m => m.TenantId == tenantId && !m.IsDeleted && m.CreatedAt >= sinceUtc)
+                .Select(m => m.CreatedByUserId)
+                .ToListAsync(ct);
+            foreach (var uid in execMomUsers)
+                if (!string.IsNullOrWhiteSpace(uid) && byId.TryGetValue(uid, out var w)) w.MomMeetingsLed++;
+
+            // 8. HSE ToolBox Talks & Trainings
+            var tbts = await _db.ToolBoxTalks.AsNoTracking()
+                .Where(t => t.TenantId == tenantId && !t.IsDeleted && (t.Date >= sinceUtc || t.CreatedAt >= sinceUtc))
+                .Select(t => t.TbtPerformedBy)
+                .ToListAsync(ct);
+            foreach (var performer in tbts)
+                if (!string.IsNullOrWhiteSpace(performer))
+                    ResolveOrAddNamedWorker(performer, "HSE / Site Supervisor").SafetyToolBoxTalksLed++;
+
+            var trainings = await _db.TrainingDetails.AsNoTracking()
+                .Where(t => t.TenantId == tenantId && !t.IsDeleted && (t.Date >= sinceUtc || t.CreatedAt >= sinceUtc))
+                .Select(t => t.TrainerName)
+                .ToListAsync(ct);
+            foreach (var trainer in trainings)
+                if (!string.IsNullOrWhiteSpace(trainer))
+                    ResolveOrAddNamedWorker(trainer, "Safety Trainer").SafetyTrainingsLed++;
+
+            // 9. Procurement, Tax Sales Invoices, Vehicle Travel & Payroll Bonuses/Penalties
+            var procReqs = await _db.ProcurementRequests.AsNoTracking()
+                .Where(p => p.TenantId == tenantId && p.CreatedAt >= sinceUtc)
+                .Select(p => new { p.SupervisorEmail, p.AssignedExecutiveEmail })
+                .ToListAsync(ct);
+            foreach (var pr in procReqs)
+            {
+                if (!string.IsNullOrWhiteSpace(pr.SupervisorEmail) && byEmail.TryGetValue(pr.SupervisorEmail.Trim(), out var sup))
+                    sup.ProcurementRequestsHandled++;
+                if (!string.IsNullOrWhiteSpace(pr.AssignedExecutiveEmail) &&
+                    !string.Equals(pr.AssignedExecutiveEmail, pr.SupervisorEmail, StringComparison.OrdinalIgnoreCase) &&
+                    byEmail.TryGetValue(pr.AssignedExecutiveEmail.Trim(), out var exec))
+                    exec.ProcurementRequestsHandled++;
+            }
+
+            var salesInvs = await _db.SalesInvoices.AsNoTracking()
+                .Where(si => si.TenantId == tenantId && !si.IsDeleted && (si.InvoiceDate >= sinceUtc || si.UpdatedAt >= sinceUtc))
+                .Select(si => new { si.CreatedByUserId, si.GrandTotal })
+                .ToListAsync(ct);
+            foreach (var si in salesInvs)
+            {
+                if (!string.IsNullOrWhiteSpace(si.CreatedByUserId) && byId.TryGetValue(si.CreatedByUserId, out var w))
+                {
+                    w.SalesInvoicesIssued++;
+                    w.SalesInvoicesBilledValue += si.GrandTotal;
+                }
+            }
+
+            var arfs = await _db.AmountRequestForms.AsNoTracking()
+                .Where(a => a.TenantId == tenantId && !a.IsDeleted && a.CreatedAt >= sinceUtc)
+                .Select(a => new { a.EmployeeEmail, a.EmployeeName })
+                .ToListAsync(ct);
+            foreach (var arf in arfs)
+            {
+                if (!string.IsNullOrWhiteSpace(arf.EmployeeEmail) && byEmail.TryGetValue(arf.EmployeeEmail.Trim(), out var aw))
+                    aw.ArfsHandled++;
+                else if (!string.IsNullOrWhiteSpace(arf.EmployeeName) && byName.TryGetValue(arf.EmployeeName.Trim(), out var anw))
+                    anw.ArfsHandled++;
+            }
+
+            var exps = await _db.Expenses.AsNoTracking()
+                .Where(e => e.TenantId == tenantId && !e.IsDeleted && e.CreatedAt >= sinceUtc)
+                .Select(e => e.CreatedByEmail)
+                .ToListAsync(ct);
+            foreach (var expMail in exps)
+            {
+                if (!string.IsNullOrWhiteSpace(expMail) && byEmail.TryGetValue(expMail.Trim(), out var ew))
+                    ew.ExpensesSubmitted++;
+            }
+
+            var travels = await _db.VehicleTravelForms.AsNoTracking()
+                .Where(v => v.TenantId == tenantId && !v.IsDeleted && v.CreatedAt >= sinceUtc)
+                .Select(v => new { v.CreatedByUserId, v.EmployeeName, v.StartReading, v.EndReading })
+                .ToListAsync(ct);
+            foreach (var tr in travels)
+            {
+                WorkerPerfAccumulator? w = null;
+                if (!string.IsNullOrWhiteSpace(tr.CreatedByUserId)) byId.TryGetValue(tr.CreatedByUserId, out w);
+                if (w == null && !string.IsNullOrWhiteSpace(tr.EmployeeName)) w = ResolveOrAddNamedWorker(tr.EmployeeName, "Field Staff");
+                if (w != null)
+                {
+                    w.VehicleTripsLogged++;
+                    if (tr.EndReading > tr.StartReading)
+                        w.VehicleKmTraveled += (tr.EndReading - tr.StartReading);
+                }
+            }
+
+            var payslips = await _db.Payslips.AsNoTracking()
+                .Where(ps => ps.TenantId == tenantId && !ps.IsDeleted && (ps.PeriodEnd >= sinceUtc || ps.UpdatedAt >= sinceUtc))
+                .Select(ps => new { ps.UserId, ps.TotalBonuses, ps.TotalPenalties })
+                .ToListAsync(ct);
+            foreach (var ps in payslips)
+            {
+                if (!string.IsNullOrWhiteSpace(ps.UserId) && byId.TryGetValue(ps.UserId, out var w))
+                {
+                    w.BonusesEarned += ps.TotalBonuses;
+                    w.PenaltiesRecorded += ps.TotalPenalties;
+                }
+            }
+
+            var auditCounts = await _db.AuditLogs.AsNoTracking()
+                .Where(a => a.TenantId == tenantId && a.Timestamp >= sinceUtc)
+                .GroupBy(a => a.UserId)
+                .Select(g => new { UserId = g.Key, Count = g.Count() })
+                .ToListAsync(ct);
+            foreach (var ac in auditCounts)
+            {
+                if (!string.IsNullOrWhiteSpace(ac.UserId) && byId.TryGetValue(ac.UserId, out var w))
+                    w.AuditActionsCount = ac.Count;
+            }
+
+            var settings = await _branding.GetCurrentAsync();
+            var currency = string.IsNullOrWhiteSpace(settings.Currency) ? "PKR" : settings.Currency;
+
+            var scored = allWorkers
+                .Select(w =>
+                {
+                    double commercialScore =
+                        (w.QuotationsApproved * 25.0) +
+                        (w.QuotationsCreated * 9.0) +
+                        (w.SupplyQuotationsCreated * 9.0) +
+                        (w.BoqsAssignedAsEstimator * 8.0) +
+                        (w.SalesLeadsGenerated * 8.0) +
+                        (w.BoqSubmittalsUploaded * 11.0) +
+                        (w.LeadsConvertedToQuotation * 14.0) +
+                        (w.ClientSiteVisitsCompleted * 10.0) +
+                        Math.Min(60.0, (double)(w.ApprovedQuotedValue / 250000m)) +
+                        Math.Min(35.0, (double)(w.TotalQuotedValue / 500000m));
+
+                    double fieldScore =
+                        (w.WorkOrdersCompleted * 20.0) +
+                        (w.WorkOrdersAssigned * 4.0) +
+                        Math.Min(50.0, w.FieldHoursLogged * 1.5) +
+                        (w.OnSiteDprAttendanceDays * 10.0) +
+                        (w.VehicleTripsLogged * 5.0);
+
+                    double engineeringScore =
+                        (w.DprsSubmitted * 12.0) +
+                        (w.TechnicalHandoversCompleted * 18.0) +
+                        (w.SiteSpotChecksCompleted * 12.0) +
+                        (w.MaterialReceivingsLogged * 9.0) +
+                        (w.SiteItemProcurementsLogged * 8.0) +
+                        (w.MomMeetingsLed * 8.0) +
+                        (w.SafetyToolBoxTalksLed * 9.0) +
+                        (w.SafetyTrainingsLed * 9.0);
+
+                    double operationsFinanceScore =
+                        (w.ProcurementRequestsHandled * 12.0) +
+                        (w.SalesInvoicesIssued * 14.0) +
+                        (w.ArfsHandled * 4.0) +
+                        (w.ExpensesSubmitted * 4.0) +
+                        Math.Min(40.0, (double)(w.SalesInvoicesBilledValue / 500000m));
+
+                    double totalScore = Math.Round(
+                        commercialScore + fieldScore + engineeringScore + operationsFinanceScore + Math.Min(35.0, w.AuditActionsCount * 0.75),
+                        1);
+
+                    var highlights = new List<string>();
+                    if (w.WorkOrdersCompleted > 0) highlights.Add($"{w.WorkOrdersCompleted} completed work order(s)");
+                    if (w.FieldHoursLogged > 0) highlights.Add($"{w.FieldHoursLogged:F1} field hr(s) logged");
+                    if (w.DprsSubmitted > 0) highlights.Add($"{w.DprsSubmitted} DPR site report(s) led");
+                    if (w.OnSiteDprAttendanceDays > 0) highlights.Add($"{w.OnSiteDprAttendanceDays} on-site DPR work day(s)");
+                    if (w.QuotationsApproved > 0) highlights.Add($"{w.QuotationsApproved} approved quote(s) ({currency} {w.ApprovedQuotedValue:N0})");
+                    if (w.QuotationsCreated > 0) highlights.Add($"{w.QuotationsCreated} quotation(s) prepared ({currency} {w.TotalQuotedValue:N0})");
+                    if (w.SupplyQuotationsCreated > 0) highlights.Add($"{w.SupplyQuotationsCreated} supply quote(s) ({currency} {w.SupplyQuotedValue:N0})");
+                    if (w.SalesLeadsGenerated > 0) highlights.Add($"{w.SalesLeadsGenerated} sales lead(s) ({w.BoqSubmittalsUploaded} BOQs)");
+                    if (w.ClientSiteVisitsCompleted > 0) highlights.Add($"{w.ClientSiteVisitsCompleted} client site visit(s)");
+                    if (w.TechnicalHandoversCompleted > 0) highlights.Add($"{w.TechnicalHandoversCompleted} technical handover(s)");
+                    if (w.SiteSpotChecksCompleted > 0) highlights.Add($"{w.SiteSpotChecksCompleted} site spot check(s)");
+                    if (w.MaterialReceivingsLogged > 0) highlights.Add($"{w.MaterialReceivingsLogged} material receiving(s)");
+                    if (w.MomMeetingsLed > 0) highlights.Add($"{w.MomMeetingsLed} project MOM(s)");
+                    if (w.SafetyToolBoxTalksLed > 0) highlights.Add($"{w.SafetyToolBoxTalksLed} safety toolbox talk(s)");
+                    if (w.ProcurementRequestsHandled > 0) highlights.Add($"{w.ProcurementRequestsHandled} procurement requisition(s)");
+                    if (w.SalesInvoicesIssued > 0) highlights.Add($"{w.SalesInvoicesIssued} tax invoice(s) ({currency} {w.SalesInvoicesBilledValue:N0})");
+                    if (w.ArfsHandled > 0) highlights.Add($"{w.ArfsHandled} ARF advance(s)");
+                    if (w.ExpensesSubmitted > 0) highlights.Add($"{w.ExpensesSubmitted} expense report(s)");
+                    if (w.VehicleTripsLogged > 0) highlights.Add($"{w.VehicleTripsLogged} vehicle trip(s) ({w.VehicleKmTraveled:F0} km)");
+                    if (w.BonusesEarned > 0) highlights.Add($"{currency} {w.BonusesEarned:N0} payroll bonus(es)");
+                    if (highlights.Count == 0 && w.AuditActionsCount > 0) highlights.Add($"{w.AuditActionsCount} recorded ERP actions");
+
+                    return new
+                    {
+                        Worker = w,
+                        TotalScore = totalScore,
+                        CommercialScore = Math.Round(commercialScore, 1),
+                        FieldScore = Math.Round(fieldScore, 1),
+                        EngineeringScore = Math.Round(engineeringScore, 1),
+                        OperationsFinanceScore = Math.Round(operationsFinanceScore, 1),
+                        Highlights = highlights
+                    };
+                })
+                .Where(x => string.IsNullOrWhiteSpace(filterQuery) ||
+                            x.Worker.Name.ToLowerInvariant().Contains(filterQuery) ||
+                            x.Worker.Email.ToLowerInvariant().Contains(filterQuery) ||
+                            x.Worker.Designation.ToLowerInvariant().Contains(filterQuery) ||
+                            x.Worker.Roles.Any(r => r.ToLowerInvariant().Contains(filterQuery)))
+                .OrderByDescending(x => x.Worker.IsCeoAccount ? -1 : 1) // Put staff/workers ahead of CEO when comparing worker output, while still showing CEO if queried
+                .ThenByDescending(x => x.TotalScore)
+                .ToList();
+
+            // Re-sort strictly by TotalScore for pure performance ranking, while explicitly surfacing Best Non-CEO Staff Worker first!
+            var rankedByScore = scored
+                .OrderByDescending(x => x.TotalScore)
+                .ThenByDescending(x => x.Worker.WorkOrdersCompleted + x.Worker.QuotationsApproved + x.Worker.DprsSubmitted + x.Worker.OnSiteDprAttendanceDays)
+                .ToList();
+
+            var topStaffWorker = rankedByScore.FirstOrDefault(x => !x.Worker.IsCeoAccount && x.TotalScore > 0)
+                                 ?? rankedByScore.FirstOrDefault(x => x.TotalScore > 0);
+
+            var topSalesAndEstimation = rankedByScore.FirstOrDefault(x => !x.Worker.IsCeoAccount && x.CommercialScore > 0);
+            var topFieldAndSite = rankedByScore.FirstOrDefault(x => !x.Worker.IsCeoAccount && x.FieldScore > 0);
+            var topProjectEngineering = rankedByScore.FirstOrDefault(x => !x.Worker.IsCeoAccount && x.EngineeringScore > 0);
+            var topProcurementAndFinance = rankedByScore.FirstOrDefault(x => !x.Worker.IsCeoAccount && x.OperationsFinanceScore > 0);
+
+            var rankedRows = rankedByScore
+                .Take(limit)
+                .Select((x, idx) => new
+                {
+                    rank = idx + 1,
+                    name = x.Worker.Name,
+                    email = x.Worker.Email,
+                    roles = x.Worker.Roles,
+                    designation = x.Worker.Designation,
+                    isCeoAccount = x.Worker.IsCeoAccount,
+                    performanceScore = x.TotalScore,
+                    summaryHighlights = x.Highlights.Count > 0 ? string.Join(", ", x.Highlights) : "No logged deliverables in this period",
+                    metrics = new
+                    {
+                        workOrdersCompleted = x.Worker.WorkOrdersCompleted,
+                        workOrdersAssigned = x.Worker.WorkOrdersAssigned,
+                        fieldHoursLogged = Math.Round(x.Worker.FieldHoursLogged, 1),
+                        dprsSubmitted = x.Worker.DprsSubmitted,
+                        onSiteDprAttendanceDays = x.Worker.OnSiteDprAttendanceDays,
+                        quotationsCreated = x.Worker.QuotationsCreated,
+                        quotationsApproved = x.Worker.QuotationsApproved,
+                        totalQuotedValue = x.Worker.TotalQuotedValue,
+                        approvedQuotedValue = x.Worker.ApprovedQuotedValue,
+                        supplyQuotationsCreated = x.Worker.SupplyQuotationsCreated,
+                        supplyQuotedValue = x.Worker.SupplyQuotedValue,
+                        salesLeadsGenerated = x.Worker.SalesLeadsGenerated,
+                        boqSubmittalsUploaded = x.Worker.BoqSubmittalsUploaded,
+                        clientSiteVisitsCompleted = x.Worker.ClientSiteVisitsCompleted,
+                        technicalHandoversCompleted = x.Worker.TechnicalHandoversCompleted,
+                        siteSpotChecksCompleted = x.Worker.SiteSpotChecksCompleted,
+                        materialReceivingsLogged = x.Worker.MaterialReceivingsLogged,
+                        momMeetingsLed = x.Worker.MomMeetingsLed,
+                        safetyToolBoxTalksLed = x.Worker.SafetyToolBoxTalksLed,
+                        procurementRequestsHandled = x.Worker.ProcurementRequestsHandled,
+                        salesInvoicesIssued = x.Worker.SalesInvoicesIssued,
+                        salesInvoicesBilledValue = x.Worker.SalesInvoicesBilledValue,
+                        vehicleTripsLogged = x.Worker.VehicleTripsLogged,
+                        vehicleKmTraveled = Math.Round(x.Worker.VehicleKmTraveled, 1),
+                        bonusesEarned = x.Worker.BonusesEarned,
+                        auditActionsCount = x.Worker.AuditActionsCount
+                    }
+                })
+                .ToList();
+
+            return new
+            {
+                periodDays = lookbackDays,
+                sinceDateUtc = sinceUtc.ToString("yyyy-MM-dd"),
+                currency,
+                totalWorkersEvaluated = rankedByScore.Count,
+                activeContributorsInPeriod = rankedByScore.Count(x => x.TotalScore > 0),
+                bestPerformingWorker = topStaffWorker == null ? null : new
+                {
+                    name = topStaffWorker.Worker.Name,
+                    email = topStaffWorker.Worker.Email,
+                    roles = topStaffWorker.Worker.Roles,
+                    designation = topStaffWorker.Worker.Designation,
+                    performanceScore = topStaffWorker.TotalScore,
+                    whyBest = string.Join(", ", topStaffWorker.Highlights)
+                },
+                departmentLeaders = new
+                {
+                    salesAndEstimation = topSalesAndEstimation == null ? null : new { name = topSalesAndEstimation.Worker.Name, score = topSalesAndEstimation.CommercialScore, highlights = string.Join(", ", topSalesAndEstimation.Highlights) },
+                    fieldAndSiteExecution = topFieldAndSite == null ? null : new { name = topFieldAndSite.Worker.Name, score = topFieldAndSite.FieldScore, highlights = string.Join(", ", topFieldAndSite.Highlights) },
+                    projectEngineering = topProjectEngineering == null ? null : new { name = topProjectEngineering.Worker.Name, score = topProjectEngineering.EngineeringScore, highlights = string.Join(", ", topProjectEngineering.Highlights) },
+                    procurementAndFinance = topProcurementAndFinance == null ? null : new { name = topProcurementAndFinance.Worker.Name, score = topProcurementAndFinance.OperationsFinanceScore, highlights = string.Join(", ", topProcurementAndFinance.Highlights) }
+                },
+                leaderboard = rankedRows
+            };
+        }
+
+        private async Task<object> QueryCeoHrEmployeesAndPayrollAsync(JsonElement args, CancellationToken ct)
+        {
+            var (tenantId, _, _) = RequireContext();
+            if (!await IsCeoAsync())
+            {
+                return new { error = "Permission denied: Only the CEO can access company-wide HR, employee directory, and payroll records.", code = "permission_denied" };
+            }
+
+            var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
+            var limit = ClampLimit(GetInt(args, "limit", 15));
+
+            var usersRaw = await _db.Users.AsNoTracking()
+                .Where(u => u.TenantId == tenantId)
+                .Select(u => new { u.Id, u.FullName, u.Email, u.Designation, u.Region, u.IsActive, u.CustomArfLimit })
+                .ToListAsync(ct);
+
+            var uIds = usersRaw.Select(u => u.Id).ToList();
+            var uRoles = uIds.Count == 0
+                ? new Dictionary<string, List<string>>()
+                : (await (from ur in _db.UserRoles.AsNoTracking()
+                          join r in _db.Roles.AsNoTracking() on ur.RoleId equals r.Id
+                          where uIds.Contains(ur.UserId)
+                          select new { ur.UserId, RoleName = r.Name ?? "" }).ToListAsync(ct))
+                    .GroupBy(x => x.UserId)
+                    .ToDictionary(g => g.Key, g => g.Select(x => x.RoleName).Distinct().ToList());
+
+            var systemUsers = usersRaw
+                .Select(u => new
+                {
+                    u.Id,
+                    name = u.FullName,
+                    email = u.Email,
+                    designation = u.Designation,
+                    region = u.Region,
+                    isActive = u.IsActive,
+                    customArfLimit = u.CustomArfLimit,
+                    roles = uRoles.TryGetValue(u.Id, out var rl) ? rl : new List<string>()
+                })
+                .Where(u => string.IsNullOrWhiteSpace(queryText) ||
+                            (u.name != null && u.name.ToLowerInvariant().Contains(queryText)) ||
+                            (u.email != null && u.email.ToLowerInvariant().Contains(queryText)) ||
+                            (u.designation != null && u.designation.ToLowerInvariant().Contains(queryText)) ||
+                            u.roles.Any(r => r.ToLowerInvariant().Contains(queryText)))
+                .Take(limit)
+                .ToList();
+
+            var empQuery = _db.EmployeeInfos.AsNoTracking().Where(e => e.TenantId == tenantId);
+            if (!string.IsNullOrWhiteSpace(queryText))
+            {
+                empQuery = empQuery.Where(e =>
+                    (e.EmployeeName != null && e.EmployeeName.ToLower().Contains(queryText)) ||
+                    (e.EmployeeNumber != null && e.EmployeeNumber.ToLower().Contains(queryText)) ||
+                    (e.Designation != null && e.Designation.ToLower().Contains(queryText)) ||
+                    (e.EmploymentType != null && e.EmploymentType.ToLower().Contains(queryText)) ||
+                    (e.EmailAddress != null && e.EmailAddress.ToLower().Contains(queryText)));
+            }
+            var employeeDirectory = await empQuery
+                .OrderByDescending(e => e.Id)
+                .Take(limit)
+                .Select(e => new
+                {
+                    e.Id,
+                    e.EmployeeNumber,
+                    e.EmployeeName,
+                    e.EmploymentType,
+                    e.Designation,
+                    e.GrossSalary,
+                    e.EmailAddress,
+                    e.MobileNumber,
+                    city = e.PaDistrictCity,
+                    e.IsActive,
+                    e.CreatedAt
+                })
+                .ToListAsync(ct);
+
+            var userNameById = usersRaw.ToDictionary(u => u.Id, u => !string.IsNullOrWhiteSpace(u.FullName) ? u.FullName : (u.Email ?? u.Id));
+
+            var payslipsRaw = await _db.Payslips.AsNoTracking()
+                .Where(p => p.TenantId == tenantId && !p.IsDeleted)
+                .OrderByDescending(p => p.PeriodEnd)
+                .Take(limit)
+                .ToListAsync(ct);
+            var payslips = payslipsRaw.Select(p => new
+            {
+                p.Id,
+                employee = userNameById.TryGetValue(p.UserId, out var nm) ? nm : p.UserId,
+                periodStart = p.PeriodStart.ToString("yyyy-MM-dd"),
+                periodEnd = p.PeriodEnd.ToString("yyyy-MM-dd"),
+                p.BaseSalaryAmount,
+                p.TotalBonuses,
+                p.TotalPenalties,
+                p.NetPay,
+                status = p.Status.ToString()
+            }).ToList();
+
+            var hrmConn = await _db.HrmTenantConnections.AsNoTracking()
+                .Where(h => h.TenantId == tenantId && !h.IsDeleted)
+                .Select(h => new { h.IsConnected, h.HrmCompanyName, h.HrmCompanyId, h.LastSyncedAt, h.LastSyncSummary })
+                .FirstOrDefaultAsync(ct);
+
+            var hrmVouchers = await _db.HrmFinancialVouchers.AsNoTracking()
+                .Where(v => v.TenantId == tenantId && !v.IsDeleted)
+                .OrderByDescending(v => v.Id)
+                .Take(limit)
+                .Select(v => new
+                {
+                    v.Id,
+                    v.VoucherNumber,
+                    v.EventType,
+                    v.HrmReferenceCode,
+                    v.SummaryDescription,
+                    v.GrossAmount,
+                    v.NetPayableAmount,
+                    v.StatutoryLiabilitiesAmount,
+                    v.DisbursedAmount,
+                    v.PaymentStatus,
+                    v.LinkedArfNumber,
+                    v.CreatedAt
+                })
+                .ToListAsync(ct);
+
+            var appFormsQuery = _db.ApplicationForms.AsNoTracking().Where(a => a.TenantId == tenantId && !a.IsDeleted);
+            if (!string.IsNullOrWhiteSpace(queryText))
+            {
+                appFormsQuery = appFormsQuery.Where(a =>
+                    (a.ApplicantName != null && a.ApplicantName.ToLower().Contains(queryText)) ||
+                    (a.Subject != null && a.Subject.ToLower().Contains(queryText)) ||
+                    (a.Status != null && a.Status.ToLower().Contains(queryText)));
+            }
+            var staffApplications = await appFormsQuery
+                .OrderByDescending(a => a.Id)
+                .Take(limit)
+                .Select(a => new
+                {
+                    a.Id,
+                    a.ApplicantName,
+                    a.Designation,
+                    a.EmployeeType,
+                    a.Subject,
+                    a.Status,
+                    applicationDate = a.ApplicationDate.ToString("yyyy-MM-dd")
+                })
+                .ToListAsync(ct);
+
+            var travelForms = await _db.VehicleTravelForms.AsNoTracking()
+                .Where(v => v.TenantId == tenantId && !v.IsDeleted)
+                .OrderByDescending(v => v.Id)
+                .Take(limit)
+                .Select(v => new
+                {
+                    v.Id,
+                    v.EmployeeName,
+                    v.VehicleName,
+                    v.RegistrationNumber,
+                    kmTraveled = v.EndReading > v.StartReading ? v.EndReading - v.StartReading : 0,
+                    v.Status,
+                    date = v.CurrentDate.ToString("yyyy-MM-dd")
+                })
+                .ToListAsync(ct);
+
+            return new
+            {
+                totalSystemUsers = usersRaw.Count,
+                activeSystemUsers = usersRaw.Count(u => u.IsActive),
+                totalEmployeeDirectoryRecords = await _db.EmployeeInfos.AsNoTracking().CountAsync(e => e.TenantId == tenantId, ct),
+                systemUsers,
+                employeeDirectory,
+                payslips,
+                enterpriseHrmConnection = hrmConn,
+                hrmFinancialVouchers = hrmVouchers,
+                staffApplications,
+                vehicleTravelForms = travelForms
+            };
+        }
+
+        private async Task<object> QueryCeoProjectsDprAndSiteExecutionAsync(JsonElement args, CancellationToken ct)
+        {
+            var (tenantId, _, _) = RequireContext();
+            if (!await IsCeoAsync())
+            {
+                return new { error = "Permission denied: Only the CEO can access cross-module project DPR and site execution analytics.", code = "permission_denied" };
+            }
+
+            var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
+            int days = Math.Clamp(GetInt(args, "days", 180), 1, 1825);
+            var sinceUtc = DateTime.UtcNow.AddDays(-days);
+            var limit = ClampLimit(GetInt(args, "limit", 12));
+
+            var dprQuery = _db.DailyProgressReports.AsNoTracking()
+                .Where(d => d.TenantId == tenantId && !d.IsDeleted && (d.Date >= sinceUtc || d.CreatedAt >= sinceUtc));
+            if (!string.IsNullOrWhiteSpace(queryText))
+            {
+                dprQuery = dprQuery.Where(d =>
+                    (d.SiteInCharge != null && d.SiteInCharge.ToLower().Contains(queryText)) ||
+                    (d.Site != null && d.Site.Name != null && d.Site.Name.ToLower().Contains(queryText)) ||
+                    (d.NextDayActivityPlan != null && d.NextDayActivityPlan.ToLower().Contains(queryText)));
+            }
+            var dprs = await dprQuery
+                .OrderByDescending(d => d.Date)
+                .Take(limit)
+                .Select(d => new
+                {
+                    d.Id,
+                    date = d.Date.ToString("yyyy-MM-dd"),
+                    siteName = d.Site != null ? d.Site.Name : "",
+                    d.SiteInCharge,
+                    d.TotalWorkers,
+                    loggedEmployeesCount = d.Employees.Count(e => !e.IsDeleted),
+                    activitiesCount = d.Activities.Count(a => !a.IsDeleted),
+                    sampleActivities = d.Activities.Where(a => !a.IsDeleted).OrderBy(a => a.Id).Take(3).Select(a => a.ActivityDone).ToList(),
+                    d.NextDayActivityPlan
+                })
+                .ToListAsync(ct);
+
+            var handovers = await _db.ProjectTechnicalHandovers.AsNoTracking()
+                .Where(h => h.TenantId == tenantId && !h.IsDeleted && h.CreatedAt >= sinceUtc)
+                .OrderByDescending(h => h.Id)
+                .Take(limit)
+                .Select(h => new
+                {
+                    h.Id,
+                    siteName = h.Site != null ? h.Site.Name : "",
+                    customerName = h.Customer != null ? h.Customer.Name : "",
+                    createdBy = h.CreatedByUser != null ? h.CreatedByUser.FullName : h.CreatedByUserId,
+                    createdAt = h.CreatedAt.ToString("yyyy-MM-dd")
+                })
+                .ToListAsync(ct);
+
+            var spotChecks = await _db.ProjectSpotCheckSites.AsNoTracking()
+                .Where(s => s.TenantId == tenantId && !s.IsDeleted && s.CreatedAt >= sinceUtc)
+                .OrderByDescending(s => s.Id)
+                .Take(limit)
+                .Select(s => new
+                {
+                    s.Id,
+                    siteName = s.Site != null ? s.Site.Name : "",
+                    itemsChecked = s.Items.Count,
+                    createdAt = s.CreatedAt.ToString("yyyy-MM-dd")
+                })
+                .ToListAsync(ct);
+
+            var materialReceivings = await _db.MaterialReceivingForms.AsNoTracking()
+                .Where(m => m.TenantId == tenantId && !m.IsDeleted && m.CreatedAt >= sinceUtc)
+                .OrderByDescending(m => m.Id)
+                .Take(limit)
+                .Select(m => new
+                {
+                    m.Id,
+                    siteName = m.Site != null ? m.Site.Name : (m.Location ?? ""),
+                    m.Location,
+                    receivedBy = m.CreatedByUser != null ? m.CreatedByUser.FullName : m.CreatedByUserId,
+                    lineItemsCount = m.Items.Count,
+                    createdAt = m.CreatedAt.ToString("yyyy-MM-dd")
+                })
+                .ToListAsync(ct);
+
+            var momMeetings = await _db.MomMeetings.AsNoTracking()
+                .Where(m => m.TenantId == tenantId && !m.IsDeleted && m.CreatedAt >= sinceUtc)
+                .OrderByDescending(m => m.MeetingDate)
+                .Take(limit)
+                .Select(m => new
+                {
+                    m.Id,
+                    m.MeetingTitle,
+                    meetingDate = m.MeetingDate.ToString("yyyy-MM-dd"),
+                    siteName = m.Site != null ? m.Site.Name : m.Location,
+                    m.Organizer,
+                    decisionsMade = Truncate(m.DecisionsMade ?? "", 180),
+                    actionItems = Truncate(m.ActionItems ?? "", 180)
+                })
+                .ToListAsync(ct);
+
+            var siteVisits = await _db.SiteVisits.AsNoTracking()
+                .Where(v => v.TenantId == tenantId && !v.IsDeleted && v.CreatedAt >= sinceUtc)
+                .OrderByDescending(v => v.Id)
+                .Take(limit)
+                .Select(v => new
+                {
+                    v.Id,
+                    v.VisitNumber,
+                    leadNumber = v.SalesLead != null ? v.SalesLead.LeadNumber : "",
+                    salesman = v.SalesLead != null && v.SalesLead.SalesmanUser != null ? v.SalesLead.SalesmanUser.FullName : "",
+                    customer = v.SalesLead != null && v.SalesLead.Customer != null ? v.SalesLead.Customer.Name : "",
+                    notes = Truncate(v.MeetingNotes ?? "", 160),
+                    date = v.CreatedAt.ToString("yyyy-MM-dd")
+                })
+                .ToListAsync(ct);
+
+            return new
+            {
+                windowDays = days,
+                totalsInWindow = new
+                {
+                    dailyProgressReports = await _db.DailyProgressReports.AsNoTracking().CountAsync(d => d.TenantId == tenantId && !d.IsDeleted && (d.Date >= sinceUtc || d.CreatedAt >= sinceUtc), ct),
+                    technicalHandovers = await _db.ProjectTechnicalHandovers.AsNoTracking().CountAsync(h => h.TenantId == tenantId && !h.IsDeleted && h.CreatedAt >= sinceUtc, ct),
+                    siteSpotChecks = await _db.ProjectSpotCheckSites.AsNoTracking().CountAsync(s => s.TenantId == tenantId && !s.IsDeleted && s.CreatedAt >= sinceUtc, ct),
+                    materialReceivings = await _db.MaterialReceivingForms.AsNoTracking().CountAsync(m => m.TenantId == tenantId && !m.IsDeleted && m.CreatedAt >= sinceUtc, ct),
+                    siteItemProcurements = await _db.ItemProcurements.AsNoTracking().CountAsync(ip => ip.TenantId == tenantId && !ip.IsDeleted && ip.CreatedAt >= sinceUtc, ct),
+                    momMeetings = await _db.MomMeetings.AsNoTracking().CountAsync(m => m.TenantId == tenantId && !m.IsDeleted && m.CreatedAt >= sinceUtc, ct),
+                    executionMoms = await _db.MeetingMinutesExecutions.AsNoTracking().CountAsync(m => m.TenantId == tenantId && !m.IsDeleted && m.CreatedAt >= sinceUtc, ct),
+                    clientSiteVisits = await _db.SiteVisits.AsNoTracking().CountAsync(v => v.TenantId == tenantId && !v.IsDeleted && v.CreatedAt >= sinceUtc, ct)
+                },
+                dailyProgressReports = dprs,
+                technicalHandovers = handovers,
+                siteSpotChecks = spotChecks,
+                materialReceivings,
+                momMeetings,
+                siteVisits
+            };
+        }
+
+        private async Task<object> QueryCeoContractsAssetsAndHseComplianceAsync(JsonElement args, CancellationToken ct)
+        {
+            var (tenantId, _, _) = RequireContext();
+            if (!await IsCeoAsync())
+            {
+                return new { error = "Permission denied: Only the CEO can access cross-module contracts, assets, and HSE compliance analytics.", code = "permission_denied" };
+            }
+
+            var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
+            var limit = ClampLimit(GetInt(args, "limit", 12));
+
+            var contractsQuery = _db.Contracts.AsNoTracking().Where(c => c.TenantId == tenantId && !c.IsDeleted);
+            if (!string.IsNullOrWhiteSpace(queryText))
+            {
+                contractsQuery = contractsQuery.Where(c =>
+                    (c.Title != null && c.Title.ToLower().Contains(queryText)) ||
+                    (c.Customer != null && c.Customer.Name != null && c.Customer.Name.ToLower().Contains(queryText)));
+            }
+            var contracts = await contractsQuery
+                .OrderByDescending(c => c.EndDate)
+                .Take(limit)
+                .Select(c => new
+                {
+                    c.Id,
+                    c.Title,
+                    customerName = c.Customer != null ? c.Customer.Name : "",
+                    c.ContractValue,
+                    c.VisitFrequencyMonths,
+                    startDate = c.StartDate.ToString("yyyy-MM-dd"),
+                    endDate = c.EndDate.ToString("yyyy-MM-dd"),
+                    c.IsActive
+                })
+                .ToListAsync(ct);
+
+            var assetsQuery = _db.Assets.AsNoTracking().Where(a => a.TenantId == tenantId && !a.IsDeleted);
+            if (!string.IsNullOrWhiteSpace(queryText))
+            {
+                assetsQuery = assetsQuery.Where(a =>
+                    (a.Name != null && a.Name.ToLower().Contains(queryText)) ||
+                    (a.SerialNumber != null && a.SerialNumber.ToLower().Contains(queryText)) ||
+                    (a.Brand != null && a.Brand.ToLower().Contains(queryText)) ||
+                    (a.Site != null && a.Site.Name != null && a.Site.Name.ToLower().Contains(queryText)));
+            }
+            var assets = await assetsQuery
+                .OrderByDescending(a => a.Id)
+                .Take(limit)
+                .Select(a => new
+                {
+                    a.Id,
+                    a.Name,
+                    a.SerialNumber,
+                    a.Brand,
+                    a.Model,
+                    status = a.Status.ToString(),
+                    siteName = a.Site != null ? a.Site.Name : "",
+                    expiryDate = a.ExpiryDate.ToString("yyyy-MM-dd")
+                })
+                .ToListAsync(ct);
+
+            var toolBoxTalks = await _db.ToolBoxTalks.AsNoTracking()
+                .Where(t => t.TenantId == tenantId && !t.IsDeleted)
+                .OrderByDescending(t => t.Date)
+                .Take(limit)
+                .Select(t => new
+                {
+                    t.Id,
+                    t.DocumentNo,
+                    date = t.Date.ToString("yyyy-MM-dd"),
+                    siteName = t.Site != null ? t.Site.Name : "",
+                    t.Subject,
+                    t.TbtPerformedBy,
+                    t.JobSupervisorName,
+                    attendeesCount = t.Attendees.Count
+                })
+                .ToListAsync(ct);
+
+            var trainings = await _db.TrainingDetails.AsNoTracking()
+                .Where(t => t.TenantId == tenantId && !t.IsDeleted)
+                .OrderByDescending(t => t.Date)
+                .Take(limit)
+                .Select(t => new
+                {
+                    t.Id,
+                    date = t.Date.ToString("yyyy-MM-dd"),
+                    t.TrainingType,
+                    t.TrainerName,
+                    t.Location,
+                    participantsCount = t.Participants.Count
+                })
+                .ToListAsync(ct);
+
+            var incidents = await _db.IncidentRecords.AsNoTracking()
+                .Where(i => i.TenantId == tenantId && !i.IsDeleted)
+                .OrderByDescending(i => i.IssueDate)
+                .Take(limit)
+                .Select(i => new
+                {
+                    i.Id,
+                    i.Doc,
+                    i.Issue,
+                    siteName = i.Site != null ? i.Site.Name : "",
+                    issueDate = i.IssueDate.ToString("yyyy-MM-dd"),
+                    actionItemsCount = i.Items.Count
+                })
+                .ToListAsync(ct);
+
+            var storeDailyLogs = await _db.StoreDailyLogs.AsNoTracking()
+                .Where(s => s.TenantId == tenantId && !s.IsDeleted)
+                .OrderByDescending(s => s.Date)
+                .Take(limit)
+                .Select(s => new
+                {
+                    s.Id,
+                    date = s.Date.ToString("yyyy-MM-dd"),
+                    siteName = s.Site != null ? s.Site.Name : "",
+                    toolsCount = s.Items.Count,
+                    returned = s.TimeIn != null
+                })
+                .ToListAsync(ct);
+
+            return new
+            {
+                activeContractsTotalValue = await _db.Contracts.AsNoTracking().Where(c => c.TenantId == tenantId && !c.IsDeleted && c.IsActive).SumAsync(c => (decimal?)c.ContractValue, ct) ?? 0m,
+                contracts,
+                assets,
+                toolBoxTalks,
+                safetyTrainings = trainings,
+                incidentRecords = incidents,
+                storeDailyLogs
+            };
+        }
+
+        private async Task<object> QueryCeoFullFinancialAndCommercialLedgerAsync(JsonElement args, CancellationToken ct)
+        {
+            var (tenantId, _, _) = RequireContext();
+            if (!await IsCeoAsync())
+            {
+                return new { error = "Permission denied: Only the CEO can access the full cross-module commercial and financial ledger.", code = "permission_denied" };
+            }
+
+            var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
+            int days = Math.Clamp(GetInt(args, "days", 180), 1, 1825);
+            var sinceUtc = DateTime.UtcNow.AddDays(-days);
+            var limit = ClampLimit(GetInt(args, "limit", 12));
+
+            var supplyQuotations = await _db.SupplyQuotations.AsNoTracking()
+                .Where(sq => sq.TenantId == tenantId && !sq.IsDeleted &&
+                             (string.IsNullOrWhiteSpace(queryText) ||
+                              sq.QuoteNumber.ToLower().Contains(queryText) ||
+                              sq.HeaderCompany.ToLower().Contains(queryText) ||
+                              sq.QuotationFor.ToLower().Contains(queryText)))
+                .OrderByDescending(sq => sq.Id)
+                .Take(limit)
+                .Select(sq => new
+                {
+                    sq.Id,
+                    sq.QuoteNumber,
+                    quoteDate = sq.QuoteDate.ToString("yyyy-MM-dd"),
+                    company = sq.HeaderCompany,
+                    quotationFor = sq.QuotationFor,
+                    sq.NetTotal,
+                    sq.TaxAmount,
+                    sq.GrandTotal,
+                    sq.ApprovedBy
+                })
+                .ToListAsync(ct);
+
+            var serviceInvoices = await _db.Invoices.AsNoTracking()
+                .Where(inv => inv.TenantId == tenantId && !inv.IsDeleted &&
+                              (string.IsNullOrWhiteSpace(queryText) ||
+                               inv.InvoiceNumber.ToLower().Contains(queryText) ||
+                               (inv.Customer != null && inv.Customer.Name != null && inv.Customer.Name.ToLower().Contains(queryText))))
+                .OrderByDescending(inv => inv.Id)
+                .Take(limit)
+                .Select(inv => new
+                {
+                    inv.Id,
+                    inv.InvoiceNumber,
+                    customerName = inv.Customer != null ? inv.Customer.Name : "",
+                    issueDate = inv.IssueDate.ToString("yyyy-MM-dd"),
+                    inv.TotalAmount,
+                    inv.AmountPaid,
+                    balanceDue = inv.TotalAmount - inv.AmountPaid,
+                    status = inv.Status.ToString()
+                })
+                .ToListAsync(ct);
+
+            var bankAccounts = await _db.BankAccounts.AsNoTracking()
+                .Where(b => b.TenantId == tenantId && !b.IsDeleted)
+                .Select(b => new { b.Id, b.BankName, b.AccountTitle, b.AccountNumber, b.IsDefault })
+                .ToListAsync(ct);
+
+            var arfExceptions = await _db.ArfExceptionRequests.AsNoTracking()
+                .Where(e => e.TenantId == tenantId)
+                .OrderByDescending(e => e.Id)
+                .Take(limit)
+                .Select(e => new { e.Id, e.EmployeeEmail, e.RequestedAmount, e.Reason, e.Status, e.IsUsed, e.CreatedAt })
+                .ToListAsync(ct);
+
+            var arfReturnsTotal = await _db.ArfReturns.AsNoTracking()
+                .Where(r => r.TenantId == tenantId)
+                .SumAsync(r => (decimal?)r.ReturnAmount, ct) ?? 0m;
+
+            var totalSalesTaxInvoiced = await _db.SalesInvoices.AsNoTracking()
+                .Where(si => si.TenantId == tenantId && !si.IsDeleted && (si.InvoiceDate >= sinceUtc || si.UpdatedAt >= sinceUtc))
+                .SumAsync(si => (decimal?)si.GrandTotal, ct) ?? 0m;
+
+            var totalApprovedQuotationsValue = await _db.Quotations.AsNoTracking()
+                .Where(q => q.TenantId == tenantId && !q.IsDeleted && q.Status == QuotationStatus.Approved && q.CreatedAt >= sinceUtc)
+                .SumAsync(q => (decimal?)q.GrandTotal, ct) ?? 0m;
+
+            var totalArfReleased = await _db.AmountRequestPayments.AsNoTracking()
+                .Where(p => p.TenantId == tenantId)
+                .SumAsync(p => (decimal?)p.ReleasedAmount, ct) ?? 0m;
+
+            var totalPoValue = await _db.PurchaseOrders.AsNoTracking()
+                .Where(po => po.TenantId == tenantId && !po.IsDeleted && po.OrderDate >= sinceUtc)
+                .SumAsync(po => (decimal?)po.TotalAmount, ct) ?? 0m;
+
+            var vendorsCount = await _db.Vendors.AsNoTracking().CountAsync(v => v.TenantId == tenantId, ct)
+                               + await _db.ProcurementVendors.AsNoTracking().CountAsync(v => v.TenantId == tenantId, ct);
+
+            var stockTransfersCount = await _db.stockTransfers.AsNoTracking().CountAsync(s => s.TenantId == tenantId, ct);
+            var stockAdjustmentsCount = await _db.StockAdjustments.AsNoTracking().CountAsync(s => s.TenantId == tenantId, ct);
+
+            return new
+            {
+                windowDays = days,
+                financialSummary = new
+                {
+                    approvedQuotationsValueInWindow = totalApprovedQuotationsValue,
+                    taxSalesInvoicesBilledInWindow = totalSalesTaxInvoiced,
+                    purchaseOrdersCommittedInWindow = totalPoValue,
+                    totalArfFundsDisbursedAllTime = totalArfReleased,
+                    totalArfFundsReturnedAllTime = arfReturnsTotal,
+                    pendingCeoArfsCount = await _db.AmountRequestForms.AsNoTracking().CountAsync(a => a.TenantId == tenantId && !a.IsDeleted && a.Status == "PendingCEO", ct),
+                    registeredVendorsCount = vendorsCount,
+                    stockTransfersCount,
+                    stockAdjustmentsCount
+                },
+                supplyQuotations,
+                serviceInvoices,
+                bankAccounts,
+                arfExceptionRequests = arfExceptions
+            };
+        }
+
+        private async Task<object> QueryCeoAuditLogsAndSystemHealthAsync(JsonElement args, CancellationToken ct)
+        {
+            var (tenantId, _, _) = RequireContext();
+            if (!await IsCeoAsync())
+            {
+                return new { error = "Permission denied: Only the CEO can access company-wide ERP audit trails and system health.", code = "permission_denied" };
+            }
+
+            var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
+            int days = Math.Clamp(GetInt(args, "days", 90), 1, 730);
+            var sinceUtc = DateTime.UtcNow.AddDays(-days);
+            var limit = Math.Clamp(GetInt(args, "limit", 20), 1, 40);
+
+            var userMap = await _db.Users.AsNoTracking()
+                .Where(u => u.TenantId == tenantId)
+                .ToDictionaryAsync(u => u.Id, u => !string.IsNullOrWhiteSpace(u.FullName) ? $"{u.FullName} ({u.Email})" : (u.Email ?? u.Id), ct);
+
+            var rawLogs = await _db.AuditLogs.AsNoTracking()
+                .Where(a => a.TenantId == tenantId && a.Timestamp >= sinceUtc)
+                .OrderByDescending(a => a.Timestamp)
+                .Take(250)
+                .ToListAsync(ct);
+
+            var enrichedLogs = rawLogs
+                .Select(a => new
+                {
+                    a.Id,
+                    user = userMap.TryGetValue(a.UserId, out var uDisplay) ? uDisplay : a.UserId,
+                    a.EntityName,
+                    a.EntityId,
+                    a.Action,
+                    details = Truncate(a.Details ?? "", 200),
+                    timestamp = a.Timestamp.ToString("yyyy-MM-dd HH:mm")
+                })
+                .Where(a => string.IsNullOrWhiteSpace(queryText) ||
+                            a.user.ToLowerInvariant().Contains(queryText) ||
+                            a.EntityName.ToLowerInvariant().Contains(queryText) ||
+                            a.Action.ToLowerInvariant().Contains(queryText) ||
+                            a.details.ToLowerInvariant().Contains(queryText))
+                .Take(limit)
+                .ToList();
+
+            var topActiveModules = rawLogs
+                .GroupBy(a => a.EntityName)
+                .OrderByDescending(g => g.Count())
+                .Take(10)
+                .Select(g => new { module = g.Key, actions = g.Count() })
+                .ToList();
+
+            var systemFailures = await _db.SystemFailures.AsNoTracking()
+                .Where(f => f.TenantId == tenantId)
+                .OrderByDescending(f => f.FailedAt)
+                .Take(10)
+                .Select(f => new { f.Id, f.JobName, error = Truncate(f.ErrorMessage ?? "", 160), f.RetryCount, failedAt = f.FailedAt.ToString("yyyy-MM-dd HH:mm") })
+                .ToListAsync(ct);
+
+            var recentSyncs = await _db.SyncLogs.AsNoTracking()
+                .Where(s => s.TenantId == tenantId)
+                .OrderByDescending(s => s.SyncTime)
+                .Take(10)
+                .Select(s => new { s.Id, s.UserFullName, s.Role, s.ItemsPushed, s.ItemsPulled, s.ConflictsResolved, s.ErrorsEncountered, syncTime = s.SyncTime.ToString("yyyy-MM-dd HH:mm") })
+                .ToListAsync(ct);
+
+            var upcomingMeetings = await _db.SalesMeetingReminders.AsNoTracking()
+                .Where(m => m.TenantId == tenantId && m.MeetingDate >= DateTime.UtcNow.AddDays(-7))
+                .OrderBy(m => m.MeetingDate)
+                .Take(10)
+                .Select(m => new { m.Id, m.SiteName, salesman = m.SalesmanUser != null ? m.SalesmanUser.FullName : m.SalesmanUserId, meetingDate = m.MeetingDate.ToString("yyyy-MM-dd HH:mm") })
+                .ToListAsync(ct);
+
+            return new
+            {
+                windowDays = days,
+                totalAuditEventsSampled = rawLogs.Count,
+                topActiveModules,
+                recentAuditLogs = enrichedLogs,
+                systemFailures,
+                recentOfflineSyncLogs = recentSyncs,
+                upcomingSalesMeetings = upcomingMeetings
+            };
+        }
+
         // ── WRITE PROPOSAL TOOLS (NEVER mutate domain tables directly!) ──────────
 
         private async Task<object> ProposeCreateCustomerAsync(JsonElement args, CancellationToken ct)
@@ -1940,6 +3279,12 @@ namespace FieldZenPro.Infrastructure.AI
             "query_sales_leads_and_boqs" => "Queried sales leads & BOQ submittals",
             "query_procurement_and_pos" => "Queried procurement requisitions & purchase orders",
             "query_cheques_and_treasury" => "Checked cheque ledger & treasury balances",
+            "query_ceo_worker_and_team_performance" => "Analyzed 360° worker & team performance across all ERP modules",
+            "query_ceo_hr_employees_and_payroll" => "Queried HR directory, users, payroll, HRM vouchers & staff forms",
+            "query_ceo_projects_dpr_and_site_execution" => "Queried project DPRs, site visits, handovers, spot checks & MOMs",
+            "query_ceo_contracts_assets_and_hse_compliance" => "Queried AMCs, installed assets, HSE toolbox talks, trainings & incidents",
+            "query_ceo_full_financial_and_commercial_ledger" => "Queried full CEO commercial, receivables, payables & treasury ledger",
+            "query_ceo_audit_logs_and_system_health" => "Queried ERP audit trails, user activity & system health",
             "propose_create_customer" => "Prepared new customer proposal",
             "propose_create_arf" => "Prepared Amount Request Form proposal",
             "propose_create_work_order" => "Prepared work order dispatch proposal",
@@ -2235,6 +3580,89 @@ namespace FieldZenPro.Infrastructure.AI
                         aiEnabled = new { type = "boolean", description = "Set false to pause AI or true to enable AI" }
                     }
                 }
+            ),
+            (
+                "query_ceo_worker_and_team_performance",
+                "CEO ONLY: Evaluates and ranks every worker, technician, engineer, estimator, salesman, supervisor, procurement, and accounts staff member across ALL ERP modules over a time period (default last 6 months) — aggregating completed work orders, logged field hours, DPR site reports, on-site DPR attendance days, quotations created & won/approved revenue, supply quotations, sales leads, BOQ submittals, client site visits, technical handovers, site spot checks, material receivings, MOM meetings, safety toolbox talks, procurement requests, tax sales invoices, vehicle travel logs, and verified audit actions.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        months = new { type = "integer", description = "Lookback period in months (default 6; e.g. 1, 3, 6, 12)" },
+                        days = new { type = "integer", description = "Optional exact lookback in days (overrides months if > 0)" },
+                        query = new { type = "string", description = "Optional filter by worker name, email, role, or department" },
+                        limit = new { type = "integer", description = "Max ranked workers to return (default 15)" }
+                    }
+                }
+            ),
+            (
+                "query_ceo_hr_employees_and_payroll",
+                "CEO ONLY: Queries the complete HR & Workforce records across Users & Roles, Employee Directory (permanent/temporary, salaries, designations), Payroll profiles, Payslips, Bonuses/Penalties, Enterprise HRM synced financial vouchers, Employee Leave/HR Application Forms, and Vehicle Travel Forms.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        query = new { type = "string", description = "Optional employee name, email, designation, role, or status filter" },
+                        limit = new { type = "integer", description = "Max records per section (default 15)" }
+                    }
+                }
+            ),
+            (
+                "query_ceo_projects_dpr_and_site_execution",
+                "CEO ONLY: Queries Project Engineering & Field Site Execution records across Daily Progress Reports (DPRs, daily worker headcount, site activities, DPR employees), Client Site Visits, Project Technical Handovers, Site Quality Spot Checks, Material Receiving Forms, Site Item Procurements, Minutes of Meeting (MOMs & Execution MOMs), and Site Documents.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        query = new { type = "string", description = "Optional site name, customer, engineer/in-charge name, or keyword filter" },
+                        days = new { type = "integer", description = "Lookback window in days (default 180)" },
+                        limit = new { type = "integer", description = "Max records per section (default 12)" }
+                    }
+                }
+            ),
+            (
+                "query_ceo_contracts_assets_and_hse_compliance",
+                "CEO ONLY: Queries Preventive Maintenance Contracts / AMCs, Customer Installed Assets (serial numbers, status, expiry), HSE Safety ToolBox Talks, Staff Trainings, Site Incident Records, Inspection Checklist Results, Store Daily Tool Logs, and Site Tool Stocks.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        query = new { type = "string", description = "Optional contract, customer, site, asset, or supervisor keyword" },
+                        limit = new { type = "integer", description = "Max records per section (default 12)" }
+                    }
+                }
+            ),
+            (
+                "query_ceo_full_financial_and_commercial_ledger",
+                "CEO ONLY: Queries the complete Commercial, Receivables, Payables, Treasury & Supply Chain ledger — Supply Quotations, Tax Sales Invoices, Service Invoices, Payment Transactions, Bank Accounts, Cheques, ARF Advances (pending CEO/Director/Accounts, released, returned, ARF exception requests), Expense Claims, Vendor Purchase Orders, Competitive Procurement Quotes, Vendors, Stock Transfers, and Stock Adjustments.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        query = new { type = "string", description = "Optional customer, vendor, invoice/quote/ARF/cheque number, or status filter" },
+                        days = new { type = "integer", description = "Optional lookback window in days (default 180)" },
+                        limit = new { type = "integer", description = "Max records per section (default 12)" }
+                    }
+                }
+            ),
+            (
+                "query_ceo_audit_logs_and_system_health",
+                "CEO ONLY: Queries ERP Audit Logs & User Activity Trails (who created, updated, approved, or deleted records and when), Background System Failures, Mobile/Offline Sync Logs & Conflicts, Sales Meeting Reminders, and Workspace Subscription/Settings.",
+                new
+                {
+                    type = "object",
+                    properties = new
+                    {
+                        query = new { type = "string", description = "Optional user name/email, module/entity name, or action filter" },
+                        days = new { type = "integer", description = "Lookback window in days (default 90)" },
+                        limit = new { type = "integer", description = "Max audit log rows to return (default 20)" }
+                    }
+                }
             )
         };
 
@@ -2257,6 +3685,12 @@ namespace FieldZenPro.Infrastructure.AI
             "propose_create_work_order" => CanCreateWorkOrderSync(),
             "propose_create_draft_quotation" => CanCreateQuotationsSync(),
             "propose_update_ai_quota" => IsCeoSync(),
+            "query_ceo_worker_and_team_performance" => IsCeoSync(),
+            "query_ceo_hr_employees_and_payroll" => IsCeoSync(),
+            "query_ceo_projects_dpr_and_site_execution" => IsCeoSync(),
+            "query_ceo_contracts_assets_and_hse_compliance" => IsCeoSync(),
+            "query_ceo_full_financial_and_commercial_ledger" => IsCeoSync(),
+            "query_ceo_audit_logs_and_system_health" => IsCeoSync(),
             _ => false
         };
 

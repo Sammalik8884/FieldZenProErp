@@ -173,6 +173,49 @@ namespace FieldZenPro.Infrastructure.AI
                 // ── 2. Read intents (supports multi-topic queries cleanly) ───────
                 bool matchedAnyRead = false;
 
+                if (ContainsAny(lower, "best work", "performs best", "performed best", "top worker", "best worker", "worker performance", "team performance", "top performer", "who performed"))
+                {
+                    matchedAnyRead = true;
+                    int months = lower.Contains("12 month") || lower.Contains("year") ? 12 : (lower.Contains("1 month") || lower.Contains("30 day") ? 1 : 6);
+                    var perfRes = await CallToolAsync("query_ceo_worker_and_team_performance", new { months, limit = 15 });
+                    FormatCeoWorkerPerformanceSection(reply, perfRes);
+                }
+
+                if (ContainsAny(lower, "employee directory", "payslip", "payslips", "payroll", "hrm voucher", "hrm vouchers", "application form", "vehicle travel", "hr "))
+                {
+                    matchedAnyRead = true;
+                    var hrRes = await CallToolAsync("query_ceo_hr_employees_and_payroll", new { query = "", limit = 15 });
+                    FormatCeoHrSection(reply, hrRes, tenantCurrency);
+                }
+
+                if (ContainsAny(lower, "daily progress", "dpr", "dprs", "technical handover", "handovers", "spot check", "spot checks", "material receiving", "mom ", "minutes of meeting"))
+                {
+                    matchedAnyRead = true;
+                    var projRes = await CallToolAsync("query_ceo_projects_dpr_and_site_execution", new { query = "", days = 180, limit = 12 });
+                    FormatCeoProjectsSection(reply, projRes);
+                }
+
+                if (ContainsAny(lower, "contract", "contracts", "amc", "installed asset", "assets", "toolbox talk", "safety training", "incident record", "store daily"))
+                {
+                    matchedAnyRead = true;
+                    var compRes = await CallToolAsync("query_ceo_contracts_assets_and_hse_compliance", new { query = "", limit = 12 });
+                    FormatCeoContractsAndHseSection(reply, compRes, tenantCurrency);
+                }
+
+                if (ContainsAny(lower, "supply quotation", "supply quotations", "full financial ledger", "bank account", "arf exception"))
+                {
+                    matchedAnyRead = true;
+                    var finRes = await CallToolAsync("query_ceo_full_financial_and_commercial_ledger", new { query = "", days = 180, limit = 12 });
+                    FormatCeoFinancialLedgerSection(reply, finRes, tenantCurrency);
+                }
+
+                if (ContainsAny(lower, "audit log", "audit logs", "audit trail", "system health", "system failure", "sync log"))
+                {
+                    matchedAnyRead = true;
+                    var audRes = await CallToolAsync("query_ceo_audit_logs_and_system_health", new { query = "", days = 90, limit = 20 });
+                    FormatCeoAuditSection(reply, audRes);
+                }
+
                 if (ContainsAny(lower, "arf", "advance"))
                 {
                     matchedAnyRead = true;
@@ -635,19 +678,221 @@ namespace FieldZenPro.Infrastructure.AI
             }
         }
 
-        private static string GetStr(JsonElement obj, string prop, string fallback = "") =>
-            obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(prop, out var el) && el.ValueKind == JsonValueKind.String
-                ? el.GetString() ?? fallback
-                : fallback;
+        private static void FormatCeoWorkerPerformanceSection(StringBuilder sb, JsonElement res)
+        {
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine(err.GetString());
+                sb.AppendLine();
+                return;
+            }
 
-        private static decimal GetDec(JsonElement obj, string prop) =>
-            obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(prop, out var el) && el.ValueKind == JsonValueKind.Number && el.TryGetDecimal(out var d)
-                ? d
-                : 0m;
+            sb.AppendLine($"Worker & Team Performance Ranking (Last {GetInt(res, "periodDays")} Days):");
+            if (res.TryGetProperty("bestPerformingWorker", out var best) && best.ValueKind == JsonValueKind.Object)
+            {
+                sb.AppendLine($"• Best Performing Worker: {GetStr(best, "name")} (Score {GetDec(best, "performanceScore"):F1}) — {GetStr(best, "whyBest")}");
+            }
 
-        private static int GetInt(JsonElement obj, string prop) =>
-            obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(prop, out var el) && el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out var i)
-                ? i
-                : 0;
+            if (res.TryGetProperty("leaderboard", out var arr) && arr.ValueKind == JsonValueKind.Array && arr.GetArrayLength() > 0)
+            {
+                foreach (var row in arr.EnumerateArray())
+                {
+                    sb.AppendLine($"• #{GetInt(row, "rank")} {GetStr(row, "name")}: Score {GetDec(row, "performanceScore"):F1} — {GetStr(row, "summaryHighlights")}");
+                }
+            }
+            else
+            {
+                sb.AppendLine("• No worker records found in this period.");
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatCeoHrSection(StringBuilder sb, JsonElement res, string currency)
+        {
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine(err.GetString());
+                sb.AppendLine();
+                return;
+            }
+
+            sb.AppendLine($"HR, Employee Directory & Payroll Summary ({GetInt(res, "activeSystemUsers")} active system users, {GetInt(res, "totalEmployeeDirectoryRecords")} employee records):");
+            if (res.TryGetProperty("employeeDirectory", out var emps) && emps.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var e in emps.EnumerateArray())
+                {
+                    sb.AppendLine($"• Employee: {GetStr(e, "employeeName")} ({GetStr(e, "designation")}) — Gross Salary: {GetStr(e, "grossSalary")}");
+                }
+            }
+            if (res.TryGetProperty("payslips", out var slips) && slips.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var p in slips.EnumerateArray())
+                {
+                    sb.AppendLine($"• Payslip: {GetStr(p, "employee")} — Net Pay {currency} {GetDec(p, "netPay"):N2} ({GetStr(p, "status")})");
+                }
+            }
+            if (res.TryGetProperty("hrmFinancialVouchers", out var vouchers) && vouchers.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var v in vouchers.EnumerateArray())
+                {
+                    sb.AppendLine($"• HRM Voucher {GetStr(v, "voucherNumber")}: {GetStr(v, "eventType")} — Net Payable {currency} {GetDec(v, "netPayableAmount"):N2}");
+                }
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatCeoProjectsSection(StringBuilder sb, JsonElement res)
+        {
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine(err.GetString());
+                sb.AppendLine();
+                return;
+            }
+
+            sb.AppendLine("Project Site Execution & DPR Summary:");
+            if (res.TryGetProperty("dailyProgressReports", out var dprs) && dprs.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var d in dprs.EnumerateArray())
+                {
+                    sb.AppendLine($"• DPR {GetStr(d, "date")} ({GetStr(d, "siteName")}): In-Charge {GetStr(d, "siteInCharge")}, {GetInt(d, "totalWorkers")} workers");
+                }
+            }
+            if (res.TryGetProperty("technicalHandovers", out var ho) && ho.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var h in ho.EnumerateArray())
+                {
+                    sb.AppendLine($"• Technical Handover #{GetInt(h, "id")}: {GetStr(h, "siteName")} ({GetStr(h, "customerName")})");
+                }
+            }
+            if (res.TryGetProperty("siteSpotChecks", out var sc) && sc.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var s in sc.EnumerateArray())
+                {
+                    sb.AppendLine($"• Spot Check #{GetInt(s, "id")}: {GetStr(s, "siteName")} ({GetInt(s, "itemsChecked")} items)");
+                }
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatCeoContractsAndHseSection(StringBuilder sb, JsonElement res, string currency)
+        {
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine(err.GetString());
+                sb.AppendLine();
+                return;
+            }
+
+            sb.AppendLine($"Contracts, Assets & HSE Compliance (Active Contract Value: {currency} {GetDec(res, "activeContractsTotalValue"):N2}):");
+            if (res.TryGetProperty("contracts", out var contracts) && contracts.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var c in contracts.EnumerateArray())
+                {
+                    sb.AppendLine($"• Contract: {GetStr(c, "title")} — {currency} {GetDec(c, "contractValue"):N2}");
+                }
+            }
+            if (res.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var a in assets.EnumerateArray())
+                {
+                    sb.AppendLine($"• Asset: {GetStr(a, "name")} (SN: {GetStr(a, "serialNumber")})");
+                }
+            }
+            if (res.TryGetProperty("toolBoxTalks", out var tbts) && tbts.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var t in tbts.EnumerateArray())
+                {
+                    sb.AppendLine($"• ToolBox Talk {GetStr(t, "documentNo")}: {GetStr(t, "subject")} by {GetStr(t, "tbtPerformedBy")}");
+                }
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatCeoFinancialLedgerSection(StringBuilder sb, JsonElement res, string currency)
+        {
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine(err.GetString());
+                sb.AppendLine();
+                return;
+            }
+
+            sb.AppendLine("CEO Full Commercial & Financial Ledger:");
+            if (res.TryGetProperty("supplyQuotations", out var sqs) && sqs.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var sq in sqs.EnumerateArray())
+                {
+                    sb.AppendLine($"• Supply Quotation {GetStr(sq, "quoteNumber")}: {GetStr(sq, "company")} — {currency} {GetDec(sq, "grandTotal"):N2}");
+                }
+            }
+            if (res.TryGetProperty("bankAccounts", out var banks) && banks.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var b in banks.EnumerateArray())
+                {
+                    sb.AppendLine($"• Bank Account: {GetStr(b, "bankName")} ({GetStr(b, "accountTitle")})");
+                }
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatCeoAuditSection(StringBuilder sb, JsonElement res)
+        {
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine(err.GetString());
+                sb.AppendLine();
+                return;
+            }
+
+            sb.AppendLine($"ERP Audit Trails & System Health ({GetInt(res, "totalAuditEventsSampled")} events):");
+            if (res.TryGetProperty("recentAuditLogs", out var logs) && logs.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var l in logs.EnumerateArray())
+                {
+                    sb.AppendLine($"• [{GetStr(l, "timestamp")}] {GetStr(l, "user")} — {GetStr(l, "action")} {GetStr(l, "entityName")}: {GetStr(l, "details")}");
+                }
+            }
+            sb.AppendLine();
+        }
+
+        private static string GetStr(JsonElement obj, string prop, string fallback = "")
+        {
+            if (obj.ValueKind != JsonValueKind.Object) return fallback;
+            if (obj.TryGetProperty(prop, out var el) && el.ValueKind == JsonValueKind.String)
+                return el.GetString() ?? fallback;
+            foreach (var p in obj.EnumerateObject())
+            {
+                if (string.Equals(p.Name, prop, StringComparison.OrdinalIgnoreCase) && p.Value.ValueKind == JsonValueKind.String)
+                    return p.Value.GetString() ?? fallback;
+            }
+            return fallback;
+        }
+
+        private static decimal GetDec(JsonElement obj, string prop)
+        {
+            if (obj.ValueKind != JsonValueKind.Object) return 0m;
+            if (obj.TryGetProperty(prop, out var el) && el.ValueKind == JsonValueKind.Number && el.TryGetDecimal(out var d))
+                return d;
+            foreach (var p in obj.EnumerateObject())
+            {
+                if (string.Equals(p.Name, prop, StringComparison.OrdinalIgnoreCase) && p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetDecimal(out var pd))
+                    return pd;
+            }
+            return 0m;
+        }
+
+        private static int GetInt(JsonElement obj, string prop)
+        {
+            if (obj.ValueKind != JsonValueKind.Object) return 0;
+            if (obj.TryGetProperty(prop, out var el) && el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out var i))
+                return i;
+            foreach (var p in obj.EnumerateObject())
+            {
+                if (string.Equals(p.Name, prop, StringComparison.OrdinalIgnoreCase) && p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetInt32(out var pi))
+                    return pi;
+            }
+            return 0;
+        }
     }
 }

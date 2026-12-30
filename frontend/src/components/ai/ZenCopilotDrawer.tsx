@@ -160,11 +160,13 @@ const ZenCopilotDrawer: React.FC = () => {
     const { user, countryProfile, hasCapability } = useAuth();
 
     const userRoles = user?.roles || [];
-    const isCeoOrDirector =
+    const isCeoOnly =
         userRoles.includes("CEO") ||
         userRoles.includes("Admin") ||
+        hasCapability("ceo.override");
+    const isCeoOrDirector =
+        isCeoOnly ||
         userRoles.includes("Project Director") ||
-        hasCapability("ceo.override") ||
         hasCapability("director.approve");
     const isEstimationOrEngineer =
         userRoles.includes("Estimation") || userRoles.includes("Engineer");
@@ -186,7 +188,8 @@ const ZenCopilotDrawer: React.FC = () => {
     }, [user]);
 
     const friendlyRoleLabel = useMemo(() => {
-        if (isCeoOrDirector) return "CEO · Full Company Access";
+        if (isCeoOnly) return "CEO · All ERP Modules & Team Analytics";
+        if (isCeoOrDirector) return "Director · Operations, Quotes & Finance";
         if (isSalesman && !isEstimationOrEngineer) return "Salesman · Your Pipeline & Quotes";
         if (isEstimationOrEngineer) return "Estimator · BOQ & Quotations";
         if (isAccounts) return "Accounts · Invoices, Cheques & ARFs";
@@ -196,6 +199,30 @@ const ZenCopilotDrawer: React.FC = () => {
 
     const starterCards = useMemo<StarterCard[]>(() => {
         const sampleCity = countryProfile.sampleCities[0] || "Head Office";
+        if (isCeoOnly) {
+            return [
+                {
+                    tag: "Team Performance",
+                    label: "Best performing workers (last 6 months)",
+                    prompt: "Which worker performed the best work in the last 6 months across all modules?",
+                },
+                {
+                    tag: "Approvals & Cash",
+                    label: "Pending ARFs, cheques & approvals",
+                    prompt: "Summarize pending ARFs, cheques, and approvals",
+                },
+                {
+                    tag: "Finance & POs",
+                    label: "Tax invoices, POs & supply quotes",
+                    prompt: "Show tax sales invoices, supply quotations, and procurement purchase orders",
+                },
+                {
+                    tag: "Projects & HR",
+                    label: "DPR site execution, HR & audit pulse",
+                    prompt: "Summarize active project DPRs, HR payroll status, and recent audit activity",
+                },
+            ];
+        }
         if (isCeoOrDirector) {
             return [
                 {

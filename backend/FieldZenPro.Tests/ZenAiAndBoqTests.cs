@@ -985,4 +985,371 @@ public class ZenAiAndBoqTests
         var confirmResult = confirmBody.GetProperty("result");
         Assert.Equal(1, confirmResult.GetProperty("unmatchedCount").GetInt32());
     }
+
+    [Fact]
+    public async Task Ceo_can_ask_which_worker_performed_best_and_query_every_erp_module_while_non_ceo_roles_are_strictly_blocked()
+    {
+        var tenantId = await _f.CreateTenantAsync("Omniscient CEO Engineering");
+        var ceoEmail = FzpFactory.UniqueEmail("omniceo");
+        var engEmail = FzpFactory.UniqueEmail("bilal.eng");
+        var salesEmail = FzpFactory.UniqueEmail("huzefa.sales");
+        var pdEmail = FzpFactory.UniqueEmail("director.pd");
+
+        var ceoId = await _f.CreateUserAsync(tenantId, ceoEmail, role: "CEO", fullName: "Usama CEO");
+        var engId = await _f.CreateUserAsync(tenantId, engEmail, role: "Engineer", fullName: "Bilal Tariq");
+        var salesId = await _f.CreateUserAsync(tenantId, salesEmail, role: "Salesman", fullName: "Muhammad Huzefa");
+        await _f.CreateUserAsync(tenantId, pdEmail, role: "Project Director", fullName: "Kamran Director");
+
+        using (var scope = _f.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var now = DateTime.UtcNow;
+
+            var customer = new Customer
+            {
+                TenantId = tenantId,
+                Name = "Packages Mall Industrial",
+                CompanyName = "Packages Mall Industrial",
+                Email = "ops@packages.test",
+                Phone = "03001112233",
+                Address = "Walton Road Lahore"
+            };
+            db.Customers.Add(customer);
+            await db.SaveChangesAsync();
+
+            var site = new Site
+            {
+                TenantId = tenantId,
+                CustomerId = customer.Id,
+                Name = "Packages Mall Tower B",
+                Address = "Walton Road Lahore",
+                City = "Lahore"
+            };
+            db.Sites.Add(site);
+            await db.SaveChangesAsync();
+
+            // 1. Seed Bilal Tariq (Top Worker across Work Orders, TimeLogs, DPRs, Technical Handover, Spot Check & Safety ToolBox Talk)
+            for (int i = 1; i <= 4; i++)
+            {
+                var wo = new WorkOrder
+                {
+                    TenantId = tenantId,
+                    CustomerId = customer.Id,
+                    SiteId = site.Id,
+                    TechnicianId = engId,
+                    JobNumber = $"WO-CEO-{i:D3}",
+                    Description = $"Fire Pump Commissioning Phase {i}",
+                    Status = WorkOrderStatus.Completed,
+                    ScheduledDate = now.AddDays(-15 * i),
+                    CompletedDate = now.AddDays(-15 * i + 1),
+                    CreatedAt = now.AddDays(-16 * i),
+                    UpdatedAt = now.AddDays(-15 * i + 1)
+                };
+                db.WorkOrders.Add(wo);
+                await db.SaveChangesAsync();
+
+                db.TimeLogs.Add(new FieldZenPro.Domain.Entities.System.TimeLog
+                {
+                    TenantId = tenantId,
+                    WorkOrderId = wo.Id,
+                    TechnicianId = engId,
+                    CheckInTime = now.AddDays(-15 * i).AddHours(9),
+                    CheckOutTime = now.AddDays(-15 * i).AddHours(17),
+                    HourlyRate = 1200m,
+                    TotalCost = 9600m
+                });
+            }
+
+            var dpr = new DailyProgressReport
+            {
+                TenantId = tenantId,
+                SiteId = site.Id,
+                Date = now.AddDays(-10),
+                SiteInCharge = "Bilal Tariq",
+                SiteOpeningTime = "08:30",
+                SiteClosingTime = "17:30",
+                TotalWorkers = 8,
+                NextDayActivityPlan = "Hydrostatic testing Zone 3",
+                CreatedByUserId = engId,
+                CreatedAt = now.AddDays(-10)
+            };
+            db.DailyProgressReports.Add(dpr);
+            await db.SaveChangesAsync();
+
+            db.DprEmployees.Add(new DprEmployee
+            {
+                TenantId = tenantId,
+                DailyProgressReportId = dpr.Id,
+                EmployeeName = "Bilal Tariq",
+                InTime = "08:30",
+                OutTime = "17:30",
+                OverTime = "2h",
+                CreatedAt = now.AddDays(-10)
+            });
+
+            db.ProjectTechnicalHandovers.Add(new ProjectTechnicalHandover
+            {
+                TenantId = tenantId,
+                SiteId = site.Id,
+                CustomerId = customer.Id,
+                CreatedByUserId = engId,
+                CreatedAt = now.AddDays(-8)
+            });
+
+            db.ProjectSpotCheckSites.Add(new ProjectSpotCheckSite
+            {
+                TenantId = tenantId,
+                SiteId = site.Id,
+                CreatedByUserId = engId,
+                CreatedAt = now.AddDays(-7)
+            });
+
+            db.ToolBoxTalks.Add(new ToolBoxTalk
+            {
+                TenantId = tenantId,
+                SiteId = site.Id,
+                DocumentNo = "TBT-2026-091",
+                FormNo = "HSE-01",
+                Date = now.AddDays(-6),
+                Time = "08:45",
+                TbtPerformedBy = "Bilal Tariq",
+                Subject = "Confined Space & Hot Work Safety",
+                JobSupervisorName = "Bilal Tariq",
+                CreatedAt = now.AddDays(-6)
+            });
+
+            // 2. Seed Muhammad Huzefa (Salesman: Approved Quotation + Sales Lead + Client Site Visit)
+            var quote = new Quotation
+            {
+                TenantId = tenantId,
+                CustomerId = customer.Id,
+                SiteId = site.Id,
+                QuoteNumber = "MT-2026-CEO-001",
+                QuoteHeadline = "Addressable Fire Detection Expansion",
+                Status = QuotationStatus.Approved,
+                SubTotal = 450000m,
+                GSTPercentage = 18m,
+                GSTAmount = 81000m,
+                GrandTotal = 531000m,
+                Currency = "PKR",
+                CreatedByUserId = salesId,
+                CreatedAt = now.AddDays(-20),
+                IssueDate = now.AddDays(-20),
+                ValidUntil = now.AddDays(10),
+                ExpiryDate = now.AddDays(10)
+            };
+            db.Quotations.Add(quote);
+            await db.SaveChangesAsync();
+
+            var lead = new SalesLead
+            {
+                TenantId = tenantId,
+                CustomerId = customer.Id,
+                SiteId = site.Id,
+                SalesmanUserId = salesId,
+                LeadNumber = "SL-CEO-01",
+                Status = LeadStatus.Closed,
+                BOQFileUrl = "https://blob.test/boq.xlsx",
+                QuotationId = quote.Id,
+                Notes = "Won expansion BOQ",
+                CreatedAt = now.AddDays(-25)
+            };
+            db.SalesLeads.Add(lead);
+            await db.SaveChangesAsync();
+
+            db.SiteVisits.Add(new SiteVisit
+            {
+                TenantId = tenantId,
+                SalesLeadId = lead.Id,
+                VisitNumber = 1,
+                MeetingNotes = "Completed full riser walkdown with facility director",
+                CreatedAt = now.AddDays(-24)
+            });
+
+            // 3. Seed HR Directory, Payslip, HRM Voucher, Contract, Asset, Supply Quotation, Bank Account & Audit Log
+            db.EmployeeInfos.Add(new FieldZenPro.Domain.Entities.HR.EmployeeInfo
+            {
+                TenantId = tenantId,
+                EmployeeNumber = "EMP-701",
+                EmployeeName = "Bilal Tariq",
+                EmploymentType = "Permanent Employee",
+                Designation = "Senior Lead Project Engineer",
+                GrossSalary = "185000",
+                EmailAddress = engEmail,
+                CreatedByUserId = ceoId,
+                IsActive = true
+            });
+
+            db.Payslips.Add(new FieldZenPro.Domain.Entities.HR.Payslip
+            {
+                TenantId = tenantId,
+                UserId = engId,
+                PeriodStart = now.AddDays(-30),
+                PeriodEnd = now.AddDays(-1),
+                BaseSalaryAmount = 185000m,
+                TotalBonuses = 25000m,
+                TotalPenalties = 0m,
+                NetPay = 210000m,
+                Status = FieldZenPro.Domain.Entities.HR.PayslipStatus.Paid
+            });
+
+            db.HrmFinancialVouchers.Add(new HrmFinancialVoucher
+            {
+                TenantId = tenantId,
+                VoucherNumber = "JV-HRM-2026-12",
+                IdempotencyKey = $"idem-{Guid.NewGuid():N}",
+                EventType = "PAYROLL_RUN_FINALIZED",
+                HrmCompanyId = 1,
+                HrmReferenceCode = "PAY-DEC-2026",
+                SummaryDescription = "December 2026 Statutory Payroll Posting",
+                GrossAmount = 940000m,
+                NetPayableAmount = 865000m,
+                TotalDebit = 940000m,
+                TotalCredit = 940000m,
+                PaymentStatus = "DisbursedAndReconciled"
+            });
+
+            db.Contracts.Add(new Contract
+            {
+                TenantId = tenantId,
+                CustomerId = customer.Id,
+                Title = "Annual Fire Protection Preventive AMC",
+                StartDate = now.AddMonths(-2),
+                EndDate = now.AddMonths(10),
+                VisitFrequencyMonths = 3,
+                ContractValue = 1200000m,
+                IsActive = true
+            });
+
+            db.Assets.Add(new Asset
+            {
+                TenantId = tenantId,
+                SiteId = site.Id,
+                Name = "UL/FM Diesel Fire Pump Set 750 GPM",
+                SerialNumber = "SN-FP-750-99",
+                Brand = "Clarke / Patterson",
+                Model = "DFP-750",
+                AssetType = AssetType.FireExtinguisher,
+                Status = AssetStatus.Active,
+                ManufacturingDate = now.AddYears(-1),
+                ExpiryDate = now.AddYears(4)
+            });
+
+            db.SupplyQuotations.Add(new SupplyQuotation
+            {
+                TenantId = tenantId,
+                QuoteNumber = "SQ-2026-880",
+                QuoteDate = now.AddDays(-5),
+                HeaderCompany = "Packages Mall Industrial",
+                QuotationFor = "FM-200 Cylinder Refill & Actuators",
+                NetTotal = 300000m,
+                TaxPercentage = 18m,
+                TaxAmount = 54000m,
+                GrandTotal = 354000m,
+                CreatedByUserId = salesId,
+                ApprovedBy = "Usama CEO"
+            });
+
+            db.BankAccounts.Add(new BankAccount
+            {
+                TenantId = tenantId,
+                BankName = "Meezan Bank Corporate",
+                AccountTitle = "Omniscient CEO Engineering Pvt Ltd",
+                AccountNumber = "02010105558881",
+                IsDefault = true
+            });
+
+            db.AuditLogs.Add(new AuditLog
+            {
+                TenantId = tenantId,
+                UserId = engId,
+                EntityName = "ProjectTechnicalHandover",
+                EntityId = 1,
+                Action = "Created",
+                Details = "Submitted signed fire pump technical handover for Tower B",
+                Timestamp = now.AddDays(-8)
+            });
+
+            await db.SaveChangesAsync();
+        }
+
+        using var client = _f.CreateClient();
+        var ceoToken = await LoginAsync(client, ceoEmail);
+        var salesToken = await LoginAsync(client, salesEmail);
+        var pdToken = await LoginAsync(client, pdEmail);
+
+        // A. CEO asks exact question: "I want to know my which worker performs best work in last 6 months?"
+        var (perfResp, perfBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "I want to know my which worker performs best work in last 6 months?"
+        }, ceoToken);
+        Assert.Equal(HttpStatusCode.OK, perfResp.StatusCode);
+        var perfReply = perfBody.Str("reply");
+        Assert.Contains("Best Performing Worker: Bilal Tariq", perfReply);
+        Assert.Contains("Muhammad Huzefa", perfReply);
+        Assert.Contains("4 completed work order(s)", perfReply);
+
+        // B. CEO queries HR/Payroll/HRM Vouchers, DPRs/Handovers/Spot Checks, Contracts/Assets/HSE, Supply Quotations/Banks & Audit Logs
+        var (hrResp, hrBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Show employee directory, payslips, and HRM vouchers"
+        }, ceoToken);
+        Assert.Equal(HttpStatusCode.OK, hrResp.StatusCode);
+        Assert.Contains("Senior Lead Project Engineer", hrBody.Str("reply"));
+        Assert.Contains("185000", hrBody.Str("reply"));
+        Assert.Contains("JV-HRM-2026-12", hrBody.Str("reply"));
+
+        var (projResp, projBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Show daily progress reports, technical handovers, and spot checks"
+        }, ceoToken);
+        Assert.Equal(HttpStatusCode.OK, projResp.StatusCode);
+        Assert.Contains("Packages Mall Tower B", projBody.Str("reply"));
+        Assert.Contains("Bilal Tariq", projBody.Str("reply"));
+
+        var (hseResp, hseBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Show active contracts, installed assets, and toolbox talk records"
+        }, ceoToken);
+        Assert.Equal(HttpStatusCode.OK, hseResp.StatusCode);
+        Assert.Contains("Annual Fire Protection Preventive AMC", hseBody.Str("reply"));
+        Assert.Contains("SN-FP-750-99", hseBody.Str("reply"));
+        Assert.Contains("TBT-2026-091", hseBody.Str("reply"));
+
+        var (finResp, finBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Show supply quotations and bank account ledger"
+        }, ceoToken);
+        Assert.Equal(HttpStatusCode.OK, finResp.StatusCode);
+        Assert.Contains("SQ-2026-880", finBody.Str("reply"));
+        Assert.Contains("Meezan Bank Corporate", finBody.Str("reply"));
+
+        var (audResp, audBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Show recent audit logs and system health"
+        }, ceoToken);
+        Assert.Equal(HttpStatusCode.OK, audResp.StatusCode);
+        Assert.Contains("ProjectTechnicalHandover", audBody.Str("reply"));
+
+        // C. STRICT CEO-ONLY ISOLATION: Neither Salesman NOR Project Director can access CEO-only worker rankings, HR/salaries, or audit logs!
+        foreach (var nonCeoToken in new[] { salesToken, pdToken })
+        {
+            var (denyPerfResp, denyPerfBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+            {
+                message = "I want to know my which worker performs best work in last 6 months?"
+            }, nonCeoToken);
+            Assert.Equal(HttpStatusCode.OK, denyPerfResp.StatusCode);
+            Assert.Contains("Permission denied: Only the CEO", denyPerfBody.Str("reply"));
+            Assert.DoesNotContain("Best Performing Worker: Bilal Tariq", denyPerfBody.Str("reply"));
+
+            var (denyHrResp, denyHrBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+            {
+                message = "Show employee directory, payslips, and HRM vouchers"
+            }, nonCeoToken);
+            Assert.Equal(HttpStatusCode.OK, denyHrResp.StatusCode);
+            Assert.Contains("Permission denied: Only the CEO", denyHrBody.Str("reply"));
+            Assert.DoesNotContain("185000", denyHrBody.Str("reply"));
+            Assert.DoesNotContain("JV-HRM-2026-12", denyHrBody.Str("reply"));
+        }
+    }
 }
