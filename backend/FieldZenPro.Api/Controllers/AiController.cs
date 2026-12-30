@@ -590,7 +590,8 @@ namespace FieldZenPro.Api.Controllers
                 "All declared tools and database queries are strictly restricted to this company and this user's role permissions. " +
                 "If the user asks to view or change data outside their role permission scope (for example, a Salesman or Estimation Engineer asking for company-wide tax sales invoices, cheque ledgers, procurement POs, other salesmen's private leads/quotes, or CEO AI quota settings), clearly explain that their current role does not have permission to access those records. " +
                 "Never invent document numbers, prices, or records. Always call the provided tools before answering factual company questions. " +
-                "For any create/update request allowed for their role, call the matching propose_* tool so the user can review and confirm the action card.";
+                "For any create/update request allowed for their role, call the matching propose_* tool so the user can review and confirm the action card. " +
+                "NEVER mention internal tool or function names (such as get_company_overview, query_arfs, query_cheques_and_treasury, propose_create_customer, etc.), SQL table names, or internal role-scope labels in your response; write strictly in natural, clean, user-friendly business language.";
 
             _toolExecutor.ConversationId = conversation.Id;
             var provider = _providerFactory.GetProvider();

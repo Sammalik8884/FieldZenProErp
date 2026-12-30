@@ -70,6 +70,34 @@ function extractErrorMessage(err: any, fallback: string): string {
     return data.error || data.Error || data.message || data.Message || data.title || fallback;
 }
 
+function formatActionLabel(actionType?: string): string {
+    switch ((actionType || "").toUpperCase()) {
+        case "CREATE_CUSTOMER":
+            return "New Client";
+        case "CREATE_QUOTATION_DRAFT":
+            return "Draft Quotation";
+        case "CREATE_WORK_ORDER":
+            return "New Work Order";
+        case "CREATE_ARF_DRAFT":
+            return "ARF Request";
+        case "UPDATE_AI_QUOTA":
+            return "AI Limit Settings";
+        default:
+            return (actionType || "Action")
+                .replace(/_/g, " ")
+                .toLowerCase()
+                .replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+}
+
+function sanitizeAssistantContent(text?: string): string {
+    if (!text) return "";
+    return text
+        .replace(/`?(?:get_company_overview|query_[a-z0-9_]+|propose_[a-z0-9_]+)`?/gi, "")
+        .replace(/ {2,}/g, " ")
+        .trim();
+}
+
 function renderProposalPayloadEntries(payload: any): Array<{ key: string; value: string }> {
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return [];
     const entries: Array<{ key: string; value: string }> = [];
@@ -1391,7 +1419,12 @@ const ZenCopilotDrawer: React.FC = () => {
                                                         {msg.content && (
                                                             <button
                                                                 type="button"
-                                                                onClick={() => handleCopyMessage(msg.id, msg.content)}
+                                                                onClick={() =>
+                                                                    handleCopyMessage(
+                                                                        msg.id,
+                                                                        sanitizeAssistantContent(msg.content)
+                                                                    )
+                                                                }
                                                                 className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-slate-700 transition-colors"
                                                                 title="Copy reply"
                                                             >
@@ -1419,27 +1452,11 @@ const ZenCopilotDrawer: React.FC = () => {
                                                     </div>
                                                 </div>
 
-                                                {msg.toolCalls && msg.toolCalls.length > 0 && (
-                                                    <div className="flex flex-wrap gap-1.5">
-                                                        {msg.toolCalls.map((tc, idx) => (
-                                                            <span
-                                                                key={`${msg.id}-tc-${idx}`}
-                                                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-[11px] text-slate-600"
-                                                            >
-                                                                <Check className="h-3 w-3 text-emerald-600 shrink-0" />
-                                                                <span className="font-semibold text-slate-800">
-                                                                    {tc.summary || tc.name}
-                                                                </span>
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                )}
-
-                                                {/* Markdown Content */}
+                                                {/* Markdown Content (Strictly clean human reply — zero internal tool trace pills!) */}
                                                 {msg.content && (
                                                     <div className="text-xs sm:text-[13px] text-slate-800">
                                                         <ReactMarkdown components={markdownComponents}>
-                                                            {msg.content}
+                                                            {sanitizeAssistantContent(msg.content)}
                                                         </ReactMarkdown>
                                                     </div>
                                                 )}
@@ -1460,8 +1477,8 @@ const ZenCopilotDrawer: React.FC = () => {
                                                                         : "Failed"}
                                                                 </span>
                                                             </span>
-                                                            <span className="px-2 py-0.5 rounded-md bg-white border border-blue-200 font-mono text-[10px] font-semibold text-slate-700">
-                                                                {proposal.actionType}
+                                                            <span className="px-2 py-0.5 rounded-full bg-white border border-blue-200 text-[10px] font-bold text-[#1E3A8A]">
+                                                                {formatActionLabel(proposal.actionType)}
                                                             </span>
                                                         </div>
 
