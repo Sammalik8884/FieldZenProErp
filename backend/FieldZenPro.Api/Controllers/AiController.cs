@@ -595,7 +595,8 @@ namespace FieldZenPro.Api.Controllers
                 "Do NOT pass a guessed unitPrice on items unless the user explicitly specified a manual price — omit unitPrice so the database catalog pricing engine computes the exact price or flags unavailable items. " +
                 "If propose_create_draft_quotation returns any unmatchedItems (items not found in the database), you MUST clearly highlight each missing item in your reply so the user knows which items need manual pricing in the Draft Quotation editor. " +
                 "For any create/update request allowed for their role, call the matching propose_* tool so the user can review and confirm the action card. " +
-                "NEVER mention internal tool or function names (such as get_company_overview, query_arfs, query_cheques_and_treasury, propose_create_customer, propose_create_draft_quotation, etc.), SQL table names, or internal role-scope labels in your response; write strictly in natural, clean, user-friendly business language.";
+                "NEVER mention internal tool or function names (such as get_company_overview, query_arfs, query_cheques_and_treasury, propose_create_customer, propose_create_draft_quotation, etc.), SQL table names, or internal role-scope labels in your response; write strictly in natural, clean, user-friendly business language. " +
+                "FORMATTING RULES: Do NOT clutter replies with markdown hashes (#, ##, ###), horizontal dividers (---), emojis, backticks around IDs/words, or excessive asterisks (*, **); write clean, concise executive prose and simple bullet lists.";
 
             _toolExecutor.ConversationId = conversation.Id;
             var provider = _providerFactory.GetProvider();

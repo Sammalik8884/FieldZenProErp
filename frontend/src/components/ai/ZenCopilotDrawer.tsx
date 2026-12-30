@@ -108,7 +108,24 @@ function sanitizeAssistantContent(text?: string): string {
     if (!text) return "";
     return text
         .replace(/`?(?:get_company_overview|query_[a-z0-9_]+|propose_[a-z0-9_]+)`?/gi, "")
+        .replace(/^\s*([-*_]\s*){3,}$/gm, "")
+        .replace(/^(#{1,6}\s*)[\p{Extended_Pictographic}\uFE0F\u200D\s]+/gmu, "$1")
         .replace(/ {2,}/g, " ")
+        .trim();
+}
+
+function stripMarkdownForClipboard(text?: string): string {
+    const clean = sanitizeAssistantContent(text);
+    if (!clean) return "";
+    return clean
+        .replace(/\*{2,3}([^*\n]+(?:\n(?!\s*(?:[*#•\-]|\d+[.)]|$))[^*\n]+)?)\*{2,3}/g, "$1")
+        .replace(/^#{1,6}\s*/gm, "")
+        .replace(/^\s*[\*\-]\s+/gm, "• ")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/(\d\s*)\*(\s*\d)/g, "$1\u0000$2")
+        .replace(/\*/g, "")
+        .replace(/\u0000/g, "*")
+        .replace(/\n{3,}/g, "\n\n")
         .trim();
 }
 
@@ -750,9 +767,10 @@ const ZenCopilotDrawer: React.FC = () => {
     };
 
     const handleCopyMessage = (msgId: number, content?: string) => {
-        if (!content) return;
+        const plain = stripMarkdownForClipboard(content);
+        if (!plain) return;
         navigator.clipboard
-            .writeText(content)
+            .writeText(plain)
             .then(() => {
                 setCopiedMsgId(msgId);
                 setTimeout(() => setCopiedMsgId((curr) => (curr === msgId ? null : curr)), 1800);
@@ -837,6 +855,10 @@ const ZenCopilotDrawer: React.FC = () => {
                 <h4 className="text-xs font-bold uppercase tracking-wide text-slate-800 mt-2 mb-1">{children}</h4>
             ),
             h3: ({ children }) => <h5 className="text-xs font-semibold text-slate-900 mt-1.5 mb-1">{children}</h5>,
+            h4: ({ children }) => <h6 className="text-xs font-semibold text-slate-900 mt-1.5 mb-0.5">{children}</h6>,
+            h5: ({ children }) => <h6 className="text-xs font-semibold text-slate-900 mt-1 mb-0.5">{children}</h6>,
+            h6: ({ children }) => <h6 className="text-xs font-semibold text-slate-800 mt-1 mb-0.5">{children}</h6>,
+            hr: () => <div className="my-2 border-t border-slate-100" />,
             table: ({ children }) => (
                 <div className="overflow-x-auto my-2 rounded-xl border border-slate-200 bg-white shadow-2xs">
                     <table className="w-full text-left border-collapse text-xs">{children}</table>
