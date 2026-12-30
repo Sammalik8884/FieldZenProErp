@@ -27,6 +27,9 @@ import {
     MicOff,
     Copy,
     Paperclip,
+    Search,
+    ChevronDown,
+    Building2,
 } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import { isImpersonationReadOnly } from "../../services/apiClient";
@@ -428,6 +431,12 @@ const ZenCopilotDrawer: React.FC = () => {
     const [selectedCustomerId, setSelectedCustomerId] = useState<number | "">("");
     const [selectedSiteId, setSelectedSiteId] = useState<number | "">("");
     const [customCustomerName, setCustomCustomerName] = useState("");
+    const [clientSearchQuery, setClientSearchQuery] = useState("");
+    const [showClientDropdown, setShowClientDropdown] = useState(false);
+    const [newClientPhone, setNewClientPhone] = useState("");
+    const [newClientEmail, setNewClientEmail] = useState("");
+    const [newClientAddress, setNewClientAddress] = useState("");
+    const [isCreatingCompany, setIsCreatingCompany] = useState(false);
     const [quoteHeadline, setQuoteHeadline] = useState("");
     const [projectCode, setProjectCode] = useState("FPS");
     const [boqInputMode, setBoqInputMode] = useState<"file" | "text">("file");
@@ -439,6 +448,8 @@ const ZenCopilotDrawer: React.FC = () => {
     const [boqResult, setBoqResult] = useState<BoqQuoteResultDto | null>(null);
 
     const historyDropdownRef = useRef<HTMLDivElement>(null);
+    const clientDropdownRef = useRef<HTMLDivElement>(null);
+    const clientSearchInputRef = useRef<HTMLInputElement>(null);
     const loadingCustomersRef = useRef(false);
     const chatEndRef = useRef<HTMLDivElement>(null);
     const composerRef = useRef<HTMLTextAreaElement>(null);
@@ -576,6 +587,92 @@ const ZenCopilotDrawer: React.FC = () => {
         document.addEventListener("mousedown", onMouseDown);
         return () => document.removeEventListener("mousedown", onMouseDown);
     }, [showHistoryDropdown]);
+
+    // Close searchable client dropdown on outside click & auto-focus search input when opened
+    useEffect(() => {
+        if (!showClientDropdown) return;
+        const focusTimer = setTimeout(() => clientSearchInputRef.current?.focus(), 40);
+        const onMouseDown = (e: MouseEvent) => {
+            if (clientDropdownRef.current && !clientDropdownRef.current.contains(e.target as Node)) {
+                setShowClientDropdown(false);
+            }
+        };
+        document.addEventListener("mousedown", onMouseDown);
+        return () => {
+            clearTimeout(focusTimer);
+            document.removeEventListener("mousedown", onMouseDown);
+        };
+    }, [showClientDropdown]);
+
+    const selectedCustomerObj = useMemo(
+        () => (selectedCustomerId !== "" ? customers.find((c) => c.id === Number(selectedCustomerId)) || null : null),
+        [customers, selectedCustomerId]
+    );
+
+    const searchedCustomers = useMemo(() => {
+        const q = clientSearchQuery.trim().toLowerCase();
+        if (!q) return customers;
+        return customers.filter(
+            (c) =>
+                (c.name && c.name.toLowerCase().includes(q)) ||
+                (c.email && c.email.toLowerCase().includes(q)) ||
+                (c.phone && c.phone.toLowerCase().includes(q)) ||
+                (c.address && c.address.toLowerCase().includes(q))
+        );
+    }, [customers, clientSearchQuery]);
+
+    const hasExactClientMatch = useMemo(() => {
+        const q = clientSearchQuery.trim().toLowerCase();
+        if (!q) return true;
+        return customers.some((c) => (c.name || "").trim().toLowerCase() === q);
+    }, [customers, clientSearchQuery]);
+
+    const handleCreateCompanyInline = async (nameOverride?: string) => {
+        if (readOnly || isCreatingCompany) return;
+        const cleanName = (nameOverride ?? customCustomerName).trim();
+        if (!cleanName) {
+            toast.error("Please enter a company name.");
+            return;
+        }
+
+        setIsCreatingCompany(true);
+        try {
+            const created = await customerService.create({
+                name: cleanName,
+                email: nameOverride ? "" : newClientEmail.trim(),
+                phone: nameOverride ? "" : newClientPhone.trim(),
+                address: nameOverride ? "" : newClientAddress.trim(),
+                isProspect: true,
+            });
+            const newDto: CustomerDto = {
+                id: created.id,
+                name: cleanName,
+                email: nameOverride ? "" : newClientEmail.trim(),
+                phone: nameOverride ? "" : newClientPhone.trim(),
+                address: nameOverride ? "" : newClientAddress.trim(),
+                isProspect: true,
+            };
+            setCustomers((prev) =>
+                [...prev.filter((c) => c.id !== newDto.id), newDto].sort((a, b) =>
+                    (a.name || "").localeCompare(b.name || "")
+                )
+            );
+            setSelectedCustomerId(newDto.id);
+            setSelectedSiteId("");
+            setUseCustomClientName(false);
+            setShowClientDropdown(false);
+            setClientSearchQuery("");
+            setCustomCustomerName("");
+            setNewClientPhone("");
+            setNewClientEmail("");
+            setNewClientAddress("");
+            toast.success(`Company "${cleanName}" created & selected`);
+        } catch (err: any) {
+            toast.error(extractErrorMessage(err, "Could not create company."));
+        } finally {
+            setIsCreatingCompany(false);
+        }
+    };
 
     const refreshStatusAndHistory = useCallback(async () => {
         try {
@@ -1005,6 +1102,9 @@ const ZenCopilotDrawer: React.FC = () => {
                       });
 
             setBoqResult(result);
+            if (useCustomClientName && customCustomerName.trim()) {
+                setCustomersLoaded(false);
+            }
             if (windowModeRef.current === "minimized") {
                 setHasUnreadWhileMinimized(true);
             }
@@ -1818,7 +1918,7 @@ const ZenCopilotDrawer: React.FC = () => {
                         >
                             {/* Left / Main Input Column */}
                             <div className={isExpanded && boqResult ? "lg:col-span-5 space-y-4" : "space-y-4"}>
-                                {/* 1. Client Selector & Project Context */}
+                                {/* 1. Client Selector & Project Context (Searchable Combobox + Inline Create Company) */}
                                 <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3 shadow-2xs">
                                     <div className="flex items-center justify-between gap-2 flex-wrap">
                                         <label className="text-xs font-extrabold text-slate-900">
@@ -1826,42 +1926,254 @@ const ZenCopilotDrawer: React.FC = () => {
                                         </label>
                                         <button
                                             type="button"
+                                            disabled={readOnly}
                                             onClick={() => {
+                                                setShowClientDropdown(false);
                                                 setUseCustomClientName((prev) => !prev);
                                                 setSelectedSiteId("");
                                             }}
-                                            className="text-[11px] font-semibold text-[#1E3A8A] hover:underline"
+                                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E3A8A] hover:underline disabled:opacity-50"
                                         >
-                                            {useCustomClientName
-                                                ? "Choose existing client"
-                                                : "+ Type a new client name"}
+                                            {useCustomClientName ? (
+                                                <span>Search existing companies</span>
+                                            ) : (
+                                                <>
+                                                    <Plus className="h-3.5 w-3.5" />
+                                                    <span>Create new company</span>
+                                                </>
+                                            )}
                                         </button>
                                     </div>
 
                                     {!useCustomClientName ? (
                                         <div className="space-y-2">
-                                            <select
-                                                value={selectedCustomerId}
-                                                onChange={(e) => {
-                                                    const val = e.target.value;
-                                                    setSelectedCustomerId(val ? Number(val) : "");
-                                                    setSelectedSiteId("");
-                                                }}
-                                                disabled={isLoadingCustomers}
-                                                className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#1E3A8A] focus:bg-white"
-                                            >
-                                                <option value="">
-                                                    {isLoadingCustomers
-                                                        ? "Loading clients..."
-                                                        : "All company rates (or select a client for client-specific rates)"}
-                                                </option>
-                                                {customers.map((c) => (
-                                                    <option key={c.id} value={c.id}>
-                                                        {c.name}
-                                                        {c.isProspect ? " (Prospect)" : ""}
-                                                    </option>
-                                                ))}
-                                            </select>
+                                            <div ref={clientDropdownRef} className="relative">
+                                                <div
+                                                    role="button"
+                                                    tabIndex={0}
+                                                    onClick={() => {
+                                                        if (!isLoadingCustomers) {
+                                                            setShowClientDropdown((prev) => !prev);
+                                                        }
+                                                    }}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === "Enter" || e.key === " ") {
+                                                            e.preventDefault();
+                                                            if (!isLoadingCustomers) {
+                                                                setShowClientDropdown((prev) => !prev);
+                                                            }
+                                                        }
+                                                    }}
+                                                    className={`w-full min-h-[38px] px-3 py-1.5 rounded-xl border text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                                                        showClientDropdown
+                                                            ? "bg-white border-[#1E3A8A] ring-2 ring-[#1E3A8A]/10"
+                                                            : "bg-slate-50 border-slate-300 hover:border-slate-400"
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        {selectedCustomerObj ? (
+                                                            <Building2 className="h-3.5 w-3.5 text-[#1E3A8A] shrink-0" />
+                                                        ) : (
+                                                            <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                                                        )}
+                                                        {isLoadingCustomers ? (
+                                                            <span className="text-slate-500 truncate">Loading companies...</span>
+                                                        ) : selectedCustomerObj ? (
+                                                            <span className="font-bold text-slate-900 truncate">
+                                                                {selectedCustomerObj.name}
+                                                                {selectedCustomerObj.isProspect ? " (Prospect)" : ""}
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-slate-600 truncate">
+                                                                Search company or use all company rates...
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="flex items-center gap-1 shrink-0">
+                                                        {selectedCustomerObj && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    setSelectedCustomerId("");
+                                                                    setSelectedSiteId("");
+                                                                }}
+                                                                className="p-0.5 rounded-md hover:bg-slate-200 text-slate-500 hover:text-slate-800"
+                                                                title="Clear selected company"
+                                                            >
+                                                                <X className="h-3.5 w-3.5" />
+                                                            </button>
+                                                        )}
+                                                        <ChevronDown
+                                                            className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
+                                                                showClientDropdown ? "rotate-180" : ""
+                                                            }`}
+                                                        />
+                                                    </div>
+                                                </div>
+
+                                                {showClientDropdown && (
+                                                    <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl bg-white border border-slate-300 shadow-xl overflow-hidden">
+                                                        {/* Instant Search Box */}
+                                                        <div className="p-2 border-b border-slate-200 bg-slate-50">
+                                                            <div className="relative flex items-center">
+                                                                <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
+                                                                <input
+                                                                    ref={clientSearchInputRef}
+                                                                    type="text"
+                                                                    value={clientSearchQuery}
+                                                                    onChange={(e) => setClientSearchQuery(e.target.value)}
+                                                                    onKeyDown={(e) => {
+                                                                        if (e.key === "Escape") {
+                                                                            e.stopPropagation();
+                                                                            setShowClientDropdown(false);
+                                                                        } else if (
+                                                                            e.key === "Enter" &&
+                                                                            searchedCustomers.length === 1
+                                                                        ) {
+                                                                            e.preventDefault();
+                                                                            setSelectedCustomerId(searchedCustomers[0].id);
+                                                                            setSelectedSiteId("");
+                                                                            setShowClientDropdown(false);
+                                                                            setClientSearchQuery("");
+                                                                        }
+                                                                    }}
+                                                                    placeholder="Search company name, phone, email, or city..."
+                                                                    className="w-full h-8 pl-8 pr-7 rounded-lg bg-white border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A8A]"
+                                                                />
+                                                                {clientSearchQuery && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setClientSearchQuery("")}
+                                                                        className="absolute right-2 text-slate-400 hover:text-slate-700"
+                                                                    >
+                                                                        <X className="h-3.5 w-3.5" />
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Scrollable Company Options */}
+                                                        <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setSelectedCustomerId("");
+                                                                    setSelectedSiteId("");
+                                                                    setShowClientDropdown(false);
+                                                                    setClientSearchQuery("");
+                                                                }}
+                                                                className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-blue-50/70 transition-colors ${
+                                                                    selectedCustomerId === ""
+                                                                        ? "bg-blue-50/80 font-bold text-[#1E3A8A]"
+                                                                        : "text-slate-700 font-medium"
+                                                                }`}
+                                                            >
+                                                                <span>All company rates (no specific client)</span>
+                                                                {selectedCustomerId === "" && (
+                                                                    <Check className="h-3.5 w-3.5 text-[#1E3A8A] shrink-0" />
+                                                                )}
+                                                            </button>
+
+                                                            {searchedCustomers.length === 0 ? (
+                                                                <div className="px-3 py-3 text-xs text-slate-500 text-center">
+                                                                    No matching company found for &ldquo;{clientSearchQuery.trim()}&rdquo;
+                                                                </div>
+                                                            ) : (
+                                                                searchedCustomers.map((c) => {
+                                                                    const isSelected = Number(selectedCustomerId) === c.id;
+                                                                    const subInfo = [c.phone, c.address || c.email]
+                                                                        .filter(Boolean)
+                                                                        .join(" · ");
+                                                                    return (
+                                                                        <button
+                                                                            key={c.id}
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                setSelectedCustomerId(c.id);
+                                                                                setSelectedSiteId("");
+                                                                                setShowClientDropdown(false);
+                                                                                setClientSearchQuery("");
+                                                                            }}
+                                                                            className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 hover:bg-blue-50/70 transition-colors ${
+                                                                                isSelected ? "bg-blue-50/80" : ""
+                                                                            }`}
+                                                                        >
+                                                                            <div className="min-w-0">
+                                                                                <div className="flex items-center gap-1.5">
+                                                                                    <span
+                                                                                        className={`truncate ${
+                                                                                            isSelected
+                                                                                                ? "font-extrabold text-[#1E3A8A]"
+                                                                                                : "font-semibold text-slate-900"
+                                                                                        }`}
+                                                                                    >
+                                                                                        {c.name}
+                                                                                    </span>
+                                                                                    {c.isProspect && (
+                                                                                        <span className="px-1.5 py-0.2 rounded bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-600 shrink-0">
+                                                                                            Prospect
+                                                                                        </span>
+                                                                                    )}
+                                                                                </div>
+                                                                                {subInfo && (
+                                                                                    <div className="text-[10px] text-slate-500 truncate mt-0.5">
+                                                                                        {subInfo}
+                                                                                    </div>
+                                                                                )}
+                                                                            </div>
+                                                                            {isSelected && (
+                                                                                <Check className="h-3.5 w-3.5 text-[#1E3A8A] shrink-0" />
+                                                                            )}
+                                                                        </button>
+                                                                    );
+                                                                })
+                                                            )}
+                                                        </div>
+
+                                                        {/* Instant Create Footer inside Dropdown */}
+                                                        {!readOnly && (
+                                                            <div className="p-2 border-t border-slate-200 bg-slate-50 flex flex-col gap-1.5">
+                                                                {clientSearchQuery.trim() && !hasExactClientMatch && (
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={isCreatingCompany}
+                                                                        onClick={() =>
+                                                                            handleCreateCompanyInline(clientSearchQuery.trim())
+                                                                        }
+                                                                        className="w-full py-1.5 px-2.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                                                                    >
+                                                                        {isCreatingCompany ? (
+                                                                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                                        ) : (
+                                                                            <Plus className="h-3.5 w-3.5" />
+                                                                        )}
+                                                                        <span className="truncate">
+                                                                            Create &ldquo;{clientSearchQuery.trim()}&rdquo; Now
+                                                                        </span>
+                                                                    </button>
+                                                                )}
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        if (clientSearchQuery.trim()) {
+                                                                            setCustomCustomerName(clientSearchQuery.trim());
+                                                                        }
+                                                                        setShowClientDropdown(false);
+                                                                        setUseCustomClientName(true);
+                                                                        setSelectedSiteId("");
+                                                                    }}
+                                                                    className="w-full py-1.5 px-2.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 text-[#1E3A8A] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                                                                >
+                                                                    <Plus className="h-3.5 w-3.5" />
+                                                                    <span>Create New Company with Details...</span>
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
 
                                             {filteredSites.length > 0 && (
                                                 <select
@@ -1881,13 +2193,79 @@ const ZenCopilotDrawer: React.FC = () => {
                                             )}
                                         </div>
                                     ) : (
-                                        <input
-                                            type="text"
-                                            value={customCustomerName}
-                                            onChange={(e) => setCustomCustomerName(e.target.value)}
-                                            placeholder={`New client name (e.g., ${countryProfile.sampleClientPlaceholder})`}
-                                            className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A8A] focus:bg-white"
-                                        />
+                                        <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3 space-y-2.5">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[11px] font-extrabold text-[#1E3A8A] flex items-center gap-1.5">
+                                                    <Building2 className="h-3.5 w-3.5" />
+                                                    <span>Create New Company</span>
+                                                </span>
+                                                <span className="text-[10px] text-slate-500">
+                                                    Saves to CRM &amp; selects automatically
+                                                </span>
+                                            </div>
+
+                                            <input
+                                                type="text"
+                                                value={customCustomerName}
+                                                onChange={(e) => setCustomCustomerName(e.target.value)}
+                                                placeholder={`Company name (e.g., ${countryProfile.sampleClientPlaceholder})`}
+                                                className="w-full h-9 px-3 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A8A]"
+                                            />
+
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                <input
+                                                    type="text"
+                                                    value={newClientPhone}
+                                                    onChange={(e) => setNewClientPhone(e.target.value)}
+                                                    placeholder="Phone (optional)"
+                                                    className="w-full h-8 px-2.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A8A]"
+                                                />
+                                                <input
+                                                    type="email"
+                                                    value={newClientEmail}
+                                                    onChange={(e) => setNewClientEmail(e.target.value)}
+                                                    placeholder="Email (optional)"
+                                                    className="w-full h-8 px-2.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A8A]"
+                                                />
+                                            </div>
+
+                                            <input
+                                                type="text"
+                                                value={newClientAddress}
+                                                onChange={(e) => setNewClientAddress(e.target.value)}
+                                                placeholder="City / Address (optional)"
+                                                className="w-full h-8 px-2.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1E3A8A]"
+                                            />
+
+                                            <div className="flex items-center justify-end gap-2 pt-0.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setUseCustomClientName(false);
+                                                        setCustomCustomerName("");
+                                                        setNewClientPhone("");
+                                                        setNewClientEmail("");
+                                                        setNewClientAddress("");
+                                                    }}
+                                                    className="h-8 px-3 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50"
+                                                >
+                                                    Cancel
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={!customCustomerName.trim() || isCreatingCompany || readOnly}
+                                                    onClick={() => handleCreateCompanyInline()}
+                                                    className="h-8 px-3.5 rounded-lg bg-[#1E3A8A] hover:bg-[#1E40AF] disabled:bg-slate-300 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                                                >
+                                                    {isCreatingCompany ? (
+                                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                    ) : (
+                                                        <Check className="h-3.5 w-3.5" />
+                                                    )}
+                                                    <span>Save &amp; Select Company</span>
+                                                </button>
+                                            </div>
+                                        </div>
                                     )}
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">

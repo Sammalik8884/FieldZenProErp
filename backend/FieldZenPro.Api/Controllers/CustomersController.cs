@@ -97,19 +97,19 @@ namespace FieldZenPro.Api.Controllers
 
             return Ok(new { items, totalCount, page = p, pageSize = ps });
         }
-        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Salesman)]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Manager + "," + Roles.Engineer + "," + Roles.Salesman + "," + Roles.Estimation)]
         [HttpPost]
         public async Task<ActionResult> Create(CreateCustomerDto request)
         {
-
-
+            var cleanName = (request.Name ?? string.Empty).Trim();
             var customer = new Customer
             {
-                Name = request.Name,
-                Email = request.Email,
-                Phone = request.Phone,
-                Address = request.Address,
-                TaxNumber = request.TaxNumber,
+                Name = cleanName,
+                CompanyName = cleanName,
+                Email = (request.Email ?? string.Empty).Trim(),
+                Phone = (request.Phone ?? string.Empty).Trim(),
+                Address = (request.Address ?? string.Empty).Trim(),
+                TaxNumber = (request.TaxNumber ?? string.Empty).Trim(),
                 IsProspect = request.IsProspect
             };
 
