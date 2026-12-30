@@ -110,15 +110,32 @@ namespace FieldZenPro.Infrastructure.AI
                     customerId = cidEl.GetInt32();
                 }
 
-                string headline = ExtractQuotedText(prompt) ?? "Zen Draft Quotation";
+                string headline = ExtractQuotedText(prompt) ?? string.Empty;
+                var parsedBoqLines = BoqTextParser.ParseTextLines(prompt);
+                object itemsPayload;
+                if (parsedBoqLines.Count > 0 && (prompt.Contains('|') || prompt.Contains('\n')))
+                {
+                    itemsPayload = parsedBoqLines.Select(l => new
+                    {
+                        description = l.Description,
+                        quantity = l.Quantity,
+                        unit = string.IsNullOrWhiteSpace(l.Unit) ? "Nos" : l.Unit,
+                        referenceNumber = l.ReferenceNumber
+                    }).ToArray();
+                }
+                else
+                {
+                    itemsPayload = new[]
+                    {
+                        new { description = "Standard Fire Protection Supply & Testing", quantity = 1, unitPrice = 25000m, unit = "Lot" }
+                    };
+                }
+
                 var toolRes = await CallToolAsync("propose_create_draft_quotation", new
                 {
                     customerId,
                     quoteHeadline = headline,
-                    items = new[]
-                    {
-                        new { description = "Standard Fire Protection Supply & Testing", quantity = 1, unitPrice = 25000m, unit = "Lot" }
-                    }
+                    items = itemsPayload
                 });
                 AppendProposalSummary(reply, toolRes);
             }
@@ -294,11 +311,26 @@ namespace FieldZenPro.Infrastructure.AI
                 return;
             }
 
-            var summary = res.TryGetProperty("summary", out var s) ? s.GetString() : "Action proposal prepared";
-            var actionType = res.TryGetProperty("actionType", out var a) ? a.GetString() : "ACTION";
-            sb.AppendLine($"### Action Proposal Ready (`{actionType}`)");
+            var propRoot = res.TryGetProperty("proposal", out var nestedProp) && nestedProp.ValueKind == JsonValueKind.Object
+                ? nestedProp
+                : res;
+            var summary = propRoot.TryGetProperty("summary", out var s) ? s.GetString() : "Action proposal prepared";
+            sb.AppendLine("### Draft Proposal Ready");
             sb.AppendLine($"- **Summary:** {summary}");
-            sb.AppendLine("- **Status:** Pending your explicit confirmation. Click **Confirm** on the proposal card below to execute.");
+            if (res.TryGetProperty("unmatchedItems", out var umArr) &&
+                umArr.ValueKind == JsonValueKind.Array &&
+                umArr.GetArrayLength() > 0)
+            {
+                var missingNames = umArr.EnumerateArray()
+                    .Select(x => x.GetString())
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .ToList();
+                if (missingNames.Count > 0)
+                {
+                    sb.AppendLine($"- **Highlighted Missing Items (Not in Database — Needs Price in Draft):** {string.Join(", ", missingNames)}");
+                }
+            }
+            sb.AppendLine("- **Status:** Pending your confirmation. Click **Confirm & Execute** below to create.");
         }
 
         private static void FormatArfsSection(StringBuilder sb, JsonElement res, string currency)

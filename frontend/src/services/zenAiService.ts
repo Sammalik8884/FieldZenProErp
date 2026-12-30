@@ -71,6 +71,8 @@ export interface ZenActionProposalResultDto {
     number?: string;
     title?: string;
     path?: string;
+    unmatchedCount?: number;
+    unmatchedItems?: string[];
 }
 
 export type ZenActionProposalStatus = "Pending" | "Confirmed" | "Cancelled" | "Failed";
@@ -118,6 +120,7 @@ export type BoqMatchSource =
     | "HistoricalCustomerQuote"
     | "HistoricalCompanyQuote"
     | "ProductCatalog"
+    | "ExplicitUserPrice"
     | "UnmatchedReviewRequired"
     | string;
 
@@ -133,6 +136,8 @@ export interface BoqQuoteLineItemDto {
     matchSource: BoqMatchSource;
     sourceReference?: string | null;
     confidence: number;
+    itemType?: string;
+    isMissingFromCatalog?: boolean;
 }
 
 export interface BoqQuoteResultDto {
@@ -144,6 +149,9 @@ export interface BoqQuoteResultDto {
     historicalMatchedCount: number;
     catalogMatchedCount: number;
     unmatchedCount: number;
+    unmatchedItems?: string[];
+    gstPercentage?: number;
+    exchangeRate?: number;
     subTotal: number;
     gstAmount: number;
     grandTotal: number;
@@ -184,6 +192,8 @@ export function getMatchSourceMeta(matchSource: BoqMatchSource): {
             return { label: "Company History", tone: "emerald" };
         case "ProductCatalog":
             return { label: "Catalog", tone: "slate" };
+        case "ExplicitUserPrice":
+            return { label: "Custom Price", tone: "slate" };
         case "UnmatchedReviewRequired":
         default:
             return { label: "Review Needed", tone: "amber" };

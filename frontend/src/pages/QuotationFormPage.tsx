@@ -17,6 +17,7 @@ import {
     LayoutList,
     ChevronRight,
     Sparkles,
+    AlertTriangle,
 } from "lucide-react";
 import { useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { toast } from "react-hot-toast";
@@ -660,6 +661,29 @@ export const QuotationFormPage = () => {
         setCustomRowModal({ isOpen: false, listType: null, rowIndex: "" });
     };
 
+    const isMissingCatalogDraftItem = (item: UiItem): boolean => {
+        const hasNoProduct = !item.productId || item.productId === 0;
+        const hasZeroPrice =
+            (!item.unitPrice || item.unitPrice <= 0) &&
+            (!item.originalPrice || item.originalPrice <= 0);
+        if (!hasNoProduct || !hasZeroPrice) return false;
+        const rem = (item.remarks || "").toUpperCase();
+        return (
+            rem.includes("NOT IN DATABASE") ||
+            rem.includes("REVIEW PRICING") ||
+            Boolean(item.serviceName && item.serviceName.trim() !== "")
+        );
+    };
+
+    const stripSystemMissingRemark = (remarks?: string): string | undefined => {
+        if (!remarks) return undefined;
+        const cleaned = remarks
+            .replace(/\[NOT IN DATABASE\s*[—-]\s*ENTER PRICE\]/gi, "")
+            .replace(/\[Review Pricing\]\s*Unmatched BOQ item/gi, "")
+            .trim();
+        return cleaned || undefined;
+    };
+
     /* ─── Product Selection (Single & Multi-Select Batch) ─── */
     const buildCalculatedCatalogRow = (
         baseRow: UiItem,
@@ -678,6 +702,7 @@ export const QuotationFormPage = () => {
             productId: product.id,
             product,
             serviceName: formatCatalogProductQuoteName(product),
+            remarks: stripSystemMissingRemark(baseRow.remarks),
         };
         return list === "imported"
             ? calculateImportedItem(cleanItem, formData, listBasePrice)
@@ -891,7 +916,10 @@ export const QuotationFormPage = () => {
                     unit: resolveUnit(i),
                     unitQty: i.unitQty || 0,
                     referenceNumber: i.referenceNumber || undefined,
-                    remarks: i.remarks || undefined,
+                    remarks:
+                        (i.unitPrice > 0 || (i.originalPrice ?? 0) > 0)
+                            ? stripSystemMissingRemark(i.remarks)
+                            : i.remarks || undefined,
                 }))
             );
         }
@@ -913,7 +941,10 @@ export const QuotationFormPage = () => {
                     unit: resolveUnit(i),
                     unitQty: i.unitQty || 0,
                     referenceNumber: i.referenceNumber || undefined,
-                    remarks: i.remarks || undefined,
+                    remarks:
+                        (i.unitPrice > 0 || (i.originalPrice ?? 0) > 0)
+                            ? stripSystemMissingRemark(i.remarks)
+                            : i.remarks || undefined,
                 }))
             );
         }
@@ -1226,14 +1257,36 @@ export const QuotationFormPage = () => {
     /* ─── Mobile card renderers ─── */
     const renderImportedCard = (item: UiItem, idx: number) => {
         const bd = parseCalcBreakdown(item.calcBreakdown);
+        const isMissingItem = isMissingCatalogDraftItem(item);
         return (
-            <div key={item.id} className="bg-background border border-border rounded-lg p-3.5 space-y-3">
+            <div
+                key={item.id}
+                className={`rounded-lg p-3.5 space-y-3 border ${
+                    isMissingItem
+                        ? "bg-amber-50/70 border-amber-400 ring-2 ring-amber-300/40"
+                        : "bg-background border-border"
+                }`}
+            >
+                {isMissingItem && (
+                    <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-[11px] font-bold text-amber-950">
+                        <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                        <span>Not in Database — Click 🔍 to Pick Product or Enter Price</span>
+                    </div>
+                )}
                 <div className="flex items-center w-full gap-1.5">
                     <span className="text-xs font-mono text-muted-foreground">#{idx + 1}</span>
                     <AutoResizeTextarea
                         rows={2}
-                        className={inputCls + " flex-1 min-w-0 resize-y"}
-                        placeholder="Custom product name..."
+                        className={
+                            inputCls +
+                            " flex-1 min-w-0 resize-y" +
+                            (isMissingItem ? " !border-amber-400 !bg-amber-50 !font-bold !text-amber-950" : "")
+                        }
+                        placeholder={
+                            isMissingItem
+                                ? "⚠ Item not in database — enter name or pick product..."
+                                : "Custom product name..."
+                        }
                         value={
                             item.serviceName !== undefined
                                 ? item.serviceName
@@ -1430,14 +1483,36 @@ export const QuotationFormPage = () => {
 
     const renderLocalCard = (item: UiItem, idx: number) => {
         const bd = parseCalcBreakdown(item.calcBreakdown);
+        const isMissingItem = isMissingCatalogDraftItem(item);
         return (
-            <div key={item.id} className="bg-background border border-border rounded-lg p-3.5 space-y-3">
+            <div
+                key={item.id}
+                className={`rounded-lg p-3.5 space-y-3 border ${
+                    isMissingItem
+                        ? "bg-amber-50/70 border-amber-400 ring-2 ring-amber-300/40"
+                        : "bg-background border-border"
+                }`}
+            >
+                {isMissingItem && (
+                    <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-[11px] font-bold text-amber-950">
+                        <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                        <span>Not in Database — Click 🔍 to Pick Product or Enter Price</span>
+                    </div>
+                )}
                 <div className="flex items-center w-full gap-1.5">
                     <span className="text-xs font-mono text-muted-foreground">#{idx + 1}</span>
                     <AutoResizeTextarea
                         rows={2}
-                        className={inputCls + " flex-1 min-w-0 resize-y"}
-                        placeholder="Custom product name..."
+                        className={
+                            inputCls +
+                            " flex-1 min-w-0 resize-y" +
+                            (isMissingItem ? " !border-amber-400 !bg-amber-50 !font-bold !text-amber-950" : "")
+                        }
+                        placeholder={
+                            isMissingItem
+                                ? "⚠ Item not in database — enter name or pick product..."
+                                : "Custom product name..."
+                        }
                         value={
                             item.serviceName !== undefined
                                 ? item.serviceName
@@ -1984,6 +2059,38 @@ export const QuotationFormPage = () => {
                             {/* Show section toggle bar inside Line Items tab when Setup pane isn't simultaneously visible */}
                             {workspaceView === "items" && renderSectionsToggleBar()}
 
+                            {/* Highlighted Banner when Zen AI Draft Quotation contains items not found in database */}
+                            {(() => {
+                                const missingRows = [
+                                    ...(showImported ? importedItems : []),
+                                    ...(showLocal ? localItems : []),
+                                ].filter(isMissingCatalogDraftItem);
+                                if (missingRows.length === 0) return null;
+                                return (
+                                    <div className="rounded-xl bg-amber-50 border-2 border-amber-300 p-3.5 flex items-start gap-2.5 shadow-2xs">
+                                        <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                                        <div className="space-y-1.5 min-w-0">
+                                            <div className="text-xs sm:text-sm font-extrabold text-amber-950">
+                                                {missingRows.length} Quoted Item(s) Not Found in Database — Highlighted Below for Pricing
+                                            </div>
+                                            <p className="text-xs text-amber-900">
+                                                Click the <strong>🔍 search button</strong> next to any highlighted item name holder below to auto-fill a catalog product, or type its Base / Final price directly:
+                                            </p>
+                                            <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                                {missingRows.map((mr) => (
+                                                    <span
+                                                        key={mr.id}
+                                                        className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-amber-100 border border-amber-400 text-xs font-bold text-amber-950"
+                                                    >
+                                                        {mr.serviceName || "Unnamed Missing Item"} (Qty: {mr.quantity})
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
+
                             {/* Multi-section quick focus pills when 2+ sections are active */}
                             {activeSectionCount > 1 && (
                                 <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
@@ -2232,24 +2339,45 @@ export const QuotationFormPage = () => {
                                                         const bd = parseCalcBreakdown(
                                                             item.calcBreakdown
                                                         );
+                                                        const isMissingItem =
+                                                            isMissingCatalogDraftItem(item);
                                                         return (
                                                             <tr
                                                                 key={item.id}
-                                                                className="hover:bg-muted/20 transition-colors"
+                                                                className={
+                                                                    isMissingItem
+                                                                        ? "bg-amber-50/70 hover:bg-amber-100/50 transition-colors"
+                                                                        : "hover:bg-muted/20 transition-colors"
+                                                                }
                                                             >
                                                                 <td className="text-center text-xs font-mono text-muted-foreground">
                                                                     {idx + 1}
                                                                 </td>
                                                                 <td className="py-2 pr-2">
+                                                                    {isMissingItem && (
+                                                                        <div className="mb-1 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-[10px] font-extrabold text-amber-950">
+                                                                            <AlertTriangle className="h-3 w-3 text-amber-600 shrink-0" />
+                                                                            <span>
+                                                                                Not in Database — Click 🔍 or Enter Price
+                                                                            </span>
+                                                                        </div>
+                                                                    )}
                                                                     <div className="flex items-center w-full gap-1.5">
                                                                         <AutoResizeTextarea
                                                                             rows={2}
                                                                             data-row-index={idx}
                                                                             className={
                                                                                 inputCls +
-                                                                                " !py-1.5 flex-1 min-w-0 text-sm resize-y"
+                                                                                " !py-1.5 flex-1 min-w-0 text-sm resize-y" +
+                                                                                (isMissingItem
+                                                                                    ? " !border-amber-400 !bg-amber-50 !font-bold !text-amber-950 ring-2 ring-amber-300/40"
+                                                                                    : "")
                                                                             }
-                                                                            placeholder="Custom product name..."
+                                                                            placeholder={
+                                                                                isMissingItem
+                                                                                    ? "⚠ Item not in database — enter name or pick product..."
+                                                                                    : "Custom product name..."
+                                                                            }
                                                                             value={
                                                                                 item.serviceName !==
                                                                                 undefined
@@ -2774,24 +2902,45 @@ export const QuotationFormPage = () => {
                                                         const bd = parseCalcBreakdown(
                                                             item.calcBreakdown
                                                         );
+                                                        const isMissingItem =
+                                                            isMissingCatalogDraftItem(item);
                                                         return (
                                                             <tr
                                                                 key={item.id}
-                                                                className="hover:bg-muted/20 transition-colors"
+                                                                className={
+                                                                    isMissingItem
+                                                                        ? "bg-amber-50/70 hover:bg-amber-100/50 transition-colors"
+                                                                        : "hover:bg-muted/20 transition-colors"
+                                                                }
                                                             >
                                                                 <td className="text-center text-xs font-mono text-muted-foreground">
                                                                     {idx + 1}
                                                                 </td>
                                                                 <td className="py-2 pr-2">
+                                                                    {isMissingItem && (
+                                                                        <div className="mb-1 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-[10px] font-extrabold text-amber-950">
+                                                                            <AlertTriangle className="h-3 w-3 text-amber-600 shrink-0" />
+                                                                            <span>
+                                                                                Not in Database — Click 🔍 or Enter Price
+                                                                            </span>
+                                                                        </div>
+                                                                    )}
                                                                     <div className="flex items-center w-full gap-1.5">
                                                                         <AutoResizeTextarea
                                                                             rows={2}
                                                                             data-row-index={idx}
                                                                             className={
                                                                                 inputCls +
-                                                                                " !py-1.5 flex-1 min-w-0 text-sm resize-y"
+                                                                                " !py-1.5 flex-1 min-w-0 text-sm resize-y" +
+                                                                                (isMissingItem
+                                                                                    ? " !border-amber-400 !bg-amber-50 !font-bold !text-amber-950 ring-2 ring-amber-300/40"
+                                                                                    : "")
                                                                             }
-                                                                            placeholder="Custom product name..."
+                                                                            placeholder={
+                                                                                isMissingItem
+                                                                                    ? "⚠ Item not in database — enter name or pick product..."
+                                                                                    : "Custom product name..."
+                                                                            }
                                                                             value={
                                                                                 item.serviceName !==
                                                                                 undefined

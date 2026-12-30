@@ -210,6 +210,7 @@ namespace FieldZenPro.Application.DTOs.AI
         public string ItemType { get; set; } = "Local";
         public string? SourceReference { get; set; }
         public string? Remarks { get; set; }
+        public bool IsMissingFromCatalog { get; set; }
     }
 
     public class BoqToQuoteResultDto
@@ -223,6 +224,9 @@ namespace FieldZenPro.Application.DTOs.AI
         public int HistoricalMatchedCount { get; set; }
         public int CatalogMatchedCount { get; set; }
         public int UnmatchedCount { get; set; }
+        public List<string> UnmatchedItems { get; set; } = new();
+        public decimal GstPercentage { get; set; }
+        public decimal ExchangeRate { get; set; }
         public decimal SubTotal { get; set; }
         public decimal GstAmount { get; set; }
         public decimal GrandTotal { get; set; }

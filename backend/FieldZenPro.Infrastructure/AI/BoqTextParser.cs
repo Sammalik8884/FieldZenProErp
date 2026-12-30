@@ -429,6 +429,7 @@ namespace FieldZenPro.Infrastructure.AI
             result = new BoqExtractedLine();
             var line = rawLine.Trim().TrimStart('-', '*', '•').Trim();
             if (line.Length < 3 || !line.Any(char.IsLetter)) return false;
+            if (line.EndsWith(':') && !line.Any(char.IsDigit)) return false;
 
             // Pattern 1: "10x Fike Photoelectric Smoke Detector" or "10 x Fike Smoke Detector"
             var mPrefixQty = Regex.Match(line, @"^(\d+(?:\.\d+)?)\s*[xX]\s+(.+)$");

@@ -101,6 +101,7 @@ namespace FieldZenPro.Infrastructure.Services
                         existing.PriceAED = priceAED;
                         if (specs.Count > 0) existing.TechnicalSpecs = JsonConvert.SerializeObject(specs);
                         existing.Brand = brandName;
+                        existing.Type = FieldZenPro.Domain.Enums.ProductType.Imported;
                         updatedCount++;
                         currentBatch++;
                     }
@@ -114,6 +115,7 @@ namespace FieldZenPro.Infrastructure.Services
                             Price = price,
                             PriceAED = priceAED,
                             Brand = brandName,
+                            Type = FieldZenPro.Domain.Enums.ProductType.Imported,
                             CategoryId = category.Id,
                             TenantId = tenantId,
                             TechnicalSpecs = JsonConvert.SerializeObject(specs)

@@ -860,4 +860,129 @@ public class ZenAiAndBoqTests
         }, tokenCeo);
         Assert.Equal(HttpStatusCode.OK, ceoStillOkResp.StatusCode);
     }
+
+    [Fact]
+    public async Task Zen_quote_generator_works_with_zero_history_using_exact_local_and_imported_catalog_math_taxes_autofill_and_highlights_missing_items()
+    {
+        var tenantId = await _f.CreateTenantAsync("Zero History Local Imported Co");
+        var ceoEmail = FzpFactory.UniqueEmail("zerohist.ceo");
+        await _f.CreateUserAsync(tenantId, ceoEmail, role: "CEO", fullName: "Zero History CEO");
+
+        int localProdId;
+        int importedProdId;
+
+        using (var scope = _f.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var cat = new Category { TenantId = tenantId, Name = "Fire Alarm & Conduit" };
+            db.Categories.Add(cat);
+            await db.SaveChangesAsync();
+
+            // 1. Local catalog product: PKR 5,000 base -> +2% local transport +15% local profit = PKR 5,850.00
+            var localProd = new Product
+            {
+                TenantId = tenantId,
+                CategoryId = cat.Id,
+                Name = "GI Conduit Pipe 25mm",
+                Description = "Heavy duty GI Conduit Pipe 25mm",
+                ItemCode = "GICP-25",
+                Brand = "Local Steel",
+                Price = 5000m,
+                Type = ProductType.Local
+            };
+
+            // 2. Imported FIKE catalog product: USD 100 list -> * 300 FX * 60% CostFactor * (1 + 13.75% + 2% + 15%) = PKR 23,535.00
+            var importedProd = new Product
+            {
+                TenantId = tenantId,
+                CategoryId = cat.Id,
+                Name = "Photoelectric Smoke Detector",
+                Description = "Intelligent Photoelectric Smoke Detector",
+                ItemCode = "63-1052",
+                Brand = "FIKE",
+                Price = 100m,
+                PriceAED = 367m,
+                Type = ProductType.Local // Even if legacy row left Type=Local, FIKE / PriceAED must be recognized as Imported!
+            };
+
+            db.Products.AddRange(localProd, importedProd);
+            await db.SaveChangesAsync();
+            localProdId = localProd.Id;
+            importedProdId = importedProd.Id;
+        }
+
+        using var client = _f.CreateClient();
+        var token = await LoginAsync(client, ceoEmail);
+
+        // PART A: BOQ -> Quote with ZERO customer history and ZERO past quotations!
+        var (boqResp, boqBody) = await _f.PostJsonAsync(client, "/api/ai/boq-text-to-quote", new
+        {
+            boqText =
+                "1.1 | Photoelectric Smoke Detector 63-1052 | Nos | 2\n" +
+                "1.2 | GI Conduit Pipe 25mm | Nos | 4\n" +
+                "1.3 | Explosion Proof UV/IR Flame Sensor | Nos | 3"
+        }, token);
+        Assert.Equal(HttpStatusCode.OK, boqResp.StatusCode);
+
+        Assert.Equal(3, boqBody.GetProperty("totalLines").GetInt32());
+        Assert.Equal(0, boqBody.GetProperty("historicalMatchedCount").GetInt32());
+        Assert.Equal(2, boqBody.GetProperty("catalogMatchedCount").GetInt32());
+        Assert.Equal(1, boqBody.GetProperty("unmatchedCount").GetInt32());
+
+        var unmatchedArr = boqBody.GetProperty("unmatchedItems").EnumerateArray().Select(x => x.GetString()).ToList();
+        Assert.Single(unmatchedArr);
+        Assert.Equal("Explosion Proof UV/IR Flame Sensor", unmatchedArr[0]);
+
+        // Exact Custom Quote math:
+        // Imported: 2 * 23,535 = 47,070
+        // Local:    4 *  5,850 = 23,400
+        // Missing:  3 *      0 =      0
+        // SubTotal = 70,470 | GST (18%) = 12,684.60 | GrandTotal = 83,154.60
+        Assert.Equal(70470m, boqBody.GetProperty("subTotal").GetDecimal());
+        Assert.Equal(18m, boqBody.GetProperty("gstPercentage").GetDecimal());
+        Assert.Equal(12684.60m, boqBody.GetProperty("gstAmount").GetDecimal());
+        Assert.Equal(83154.60m, boqBody.GetProperty("grandTotal").GetDecimal());
+
+        int quoteId = boqBody.GetProperty("quotationId").GetInt32();
+        var (getQuoteResp, quoteBody) = await _f.GetJsonAsync(client, $"/api/Quotation/{quoteId}", token);
+        Assert.Equal(HttpStatusCode.OK, getQuoteResp.StatusCode);
+        Assert.Equal("Imported,Local", quoteBody.Str("quoteMode"));
+        Assert.Equal(18m, quoteBody.GetProperty("gstPercentage").GetDecimal());
+
+        var savedItems = quoteBody.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(3, savedItems.Count);
+
+        // Item 1: Imported FIKE auto-filled identically to formatCatalogProductQuoteName!
+        Assert.Equal(importedProdId, savedItems[0].GetProperty("productId").GetInt32());
+        Assert.Equal("Imported", savedItems[0].Str("itemType"));
+        Assert.Equal("Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)", savedItems[0].Str("serviceName"));
+        Assert.Equal(23535m, savedItems[0].GetProperty("unitPrice").GetDecimal());
+
+        // Item 2: Local product auto-filled identically to formatCatalogProductQuoteName!
+        Assert.Equal(localProdId, savedItems[1].GetProperty("productId").GetInt32());
+        Assert.Equal("Local", savedItems[1].Str("itemType"));
+        Assert.Equal("GI Conduit Pipe 25mm (Model No: GICP-25) Brand: Local Steel (by MY TECH)", savedItems[1].Str("serviceName"));
+        Assert.Equal(5850m, savedItems[1].GetProperty("unitPrice").GetDecimal());
+
+        // Item 3: Missing item flagged for highlighting in Draft Quotation editor!
+        Assert.Equal(0, savedItems[2].GetProperty("productId").GetInt32());
+        Assert.Equal("Explosion Proof UV/IR Flame Sensor", savedItems[2].Str("serviceName"));
+        Assert.Equal(0m, savedItems[2].GetProperty("unitPrice").GetDecimal());
+        Assert.Contains("NOT IN DATABASE", savedItems[2].Str("remarks"), StringComparison.OrdinalIgnoreCase);
+
+        // PART B: Conversational Chat Quote Proposal -> Confirm also works with zero history & highlights missing items!
+        var (chatResp, chatBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Create quotation:\n1 | Photoelectric Smoke Detector 63-1052 | Nos | 2\n2 | Special Subsea Beacon | Nos | 1"
+        }, token);
+        Assert.Equal(HttpStatusCode.OK, chatResp.StatusCode);
+        Assert.Contains("Special Subsea Beacon", chatBody.Str("reply"));
+
+        int proposalId = chatBody.GetProperty("actionProposal").GetProperty("id").GetInt32();
+        var (confirmResp, confirmBody) = await _f.PostJsonAsync(client, $"/api/ai/actions/{proposalId}/confirm", new { }, token);
+        Assert.Equal(HttpStatusCode.OK, confirmResp.StatusCode);
+        Assert.Equal("Confirmed", confirmBody.Str("status"));
+        var confirmResult = confirmBody.GetProperty("result");
+        Assert.Equal(1, confirmResult.GetProperty("unmatchedCount").GetInt32());
+    }
 }

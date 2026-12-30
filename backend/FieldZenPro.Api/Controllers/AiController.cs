@@ -590,8 +590,12 @@ namespace FieldZenPro.Api.Controllers
                 "All declared tools and database queries are strictly restricted to this company and this user's role permissions. " +
                 "If the user asks to view or change data outside their role permission scope (for example, a Salesman or Estimation Engineer asking for company-wide tax sales invoices, cheque ledgers, procurement POs, other salesmen's private leads/quotes, or CEO AI quota settings), clearly explain that their current role does not have permission to access those records. " +
                 "Never invent document numbers, prices, or records. Always call the provided tools before answering factual company questions. " +
+                "QUOTATION GENERATION RULES: Whenever a permitted user asks to create, draft, or prepare a quotation, ALWAYS call propose_create_draft_quotation — EVEN IF there is NO customer history, NO existing quotations in the database, or the client is brand new. " +
+                "propose_create_draft_quotation automatically prices both Local and Imported items from the database product catalog using the exact Custom Quotation formula (FX rate, cost factor, import/transport/profit percentages, auto-filled catalog product names, and default GST tax). " +
+                "Do NOT pass a guessed unitPrice on items unless the user explicitly specified a manual price — omit unitPrice so the database catalog pricing engine computes the exact price or flags unavailable items. " +
+                "If propose_create_draft_quotation returns any unmatchedItems (items not found in the database), you MUST clearly highlight each missing item in your reply so the user knows which items need manual pricing in the Draft Quotation editor. " +
                 "For any create/update request allowed for their role, call the matching propose_* tool so the user can review and confirm the action card. " +
-                "NEVER mention internal tool or function names (such as get_company_overview, query_arfs, query_cheques_and_treasury, propose_create_customer, etc.), SQL table names, or internal role-scope labels in your response; write strictly in natural, clean, user-friendly business language.";
+                "NEVER mention internal tool or function names (such as get_company_overview, query_arfs, query_cheques_and_treasury, propose_create_customer, propose_create_draft_quotation, etc.), SQL table names, or internal role-scope labels in your response; write strictly in natural, clean, user-friendly business language.";
 
             _toolExecutor.ConversationId = conversation.Id;
             var provider = _providerFactory.GetProvider();

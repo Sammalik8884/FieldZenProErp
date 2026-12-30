@@ -29,6 +29,7 @@ namespace FieldZenPro.Infrastructure.AI
         private readonly ITenantPermissionService _permissions;
         private readonly ITenantBrandingService _branding;
         private readonly IQuotationService _quotationService;
+        private readonly IBoqToQuoteService _boqToQuote;
         private readonly IAmountRequestFormService _arfService;
         private readonly IDocumentNumberService _docNumbers;
 
@@ -41,6 +42,7 @@ namespace FieldZenPro.Infrastructure.AI
             ITenantPermissionService permissions,
             ITenantBrandingService branding,
             IQuotationService quotationService,
+            IBoqToQuoteService boqToQuote,
             IAmountRequestFormService arfService,
             IDocumentNumberService docNumbers)
         {
@@ -49,6 +51,7 @@ namespace FieldZenPro.Infrastructure.AI
             _permissions = permissions;
             _branding = branding;
             _quotationService = quotationService;
+            _boqToQuote = boqToQuote;
             _arfService = arfService;
             _docNumbers = docNumbers;
         }
@@ -484,35 +487,139 @@ namespace FieldZenPro.Infrastructure.AI
         {
             var (tenantId, _, _) = RequireContext();
             var queryText = GetStr(args, "query").Trim().ToLowerInvariant();
-            var limit = ClampLimit(GetInt(args, "limit", 10));
+            var limit = ClampLimit(GetInt(args, "limit", 12));
+
+            var settings = await _branding.GetForTenantAsync(tenantId);
+            var profile = FieldZenPro.Application.Common.CountryProfileHelper.Get(settings.CountryCode);
+            var currency = string.IsNullOrWhiteSpace(settings.Currency) ? profile.DefaultCurrency : settings.Currency.Trim();
+            var qs = await _db.QuotationSettings.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.TenantId == tenantId && !x.IsDeleted, ct);
+            decimal fxRate = string.Equals(currency, "USD", StringComparison.OrdinalIgnoreCase)
+                ? 1.0m
+                : (qs != null && qs.DefaultExchangeRate > 0
+                    ? qs.DefaultExchangeRate
+                    : (string.Equals(profile.Code, "PK", StringComparison.OrdinalIgnoreCase) ? 300m : 1.0m));
+            decimal costFactor = qs?.CostFactorPct ?? 60m;
+            decimal importPct = qs?.ImportationPct ?? 13.75m;
+            decimal transPct = qs?.TransportationPct ?? 2m;
+            decimal profitPct = qs?.ProfitPct ?? 15m;
 
             var q = _db.Products.AsNoTracking().Where(p => p.TenantId == tenantId && !p.IsDeleted);
             if (!string.IsNullOrWhiteSpace(queryText))
             {
-                q = q.Where(p =>
-                    (p.Name != null && p.Name.ToLower().Contains(queryText)) ||
-                    (p.ItemCode != null && p.ItemCode.ToLower().Contains(queryText)) ||
-                    (p.Brand != null && p.Brand.ToLower().Contains(queryText)) ||
-                    (p.Description != null && p.Description.ToLower().Contains(queryText)));
+                var ignoredWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "the", "and", "for", "with", "price", "rate", "quote", "quotation", "nos", "qty", "item", "items"
+                };
+                var tokens = queryText
+                    .Split(new[] { ' ', ',', ';', '|', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Where(t => t.Length >= 2 && !ignoredWords.Contains(t))
+                    .Distinct()
+                    .Take(6)
+                    .ToList();
+
+                if (tokens.Count <= 1)
+                {
+                    var single = tokens.Count == 1 ? tokens[0] : queryText;
+                    q = q.Where(p =>
+                        (p.Name != null && p.Name.ToLower().Contains(single)) ||
+                        (p.ItemCode != null && p.ItemCode.ToLower().Contains(single)) ||
+                        (p.SupplierItemCode != null && p.SupplierItemCode.ToLower().Contains(single)) ||
+                        (p.Brand != null && p.Brand.ToLower().Contains(single)) ||
+                        (p.Category != null && p.Category.Name != null && p.Category.Name.ToLower().Contains(single)) ||
+                        (p.Description != null && p.Description.ToLower().Contains(single)));
+                }
+                else
+                {
+                    // Multi-keyword OR prefilter in SQL, then rank by token match count in memory so multi-word queries always succeed!
+                    var t0 = tokens[0];
+                    var t1 = tokens[1];
+                    var t2 = tokens.Count > 2 ? tokens[2] : t1;
+                    q = q.Where(p =>
+                        (p.Name != null && (p.Name.ToLower().Contains(t0) || p.Name.ToLower().Contains(t1) || p.Name.ToLower().Contains(t2))) ||
+                        (p.ItemCode != null && (p.ItemCode.ToLower().Contains(t0) || p.ItemCode.ToLower().Contains(t1))) ||
+                        (p.Brand != null && (p.Brand.ToLower().Contains(t0) || p.Brand.ToLower().Contains(t1))) ||
+                        (p.Description != null && (p.Description.ToLower().Contains(t0) || p.Description.ToLower().Contains(t1))));
+                }
             }
 
-            var products = await q
+            var rawList = await q
                 .OrderByDescending(p => p.Id)
-                .Take(limit)
+                .Take(Math.Max(limit * 4, 40))
                 .Select(p => new
                 {
                     id = p.Id,
                     itemCode = p.ItemCode,
-                    name = p.Name,
+                    supplierItemCode = p.SupplierItemCode,
+                    name = p.Name ?? string.Empty,
                     brand = p.Brand,
+                    categoryName = p.Category != null ? p.Category.Name : null,
                     description = p.Description,
                     price = p.Price,
+                    costPrice = p.CostPrice,
                     priceAED = p.PriceAED,
-                    unit = "Nos"
+                    type = p.Type
                 })
                 .ToListAsync(ct);
 
-            return new { count = products.Count, products };
+            var rankTokens = string.IsNullOrWhiteSpace(queryText)
+                ? Array.Empty<string>()
+                : queryText.Split(new[] { ' ', ',', ';', '|', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+
+            var products = rawList
+                .Select(p =>
+                {
+                    bool isImported = p.type == ProductType.Imported ||
+                                      (p.priceAED.HasValue && p.priceAED.Value > 0) ||
+                                      BoqToQuoteService.IsImportedBrandOrCategory(p.brand, p.categoryName, p.description);
+                    string itemType = isImported ? "Imported" : "Local";
+                    decimal basePrice = isImported
+                        ? (p.price > 0 ? p.price : (p.priceAED.HasValue && p.priceAED.Value > 0 ? p.priceAED.Value : p.costPrice))
+                        : (p.price > 0 ? p.price : p.costPrice);
+                    decimal calculatedSellingPrice = BoqToQuoteService.ComputeCustomQuoteSellingPrice(
+                        basePrice, itemType, fxRate, costFactor, importPct, transPct, profitPct, 2m, 15m);
+                    string formattedQuoteName = BoqToQuoteService.FormatCatalogProductQuoteName(p.name, p.brand, p.itemCode);
+
+                    string hay = $"{p.itemCode} {p.supplierItemCode} {p.brand} {p.categoryName} {p.name} {p.description}".ToLowerInvariant();
+                    int score = 0;
+                    foreach (var rt in rankTokens)
+                    {
+                        if (!string.IsNullOrWhiteSpace(p.itemCode) && string.Equals(p.itemCode, rt, StringComparison.OrdinalIgnoreCase))
+                            score += 50;
+                        else if (hay.Contains(rt))
+                            score += 10;
+                    }
+
+                    return new
+                    {
+                        score,
+                        dto = new
+                        {
+                            id = p.id,
+                            itemCode = p.itemCode,
+                            name = p.name,
+                            formattedQuoteName,
+                            brand = p.brand,
+                            category = p.categoryName,
+                            description = p.description,
+                            itemType,
+                            price = p.price,
+                            priceAED = p.priceAED,
+                            catalogBasePrice = basePrice,
+                            catalogBaseCurrency = isImported ? "USD" : currency,
+                            calculatedQuotationUnitPrice = calculatedSellingPrice,
+                            quotationCurrency = currency,
+                            unit = "Nos"
+                        }
+                    };
+                })
+                .OrderByDescending(x => x.score)
+                .ThenByDescending(x => x.dto.id)
+                .Take(limit)
+                .Select(x => x.dto)
+                .ToList();
+
+            return new { count = products.Count, currency, exchangeRate = fxRate, products };
         }
 
         private async Task<object> SearchQuotationsAndHistoryAsync(JsonElement args, CancellationToken ct)
@@ -1220,6 +1327,12 @@ namespace FieldZenPro.Infrastructure.AI
             }
 
             var customerId = GetInt(args, "customerId", 0);
+            var customerName = GetStr(args, "customerName").Trim();
+            var siteId = GetNullableInt(args, "siteId");
+            var projectCode = GetStr(args, "projectCode").Trim();
+            if (string.IsNullOrWhiteSpace(projectCode))
+                projectCode = "FPS";
+
             if (customerId > 0 && !await CanViewAllCustomersAsync() && HasAnyRole(Roles.Salesman))
             {
                 var (myCustomerIds, _) = await GetSalesmanVisibleCustomerAndSiteIdsAsync(tenantId, userId, ct);
@@ -1230,9 +1343,8 @@ namespace FieldZenPro.Infrastructure.AI
             }
 
             var quoteHeadline = GetStr(args, "quoteHeadline").Trim();
-            if (string.IsNullOrWhiteSpace(quoteHeadline))
-                quoteHeadline = "Draft Quotation";
 
+            var structuredLines = new List<ZenQuoteLineInput>();
             var itemsList = new List<object>();
             if (args.ValueKind == JsonValueKind.Object &&
                 args.TryGetProperty("items", out var itemsEl) &&
@@ -1243,32 +1355,103 @@ namespace FieldZenPro.Infrastructure.AI
                     var desc = GetStr(el, "description").Trim();
                     if (string.IsNullOrWhiteSpace(desc)) continue;
                     var qty = Math.Max(1, GetInt(el, "quantity", 1));
-                    decimal? unitPrice = el.TryGetProperty("unitPrice", out var up) && up.ValueKind == JsonValueKind.Number && up.TryGetDecimal(out var d) ? d : null;
+                    decimal? unitPrice = el.TryGetProperty("unitPrice", out var up) &&
+                                         up.ValueKind == JsonValueKind.Number &&
+                                         up.TryGetDecimal(out var d) &&
+                                         d > 0
+                        ? d
+                        : null;
                     int? productId = GetNullableInt(el, "productId");
                     var unit = GetStr(el, "unit").Trim();
+                    var itemType = GetStr(el, "itemType").Trim();
+                    var refNo = GetStr(el, "referenceNumber").Trim();
+
+                    structuredLines.Add(new ZenQuoteLineInput
+                    {
+                        Description = desc,
+                        Quantity = qty,
+                        ExplicitUnitPrice = unitPrice,
+                        ProductId = productId,
+                        Unit = string.IsNullOrWhiteSpace(unit) ? "Nos" : unit,
+                        RequestedItemType = string.IsNullOrWhiteSpace(itemType) ? null : itemType,
+                        ReferenceNumber = string.IsNullOrWhiteSpace(refNo) ? null : refNo
+                    });
+
                     itemsList.Add(new
                     {
                         description = desc,
                         quantity = qty,
                         unitPrice,
                         productId,
-                        unit = string.IsNullOrWhiteSpace(unit) ? "Nos" : unit
+                        unit = string.IsNullOrWhiteSpace(unit) ? "Nos" : unit,
+                        itemType = string.IsNullOrWhiteSpace(itemType) ? null : itemType,
+                        referenceNumber = string.IsNullOrWhiteSpace(refNo) ? null : refNo
                     });
                 }
             }
 
-            if (itemsList.Count == 0)
+            if (structuredLines.Count == 0)
                 return new { error = "At least one quotation line item is required." };
+
+            // Preview live Local & Imported database catalog + historical pricing & detect missing items immediately!
+            var preview = await _boqToQuote.PreviewStructuredLinesAsync(
+                structuredLines,
+                customerId > 0 ? customerId : null,
+                string.IsNullOrWhiteSpace(customerName) ? null : customerName,
+                ct);
+
+            decimal estSubTotal = preview.Items.Sum(i => i.LineTotal);
+            decimal estGst = Math.Round(estSubTotal * (preview.GstPercentage / 100m), 2);
+            decimal estGrand = estSubTotal + estGst;
 
             var payload = new
             {
-                customerId,
+                customerId = customerId > 0 ? (int?)customerId : null,
+                customerName = string.IsNullOrWhiteSpace(customerName) ? null : customerName,
+                siteId,
+                projectCode,
                 quoteHeadline,
+                currency = preview.Currency,
+                gstPercentage = preview.GstPercentage,
+                estimatedSubTotal = estSubTotal,
+                estimatedGrandTotal = estGrand,
+                matchedCatalogCount = preview.CatalogMatchedCount,
+                matchedHistoryCount = preview.HistoricalMatchedCount,
+                unmatchedCount = preview.UnmatchedCount,
+                unmatchedItems = preview.UnmatchedItems,
                 items = itemsList
             };
 
-            var summary = $"Create draft quotation '{Truncate(quoteHeadline, 180)}' ({itemsList.Count} item(s))";
-            return await SavePendingProposalAsync(tenantId, userId, "CREATE_DRAFT_QUOTATION", summary, payload, ct);
+            var displayHeadline = string.IsNullOrWhiteSpace(quoteHeadline) ? "Draft Quotation" : quoteHeadline;
+            var summary = preview.UnmatchedCount > 0
+                ? $"Create draft quotation '{Truncate(displayHeadline, 140)}' ({structuredLines.Count} item(s) · {preview.UnmatchedCount} item(s) not in database — highlighted for manual price)"
+                : $"Create draft quotation '{Truncate(displayHeadline, 160)}' ({structuredLines.Count} item(s) · {preview.Currency} {estGrand:N2} incl. {preview.GstPercentage}% tax)";
+
+            var saved = await SavePendingProposalAsync(tenantId, userId, "CREATE_DRAFT_QUOTATION", summary, payload, ct);
+            return new
+            {
+                proposal = saved,
+                currency = preview.Currency,
+                gstPercentage = preview.GstPercentage,
+                estimatedSubTotal = estSubTotal,
+                estimatedGrandTotal = estGrand,
+                catalogMatchedCount = preview.CatalogMatchedCount,
+                historicalMatchedCount = preview.HistoricalMatchedCount,
+                unmatchedCount = preview.UnmatchedCount,
+                unmatchedItems = preview.UnmatchedItems,
+                matchedItemsPreview = preview.Items.Select(i => new
+                {
+                    i.Description,
+                    i.MatchedDescription,
+                    i.Quantity,
+                    i.Unit,
+                    i.ItemType,
+                    i.UnitPrice,
+                    i.LineTotal,
+                    i.MatchSource,
+                    i.IsMissingFromCatalog
+                })
+            };
         }
 
         private async Task<object> ProposeUpdateAiQuotaAsync(JsonElement args, CancellationToken ct)
@@ -1595,50 +1778,28 @@ namespace FieldZenPro.Infrastructure.AI
             }
 
             int customerId = GetInt(payload, "customerId", 0);
+            string customerName = GetStr(payload, "customerName").Trim();
+            int? siteId = GetNullableInt(payload, "siteId");
+            string projectCode = GetStr(payload, "projectCode").Trim();
+            string headline = GetStr(payload, "quoteHeadline").Trim();
+
             if (customerId > 0 && salesmanCustIds != null && !salesmanCustIds.Contains(customerId))
             {
                 throw new UnauthorizedAccessException("Permission denied: You can only create quotations for your own assigned clients.");
             }
 
-            if (customerId <= 0 || !await _db.Customers.AnyAsync(c => c.Id == customerId && c.TenantId == tenantId && !c.IsDeleted, ct))
+            // If Salesman did not specify customerId or customerName, default to their first visible client if available
+            if (customerId <= 0 && string.IsNullOrWhiteSpace(customerName) && salesmanCustIds != null && salesmanCustIds.Count > 0)
             {
-                Customer? firstCustomer = null;
-                if (salesmanCustIds != null)
-                {
-                    if (salesmanCustIds.Count > 0)
-                    {
-                        firstCustomer = await _db.Customers.FirstOrDefaultAsync(
-                            c => c.TenantId == tenantId && !c.IsDeleted && salesmanCustIds.Contains(c.Id), ct);
-                    }
-                }
-                else
-                {
-                    firstCustomer = await _db.Customers.FirstOrDefaultAsync(c => c.TenantId == tenantId && !c.IsDeleted, ct);
-                }
-
-                if (firstCustomer != null)
-                {
-                    customerId = firstCustomer.Id;
-                }
-                else
-                {
-                    var fallbackCustomer = new Customer
-                    {
-                        TenantId = tenantId,
-                        Name = "Draft Quotation Client",
-                        CompanyName = "Draft Quotation Client",
-                        UpdatedAt = DateTime.UtcNow
-                    };
-                    _db.Customers.Add(fallbackCustomer);
-                    await _db.SaveChangesAsync(ct);
-                    customerId = fallbackCustomer.Id;
-                }
+                var ownFirst = await _db.Customers.AsNoTracking()
+                    .Where(c => c.TenantId == tenantId && !c.IsDeleted && salesmanCustIds.Contains(c.Id))
+                    .Select(c => (int?)c.Id)
+                    .FirstOrDefaultAsync(ct);
+                if (ownFirst.HasValue)
+                    customerId = ownFirst.Value;
             }
 
-            var headline = GetStr(payload, "quoteHeadline").Trim();
-            var settings = await _branding.GetCurrentAsync();
-
-            var quoteItems = new List<CreateQuotationItemDto>();
+            var structuredLines = new List<ZenQuoteLineInput>();
             if (payload.TryGetProperty("items", out var itemsEl) && itemsEl.ValueKind == JsonValueKind.Array)
             {
                 foreach (var el in itemsEl.EnumerateArray())
@@ -1648,43 +1809,49 @@ namespace FieldZenPro.Infrastructure.AI
 
                     int qty = Math.Max(1, GetInt(el, "quantity", 1));
                     int? productId = GetNullableInt(el, "productId");
-                    if (productId.HasValue && !await _db.Products.AnyAsync(p => p.Id == productId.Value && p.TenantId == tenantId && !p.IsDeleted, ct))
-                    {
-                        productId = null;
-                    }
-
-                    decimal? unitPrice = el.TryGetProperty("unitPrice", out var up) && up.ValueKind == JsonValueKind.Number && up.TryGetDecimal(out var d) ? d : null;
+                    decimal? unitPrice = el.TryGetProperty("unitPrice", out var up) &&
+                                         up.ValueKind == JsonValueKind.Number &&
+                                         up.TryGetDecimal(out var d) &&
+                                         d > 0
+                        ? d
+                        : null;
                     var unit = GetStr(el, "unit").Trim();
+                    var itemType = GetStr(el, "itemType").Trim();
+                    var refNo = GetStr(el, "referenceNumber").Trim();
 
-                    quoteItems.Add(new CreateQuotationItemDto
+                    structuredLines.Add(new ZenQuoteLineInput
                     {
-                        ProductId = productId,
-                        ServiceName = desc,
+                        Description = desc,
                         Quantity = qty,
-                        ItemType = "Local",
+                        ProductId = productId,
+                        ExplicitUnitPrice = unitPrice,
                         Unit = string.IsNullOrWhiteSpace(unit) ? "Nos" : unit,
-                        FinalPriceOverride = unitPrice ?? (productId.HasValue ? null : 0m)
+                        RequestedItemType = string.IsNullOrWhiteSpace(itemType) ? null : itemType,
+                        ReferenceNumber = string.IsNullOrWhiteSpace(refNo) ? null : refNo
                     });
                 }
             }
 
-            var createDto = new CreateQuotationDto
-            {
-                CustomerId = customerId,
-                Currency = string.IsNullOrWhiteSpace(settings.Currency) ? "PKR" : settings.Currency,
-                GSTPercentage = settings.DefaultGstPercent,
-                QuoteMode = "Local",
-                QuoteHeadline = string.IsNullOrWhiteSpace(headline) ? "Zen AI Draft Quotation" : headline,
-                Items = quoteItems
-            };
+            var created = await _boqToQuote.GenerateFromStructuredLinesAsync(
+                structuredLines,
+                new BoqQuoteCreationOptions
+                {
+                    CustomerId = customerId > 0 ? customerId : null,
+                    CustomerName = string.IsNullOrWhiteSpace(customerName) ? null : customerName,
+                    SiteId = siteId,
+                    ProjectCode = string.IsNullOrWhiteSpace(projectCode) ? "FPS" : projectCode,
+                    QuoteHeadline = headline
+                },
+                ct);
 
-            var created = await _quotationService.CreateQuoteAsync(createDto);
             return new
             {
-                id = created.Id,
+                id = created.QuotationId,
                 number = created.QuoteNumber,
-                title = created.QuoteHeadline ?? created.QuoteNumber,
-                path = $"/quotations/edit/{created.Id}"
+                title = created.QuoteNumber,
+                unmatchedCount = created.UnmatchedCount,
+                unmatchedItems = created.UnmatchedItems,
+                path = created.EditPath
             };
         }
 
@@ -1979,14 +2146,17 @@ namespace FieldZenPro.Infrastructure.AI
             ),
             (
                 "propose_create_draft_quotation",
-                "Creates a pending confirmation proposal to generate a draft quotation.",
+                "Creates a pending confirmation proposal to generate a draft quotation using the exact Custom Quotation workflow (automatically prices Local & Imported items from the product catalog even when ZERO customer history or past quotations exist, applies standard company GST/taxes, and flags any missing items not in the database for manual pricing).",
                 new
                 {
                     type = "object",
                     properties = new
                     {
-                        customerId = new { type = "integer", description = "Customer ID" },
-                        quoteHeadline = new { type = "string", description = "Quotation subject / headline" },
+                        customerId = new { type = "integer", description = "Optional existing Customer ID" },
+                        customerName = new { type = "string", description = "Optional customer or company name (auto-created if new, or omitted for walk-in draft)" },
+                        siteId = new { type = "integer", description = "Optional site ID" },
+                        projectCode = new { type = "string", description = "Optional project code suffix (default FPS)" },
+                        quoteHeadline = new { type = "string", description = "Optional quotation subject / headline (leave empty to auto-generate per Supply mode)" },
                         items = new
                         {
                             type = "array",
@@ -1995,17 +2165,19 @@ namespace FieldZenPro.Infrastructure.AI
                                 type = "object",
                                 properties = new
                                 {
-                                    description = new { type = "string" },
-                                    quantity = new { type = "integer" },
-                                    unitPrice = new { type = "number" },
-                                    productId = new { type = "integer" },
-                                    unit = new { type = "string" }
+                                    description = new { type = "string", description = "Item name, model/part number, or BOQ description" },
+                                    quantity = new { type = "integer", description = "Quantity (default 1)" },
+                                    unitPrice = new { type = "number", description = "ONLY set if the user explicitly typed a manual custom price; otherwise OMIT so the system calculates the exact Local/Imported catalog price or highlights missing items" },
+                                    productId = new { type = "integer", description = "Optional catalog Product ID if found via search_products_catalog" },
+                                    itemType = new { type = "string", description = "Optional Imported or Local hint" },
+                                    unit = new { type = "string", description = "Unit of measure (default Nos)" },
+                                    referenceNumber = new { type = "string", description = "Optional BOQ serial/reference number" }
                                 },
                                 required = new[] { "description", "quantity" }
                             }
                         }
                     },
-                    required = new[] { "quoteHeadline", "items" }
+                    required = new[] { "items" }
                 }
             ),
             (

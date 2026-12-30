@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using ClosedXML.Excel;
+using FieldZenPro.Application.Common;
 using FieldZenPro.Application.DTOs.AI;
 using FieldZenPro.Application.DTOs.Quotations;
 using FieldZenPro.Application.Interfaces;
@@ -32,6 +33,30 @@ namespace FieldZenPro.Infrastructure.AI
         public decimal? GstPercentage { get; set; }
     }
 
+    public class ZenQuoteLineInput
+    {
+        public string? ReferenceNumber { get; set; }
+        public string Description { get; set; } = string.Empty;
+        public string Unit { get; set; } = "Nos";
+        public int Quantity { get; set; } = 1;
+        public int? ProductId { get; set; }
+        public decimal? ExplicitUnitPrice { get; set; }
+        public string? RequestedItemType { get; set; }
+    }
+
+    public class ZenQuotePreviewResult
+    {
+        public string Currency { get; set; } = "PKR";
+        public decimal ExchangeRate { get; set; } = 300m;
+        public decimal GstPercentage { get; set; } = 18m;
+        public int TotalLines { get; set; }
+        public int HistoricalMatchedCount { get; set; }
+        public int CatalogMatchedCount { get; set; }
+        public int UnmatchedCount { get; set; }
+        public List<string> UnmatchedItems { get; set; } = new();
+        public List<BoqMatchedItemDto> Items { get; set; } = new();
+    }
+
     public interface IBoqToQuoteService
     {
         Task<BoqToQuoteResultDto> GenerateFromFileAsync(
@@ -45,15 +70,39 @@ namespace FieldZenPro.Infrastructure.AI
             string boqText,
             BoqQuoteCreationOptions options,
             CancellationToken ct = default);
+
+        Task<ZenQuotePreviewResult> PreviewStructuredLinesAsync(
+            IReadOnlyList<ZenQuoteLineInput> lines,
+            int? customerId,
+            string? customerName,
+            CancellationToken ct = default);
+
+        Task<BoqToQuoteResultDto> GenerateFromStructuredLinesAsync(
+            IReadOnlyList<ZenQuoteLineInput> lines,
+            BoqQuoteCreationOptions options,
+            CancellationToken ct = default);
     }
 
     public class BoqToQuoteService : IBoqToQuoteService
     {
+        public const string MissingItemRemarkTag = "[NOT IN DATABASE — ENTER PRICE]";
+
         private static readonly HashSet<string> StopWords = new(StringComparer.OrdinalIgnoreCase)
         {
             "the", "and", "for", "with", "from", "into", "that", "this", "supply",
             "installation", "testing", "commissioning", "complete", "all", "respect",
             "per", "including", "type", "make", "model", "approved", "equivalent"
+        };
+
+        private static readonly HashSet<string> KnownImportedBrands = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "FIKE", "LIFECO", "NOTIFIER", "SIMPLEX", "HOCHIKI", "APOLLO", "SYSTEM SENSOR",
+            "KIDDE", "ANSUL", "TYCO", "VIKING", "HONEYWELL", "SIEMENS", "BOSCH", "EATON",
+            "COOPER", "ZETA", "C-TEC", "CTEC", "CONTEXT PLUS", "MORLEY", "GENT", "NAFFCO",
+            "BRISTOL", "POTTER", "FENWAL", "JANUS", "CHEMETRON", "MIRCOM", "SECUTRON",
+            "EDWARDS", "EST", "SHIELD", "TELETEK", "UNIPOS", "INIM", "DETNOV", "KILSEN",
+            "ARITECH", "MAVILI", "MAXLOGIC", "GFE", "GLOBAL FIRE", "VESDA", "XTRALIS",
+            "WHEELOCK", "FARADAY", "GAMEWELL", "PROTECTOWIRE", "FIRECLASS", "SENSITRON"
         };
 
         private readonly ApplicationDbContext _db;
@@ -77,6 +126,63 @@ namespace FieldZenPro.Infrastructure.AI
             _branding = branding;
             _quotationService = quotationService;
             _providerFactory = providerFactory;
+        }
+
+        /// <summary>
+        /// Exact C# mirror of frontend quotationMath.ts formatCatalogProductQuoteName(product)
+        /// so auto-filled product names in Zen AI Draft Quotations match Custom Quote Generation 100%.
+        /// </summary>
+        public static string FormatCatalogProductQuoteName(string? name, string? brand, string? itemCode)
+        {
+            var cleanName = (name ?? string.Empty).Trim();
+            var cleanBrand = (brand ?? string.Empty).Trim();
+            var cleanCode = (itemCode ?? string.Empty).Trim();
+
+            var brandSuffix = !string.IsNullOrEmpty(cleanBrand)
+                ? $" Brand: {cleanBrand} (by MY TECH)"
+                : string.Empty;
+            var partLabel = string.Equals(cleanBrand, "FIKE", StringComparison.OrdinalIgnoreCase)
+                ? "Part No"
+                : "Model No";
+            var partSuffix = !string.IsNullOrEmpty(cleanCode) &&
+                             !cleanName.Contains(cleanCode, StringComparison.OrdinalIgnoreCase)
+                ? $" ({partLabel}: {cleanCode})"
+                : string.Empty;
+
+            return cleanName + partSuffix + brandSuffix;
+        }
+
+        public static bool IsImportedBrandOrCategory(string? brand, string? categoryName, string? description = null)
+        {
+            if (!string.IsNullOrWhiteSpace(brand))
+            {
+                var cleanBrand = brand.Trim();
+                if (KnownImportedBrands.Contains(cleanBrand))
+                    return true;
+                foreach (var kb in KnownImportedBrands)
+                {
+                    if (cleanBrand.Contains(kb, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(categoryName))
+            {
+                if (categoryName.Contains("imported", StringComparison.OrdinalIgnoreCase) ||
+                    categoryName.Contains("foreign", StringComparison.OrdinalIgnoreCase) ||
+                    categoryName.Contains("usd", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(description) &&
+                Regex.IsMatch(description, @"\b(imported|ex-uk|ex-usa|ul/fm|ul listed)\b", RegexOptions.IgnoreCase))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         public async Task<BoqToQuoteResultDto> GenerateFromFileAsync(
@@ -126,7 +232,15 @@ namespace FieldZenPro.Infrastructure.AI
                     options.QuoteHeadline = $"BOQ Quotation — {stem}";
             }
 
-            return await MatchAndCreateDraftQuoteAsync(tenantId, extractedLines, options, ct);
+            var structured = extractedLines.Select(l => new ZenQuoteLineInput
+            {
+                ReferenceNumber = l.ReferenceNumber,
+                Description = l.Description,
+                Unit = l.Unit,
+                Quantity = l.Quantity
+            }).ToList();
+
+            return await MatchAndCreateDraftQuoteInternalAsync(tenantId, structured, options, ct);
         }
 
         public async Task<BoqToQuoteResultDto> GenerateFromTextAsync(
@@ -139,7 +253,82 @@ namespace FieldZenPro.Infrastructure.AI
                 throw new ArgumentException("boqText is required.");
 
             var extractedLines = BoqTextParser.ParseTextLines(boqText);
-            return await MatchAndCreateDraftQuoteAsync(tenantId, extractedLines, options, ct);
+            var structured = extractedLines.Select(l => new ZenQuoteLineInput
+            {
+                ReferenceNumber = l.ReferenceNumber,
+                Description = l.Description,
+                Unit = l.Unit,
+                Quantity = l.Quantity
+            }).ToList();
+
+            return await MatchAndCreateDraftQuoteInternalAsync(tenantId, structured, options, ct);
+        }
+
+        public async Task<ZenQuotePreviewResult> PreviewStructuredLinesAsync(
+            IReadOnlyList<ZenQuoteLineInput> lines,
+            int? customerId,
+            string? customerName,
+            CancellationToken ct = default)
+        {
+            var tenantId = await RequireQuotationAccessAsync();
+            var validLines = (lines ?? Array.Empty<ZenQuoteLineInput>())
+                .Where(l => !string.IsNullOrWhiteSpace(l.Description) && l.Quantity > 0)
+                .ToList();
+
+            var pricing = await LoadQuotationPricingDefaultsAsync(tenantId, null, ct);
+            int? resolvedCustId = await TryFindExistingCustomerIdAsync(tenantId, customerId, customerName, ct);
+
+            var plan = await BuildMatchingPlanAsync(tenantId, validLines, resolvedCustId, pricing, ct);
+
+            var previewItems = new List<BoqMatchedItemDto>(plan.LineDecisions.Count);
+            for (int i = 0; i < plan.LineDecisions.Count; i++)
+            {
+                var dec = plan.LineDecisions[i];
+                var dto = plan.CreateItems[i];
+                decimal unitPrice = dec.ExpectedUnitPrice;
+                previewItems.Add(new BoqMatchedItemDto
+                {
+                    LineNumber = i + 1,
+                    ReferenceNumber = dec.Input.ReferenceNumber,
+                    Description = dec.Input.Description,
+                    BoqDescription = dec.Input.Description,
+                    MatchedDescription = dec.MatchedDescription,
+                    Unit = string.IsNullOrWhiteSpace(dto.Unit) ? "Nos" : dto.Unit,
+                    Quantity = dto.Quantity,
+                    UnitPrice = unitPrice,
+                    LineTotal = unitPrice * dto.Quantity,
+                    MatchSource = dec.MatchSource,
+                    Confidence = dec.Confidence,
+                    ConfidencePercent = dec.ConfidencePercent,
+                    ProductId = dec.ProductId,
+                    ItemType = dec.ItemType,
+                    SourceReference = dec.SourceReference,
+                    Remarks = dec.Remarks,
+                    IsMissingFromCatalog = dec.IsMissingFromCatalog
+                });
+            }
+
+            return new ZenQuotePreviewResult
+            {
+                Currency = pricing.Currency,
+                ExchangeRate = pricing.ExchangeRate,
+                GstPercentage = pricing.GstPercentage,
+                TotalLines = previewItems.Count,
+                HistoricalMatchedCount = plan.HistoricalMatchedCount,
+                CatalogMatchedCount = plan.CatalogMatchedCount,
+                UnmatchedCount = plan.UnmatchedCount,
+                UnmatchedItems = plan.UnmatchedItems,
+                Items = previewItems
+            };
+        }
+
+        public async Task<BoqToQuoteResultDto> GenerateFromStructuredLinesAsync(
+            IReadOnlyList<ZenQuoteLineInput> lines,
+            BoqQuoteCreationOptions options,
+            CancellationToken ct = default)
+        {
+            var tenantId = await RequireQuotationAccessAsync();
+            return await MatchAndCreateDraftQuoteInternalAsync(tenantId, lines, options ?? new BoqQuoteCreationOptions(), ct);
         }
 
         // ── 1. EXCEL (.XLSX) EXTRACTION VIA CLOSEDXML ────────────────────────────
@@ -218,7 +407,6 @@ namespace FieldZenPro.Infrastructure.AI
                 }
                 else
                 {
-                    // Smart-infer columns row-by-row when worksheet lacks an explicit header row
                     for (int r = firstRow; r <= lastRow; r++)
                     {
                         string? inferredDesc = null;
@@ -250,12 +438,11 @@ namespace FieldZenPro.Infrastructure.AI
                         if (string.IsNullOrWhiteSpace(inferredDesc) || BoqTextParser.IsSummaryRow(inferredDesc))
                             continue;
 
-                        // Prefer numeric quantity cell to the right of description first, then anywhere not index-0 serial if possible
                         for (int c = lastCol; c >= firstCol; c--)
                         {
                             if (c == inferredDescCol || c == inferredUnitCol) continue;
                             if (c == firstCol && inferredDescCol > firstCol && (lastCol - firstCol) >= 2)
-                                continue; // first col is likely serial/ref number when >= 3 cols exist
+                                continue;
 
                             if (TryReadExcelQuantity(ws.Cell(r, c), out int q, out string? inlineU) && q > 0)
                             {
@@ -330,40 +517,92 @@ namespace FieldZenPro.Infrastructure.AI
             return BoqTextParser.TryParseQuantityToken(str, out quantity, out inlineUnit);
         }
 
-        // ── 2. TENANT-ISOLATED HISTORICAL & CATALOG MATCHING + QUOTE CREATION ────
+        // ── 2. CUSTOM-QUOTE PARITY PRICING & CATALOG/HISTORY MATCHING ENGINE ────
 
-        private async Task<BoqToQuoteResultDto> MatchAndCreateDraftQuoteAsync(
+        private async Task<QuotationPricingDefaults> LoadQuotationPricingDefaultsAsync(
             int tenantId,
-            List<BoqExtractedLine> extractedLines,
-            BoqQuoteCreationOptions options,
+            decimal? gstOverride,
             CancellationToken ct)
         {
-            var validLines = extractedLines
-                .Where(l => !string.IsNullOrWhiteSpace(l.Description) && l.Quantity > 0)
-                .ToList();
+            var settings = await _branding.GetForTenantAsync(tenantId);
+            var profile = CountryProfileHelper.Get(settings.CountryCode);
+            var currency = string.IsNullOrWhiteSpace(settings.Currency)
+                ? profile.DefaultCurrency
+                : settings.Currency.Trim();
 
-            if (validLines.Count == 0)
-                throw new ArgumentException("No valid BOQ items with positive quantities were found.");
+            var qs = await _db.QuotationSettings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.TenantId == tenantId && !x.IsDeleted, ct);
 
-            // Resolve Customer strictly inside current tenant
-            var customer = await ResolveCustomerAsync(tenantId, options.CustomerId, options.CustomerName, ct);
-            var customerDisplayName = !string.IsNullOrWhiteSpace(customer.CompanyName)
-                ? customer.CompanyName!.Trim()
-                : customer.Name.Trim();
-
-            int? validSiteId = null;
-            if (options.SiteId.HasValue && options.SiteId.Value > 0)
+            decimal exchangeRate;
+            if (string.Equals(currency, "USD", StringComparison.OrdinalIgnoreCase))
             {
-                bool siteExists = await _db.Sites.AsNoTracking()
-                    .AnyAsync(s => s.Id == options.SiteId.Value && s.TenantId == tenantId && !s.IsDeleted, ct);
-                if (siteExists) validSiteId = options.SiteId.Value;
+                exchangeRate = 1.0m;
+            }
+            else if (qs != null && qs.DefaultExchangeRate > 0)
+            {
+                exchangeRate = qs.DefaultExchangeRate;
+            }
+            else
+            {
+                exchangeRate = string.Equals(profile.Code, "PK", StringComparison.OrdinalIgnoreCase) ? 300m : 1.0m;
             }
 
-            var settings = await _branding.GetCurrentAsync();
-            var currency = string.IsNullOrWhiteSpace(settings.Currency) ? "PKR" : settings.Currency.Trim();
-            var gstPercent = options.GstPercentage ?? settings.DefaultGstPercent;
+            // Exact match with QuotationFormPage.tsx default GST percentage (e.g., 18% in PK)
+            decimal gstPct = gstOverride.HasValue
+                ? gstOverride.Value
+                : (settings.DefaultGstPercent > 0 ? settings.DefaultGstPercent : profile.DefaultPrimaryTaxPercent);
 
-            // Load ONLY current tenant's historical quotation items (and scope strictly to own quotes/leads for Salesman role!)
+            return new QuotationPricingDefaults
+            {
+                Currency = currency,
+                CountryCode = profile.Code,
+                ExchangeRate = exchangeRate,
+                GstPercentage = gstPct,
+                CostFactorPct = qs?.CostFactorPct ?? 60m,
+                ImportationPct = qs?.ImportationPct ?? 13.75m,
+                TransportationPct = qs?.TransportationPct ?? 2m,
+                ProfitPct = qs?.ProfitPct ?? 15m,
+                LocalTransportationPct = 2m,
+                LocalProfitPct = 15m
+            };
+        }
+
+        public static decimal ComputeCustomQuoteSellingPrice(
+            decimal basePrice,
+            string itemType,
+            decimal exchangeRate,
+            decimal costFactorPct = 60m,
+            decimal importationPct = 13.75m,
+            decimal transportationPct = 2m,
+            decimal profitPct = 15m,
+            decimal localTransportationPct = 2m,
+            decimal localProfitPct = 15m)
+        {
+            if (basePrice <= 0) return 0m;
+
+            if (string.Equals(itemType, "Imported", StringComparison.OrdinalIgnoreCase))
+            {
+                decimal costPriceLocal = basePrice * (exchangeRate <= 0 ? 1m : exchangeRate);
+                decimal negotiatedCost = costPriceLocal * (costFactorPct / 100m);
+                decimal impCharge = negotiatedCost * (importationPct / 100m);
+                decimal transCharge = negotiatedCost * (transportationPct / 100m);
+                decimal profCharge = negotiatedCost * (profitPct / 100m);
+                return Math.Round(negotiatedCost + impCharge + transCharge + profCharge, 2);
+            }
+
+            decimal localTrans = basePrice * (localTransportationPct / 100m);
+            decimal localProf = basePrice * (localProfitPct / 100m);
+            return Math.Round(basePrice + localTrans + localProf, 2);
+        }
+
+        private async Task<MatchingPlan> BuildMatchingPlanAsync(
+            int tenantId,
+            List<ZenQuoteLineInput> validLines,
+            int? targetCustomerId,
+            QuotationPricingDefaults pricing,
+            CancellationToken ct)
+        {
             var userId = _currentUser.UserId ?? string.Empty;
             var userRoles = _currentUser.Roles?.ToList() ?? new List<string>();
             if (!string.IsNullOrWhiteSpace(_currentUser.Role) && !userRoles.Contains(_currentUser.Role))
@@ -405,6 +644,7 @@ namespace FieldZenPro.Infrastructure.AI
                     Status = qi.Quotation.Status,
                     CreatedAt = qi.Quotation.CreatedAt,
                     Description = qi.Description ?? string.Empty,
+                    ServiceName = qi.ServiceName,
                     UnitPrice = qi.UnitPrice,
                     OriginalPrice = qi.OriginalPrice,
                     ProductId = qi.ProductId,
@@ -413,7 +653,18 @@ namespace FieldZenPro.Infrastructure.AI
                 })
                 .ToListAsync(ct);
 
-            // Load ONLY current tenant's active catalog products
+            // Track if any catalog ProductId has a known historical ItemType (Imported vs Local)
+            var historicalProductTypeMap = new Dictionary<int, ItemType>();
+            foreach (var h in historicalRaw)
+            {
+                if (h.ProductId.HasValue && h.ProductId.Value > 0 && !historicalProductTypeMap.ContainsKey(h.ProductId.Value))
+                {
+                    if (h.ItemType == ItemType.Imported || h.ItemType == ItemType.Local)
+                        historicalProductTypeMap[h.ProductId.Value] = h.ItemType;
+                }
+            }
+
+            // Load ALL active catalog products in the database (Local & Imported!)
             var catalogRaw = await _db.Products
                 .AsNoTracking()
                 .Where(p => p.TenantId == tenantId && !p.IsDeleted)
@@ -422,72 +673,87 @@ namespace FieldZenPro.Infrastructure.AI
                     Id = p.Id,
                     Name = p.Name ?? string.Empty,
                     ItemCode = p.ItemCode,
+                    SupplierItemCode = p.SupplierItemCode,
                     Brand = p.Brand,
+                    CategoryName = p.Category != null ? p.Category.Name : null,
                     Description = p.Description,
                     Price = p.Price,
-                    PriceAED = p.PriceAED
+                    CostPrice = p.CostPrice,
+                    PriceAED = p.PriceAED,
+                    Type = p.Type
                 })
                 .ToListAsync(ct);
 
-            var activeProductIds = catalogRaw.Select(p => p.Id).ToHashSet();
+            var catalogById = catalogRaw.ToDictionary(p => p.Id);
+            var activeProductIds = catalogById.Keys.ToHashSet();
+
             var pricedCatalog = catalogRaw
-                .Where(p => p.Price > 0 || (p.PriceAED.HasValue && p.PriceAED.Value > 0))
+                .Where(p => p.Price > 0 || p.CostPrice > 0 || (p.PriceAED.HasValue && p.PriceAED.Value > 0))
                 .ToList();
 
             foreach (var h in historicalRaw)
             {
-                h.Tokens = Tokenize(h.Description);
+                h.Tokens = Tokenize($"{h.Description} {h.ServiceName}");
             }
 
             foreach (var p in pricedCatalog)
             {
-                p.PrimaryTokens = Tokenize($"{p.ItemCode} {p.Name}");
-                p.FullTokens = Tokenize($"{p.ItemCode} {p.Brand} {p.Name} {p.Description}");
+                p.PrimaryTokens = Tokenize($"{p.ItemCode} {p.SupplierItemCode} {p.Name}");
+                p.FullTokens = Tokenize($"{p.ItemCode} {p.SupplierItemCode} {p.Brand} {p.CategoryName} {p.Name} {p.Description}");
             }
 
-            var createItems = new List<CreateQuotationItemDto>(validLines.Count);
-            var lineDecisions = new List<LineMatchDecision>(validLines.Count);
-
-            int historicalMatchedCount = 0;
-            int catalogMatchedCount = 0;
-            int unmatchedCount = 0;
+            var plan = new MatchingPlan();
             var now = DateTime.UtcNow;
 
-            for (int idx = 0; idx < validLines.Count; idx++)
+            foreach (var line in validLines)
             {
-                var line = validLines[idx];
-                var queryTokens = Tokenize(line.Description);
+                var unit = string.IsNullOrWhiteSpace(line.Unit) ? "Nos" : line.Unit.Trim();
+                var qty = Math.Max(1, line.Quantity);
 
-                // Score historical quotation items
+                // 0. Direct ProductId lookup (e.g. from Zen AI tool call after searching catalog)
+                if (line.ProductId.HasValue &&
+                    line.ProductId.Value > 0 &&
+                    catalogById.TryGetValue(line.ProductId.Value, out var explicitProd) &&
+                    (explicitProd.Price > 0 || explicitProd.CostPrice > 0 || (explicitProd.PriceAED.HasValue && explicitProd.PriceAED.Value > 0)))
+                {
+                    AddCatalogProductMatch(plan, line, explicitProd, 0.99, qty, unit, pricing, historicalProductTypeMap);
+                    continue;
+                }
+
+                // 1. Score historical quotation items (if any exist — NOT required!)
+                var queryTokens = Tokenize(line.Description);
                 HistoricalItemCandidate? bestHist = null;
                 double bestHistScore = 0.0;
 
-                foreach (var h in historicalRaw)
+                if (!line.ExplicitUnitPrice.HasValue || line.ExplicitUnitPrice.Value <= 0)
                 {
-                    double baseSim = ComputeSimilarity(queryTokens, h.Tokens);
-                    if (baseSim < 0.25) continue;
-
-                    double score = baseSim;
-                    if (h.CustomerId == customer.Id)
-                        score += 0.18; // Customer historical rate affinity!
-                    if (h.Status == QuotationStatus.Approved)
-                        score += 0.08;
-
-                    double ageDays = Math.Max(0, (now - h.CreatedAt).TotalDays);
-                    double recency = Math.Clamp(1.0 - (ageDays / 730.0), 0.0, 1.0) * 0.02;
-                    score += recency;
-
-                    if (score > bestHistScore)
+                    foreach (var h in historicalRaw)
                     {
-                        bestHistScore = score;
-                        bestHist = h;
+                        double baseSim = ComputeSimilarity(queryTokens, h.Tokens);
+                        if (baseSim < 0.25) continue;
+
+                        double score = baseSim;
+                        if (targetCustomerId.HasValue && h.CustomerId == targetCustomerId.Value)
+                            score += 0.18;
+                        if (h.Status == QuotationStatus.Approved)
+                            score += 0.08;
+
+                        double ageDays = Math.Max(0, (now - h.CreatedAt).TotalDays);
+                        double recency = Math.Clamp(1.0 - (ageDays / 730.0), 0.0, 1.0) * 0.02;
+                        score += recency;
+
+                        if (score > bestHistScore)
+                        {
+                            bestHistScore = score;
+                            bestHist = h;
+                        }
                     }
                 }
 
                 if (bestHist != null && bestHistScore >= 0.44)
                 {
-                    historicalMatchedCount++;
-                    var matchSource = bestHist.CustomerId == customer.Id
+                    plan.HistoricalMatchedCount++;
+                    var matchSource = (targetCustomerId.HasValue && bestHist.CustomerId == targetCustomerId.Value)
                         ? "HistoricalCustomerQuote"
                         : "HistoricalCompanyQuote";
 
@@ -497,24 +763,28 @@ namespace FieldZenPro.Infrastructure.AI
                         ? bestHist.ProductId
                         : null;
                     string itemType = bestHist.ItemType == ItemType.Imported ? "Imported" : "Local";
-                    string remarks = $"Matched {bestHist.QuoteNumber} @ {currency} {bestHist.UnitPrice:N2} ({confPct}%)";
 
-                    createItems.Add(new CreateQuotationItemDto
+                    // Auto-fill clean catalog display name if linked to an active catalog product, else historical/line description
+                    string displayServiceName = safeProdId.HasValue && catalogById.TryGetValue(safeProdId.Value, out var linkedProd)
+                        ? FormatCatalogProductQuoteName(linkedProd.Name, linkedProd.Brand, linkedProd.ItemCode)
+                        : line.Description;
+
+                    plan.CreateItems.Add(new CreateQuotationItemDto
                     {
                         ProductId = safeProdId,
-                        Quantity = Math.Max(1, line.Quantity),
+                        Quantity = qty,
                         ItemType = itemType,
-                        ServiceName = line.Description,
+                        ServiceName = displayServiceName,
                         ReferenceNumber = line.ReferenceNumber,
-                        Unit = string.IsNullOrWhiteSpace(line.Unit) ? (bestHist.Unit ?? "Nos") : line.Unit,
+                        Unit = string.IsNullOrWhiteSpace(line.Unit) ? (bestHist.Unit ?? "Nos") : unit,
                         OverridePrice = bestHist.OriginalPrice > 0 ? bestHist.OriginalPrice : bestHist.UnitPrice,
                         FinalPriceOverride = bestHist.UnitPrice,
-                        Remarks = remarks
+                        Remarks = null
                     });
 
-                    lineDecisions.Add(new LineMatchDecision
+                    plan.LineDecisions.Add(new LineMatchDecision
                     {
-                        Line = line,
+                        Input = line,
                         MatchedDescription = bestHist.Description,
                         MatchSource = matchSource,
                         Confidence = clampedConf,
@@ -522,134 +792,338 @@ namespace FieldZenPro.Infrastructure.AI
                         ProductId = safeProdId,
                         ItemType = itemType,
                         SourceReference = bestHist.QuoteNumber,
-                        Remarks = remarks
+                        ExpectedUnitPrice = bestHist.UnitPrice,
+                        Remarks = null,
+                        IsMissingFromCatalog = false
                     });
                     continue;
                 }
 
-                // Score catalog products
+                // 2. Score Database Product Catalog (Local & Imported items — works with ZERO historical quotes!)
                 CatalogProductCandidate? bestProd = null;
                 double bestProdScore = 0.0;
 
-                foreach (var p in pricedCatalog)
+                if (!line.ExplicitUnitPrice.HasValue || line.ExplicitUnitPrice.Value <= 0)
                 {
-                    double s1 = ComputeSimilarity(queryTokens, p.PrimaryTokens);
-                    double s2 = ComputeSimilarity(queryTokens, p.FullTokens);
-                    double score = Math.Max(s1, s2);
-                    if (score > bestProdScore)
+                    var queryLower = line.Description.Trim().ToLowerInvariant();
+                    foreach (var p in pricedCatalog)
                     {
-                        bestProdScore = score;
-                        bestProd = p;
+                        double s1 = ComputeSimilarity(queryTokens, p.PrimaryTokens);
+                        double s2 = ComputeSimilarity(queryTokens, p.FullTokens);
+                        double score = Math.Max(s1, s2);
+
+                        // Exact or direct part/model code match boost
+                        if (!string.IsNullOrWhiteSpace(p.ItemCode) &&
+                            queryLower.Contains(p.ItemCode.Trim().ToLowerInvariant(), StringComparison.Ordinal))
+                        {
+                            score = Math.Max(score, 0.88);
+                        }
+                        else if (!string.IsNullOrWhiteSpace(p.SupplierItemCode) &&
+                                 queryLower.Contains(p.SupplierItemCode.Trim().ToLowerInvariant(), StringComparison.Ordinal))
+                        {
+                            score = Math.Max(score, 0.85);
+                        }
+                        else if (!string.IsNullOrWhiteSpace(p.Name) && p.Name.Length >= 5 &&
+                                 (queryLower.Contains(p.Name.Trim().ToLowerInvariant(), StringComparison.Ordinal) ||
+                                  p.Name.Trim().ToLowerInvariant().Contains(queryLower, StringComparison.Ordinal)))
+                        {
+                            score += 0.16;
+                        }
+
+                        if (score > bestProdScore)
+                        {
+                            bestProdScore = score;
+                            bestProd = p;
+                        }
                     }
                 }
 
-                if (bestProd != null && bestProdScore >= 0.40)
+                if (bestProd != null && bestProdScore >= 0.36)
                 {
-                    catalogMatchedCount++;
-                    double clampedConf = Math.Round(Math.Min(0.99, bestProdScore), 2);
-                    int confPct = (int)Math.Round(Math.Min(0.99, bestProdScore) * 100);
-                    string itemType = (bestProd.PriceAED.HasValue && bestProd.PriceAED.Value > 0 && bestProd.Price <= 0)
-                        ? "Imported"
-                        : "Local";
-                    string sourceRef = !string.IsNullOrWhiteSpace(bestProd.ItemCode)
-                        ? bestProd.ItemCode!
-                        : $"PRD-{bestProd.Id}";
-                    string remarks = $"Matched catalog {bestProd.Name} ({confPct}%)";
+                    AddCatalogProductMatch(plan, line, bestProd, bestProdScore, qty, unit, pricing, historicalProductTypeMap);
+                    continue;
+                }
 
-                    createItems.Add(new CreateQuotationItemDto
+                // 3. Explicit manual price provided by user in chat (custom priced item)
+                if (line.ExplicitUnitPrice.HasValue && line.ExplicitUnitPrice.Value > 0)
+                {
+                    string explicitType = ResolveFallbackItemType(line.RequestedItemType, line.Description);
+                    decimal explicitPrice = line.ExplicitUnitPrice.Value;
+                    plan.CreateItems.Add(new CreateQuotationItemDto
                     {
-                        ProductId = bestProd.Id,
-                        Quantity = Math.Max(1, line.Quantity),
-                        ItemType = itemType,
+                        ProductId = null,
+                        Quantity = qty,
+                        ItemType = explicitType,
                         ServiceName = line.Description,
                         ReferenceNumber = line.ReferenceNumber,
-                        Unit = string.IsNullOrWhiteSpace(line.Unit) ? "Nos" : line.Unit,
-                        FinalPriceOverride = null, // QuotationService computes marked-up selling price
-                        Remarks = remarks
+                        Unit = unit,
+                        OverridePrice = explicitPrice,
+                        FinalPriceOverride = explicitPrice
                     });
 
-                    lineDecisions.Add(new LineMatchDecision
+                    plan.LineDecisions.Add(new LineMatchDecision
                     {
-                        Line = line,
-                        MatchedDescription = bestProd.Name,
-                        MatchSource = "ProductCatalog",
-                        Confidence = clampedConf,
-                        ConfidencePercent = confPct,
-                        ProductId = bestProd.Id,
-                        ItemType = itemType,
-                        SourceReference = sourceRef,
-                        Remarks = remarks
+                        Input = line,
+                        MatchedDescription = line.Description,
+                        MatchSource = "ExplicitUserPrice",
+                        Confidence = 1.0,
+                        ConfidencePercent = 100,
+                        ProductId = null,
+                        ItemType = explicitType,
+                        SourceReference = "Manual Price",
+                        ExpectedUnitPrice = explicitPrice,
+                        IsMissingFromCatalog = false
                     });
                     continue;
                 }
 
-                // Unmatched -> flag for estimator review at PKR 0
-                unmatchedCount++;
-                const string unmatchedRemarks = "[Review Pricing] Unmatched BOQ item";
-                createItems.Add(new CreateQuotationItemDto
+                // 4. Item NOT available in database or history -> include in Draft Quotation & highlight for review/pricing!
+                plan.UnmatchedCount++;
+                plan.UnmatchedItems.Add(line.Description.Trim());
+                string fallbackType = ResolveFallbackItemType(line.RequestedItemType, line.Description);
+
+                plan.CreateItems.Add(new CreateQuotationItemDto
                 {
                     ProductId = null,
-                    Quantity = Math.Max(1, line.Quantity),
-                    ItemType = "Local",
-                    ServiceName = line.Description,
+                    Quantity = qty,
+                    ItemType = fallbackType,
+                    ServiceName = line.Description.Trim(),
                     ReferenceNumber = line.ReferenceNumber,
-                    Unit = string.IsNullOrWhiteSpace(line.Unit) ? "Nos" : line.Unit,
+                    Unit = unit,
                     FinalPriceOverride = 0m,
-                    Remarks = unmatchedRemarks
+                    Remarks = MissingItemRemarkTag
                 });
 
-                lineDecisions.Add(new LineMatchDecision
+                plan.LineDecisions.Add(new LineMatchDecision
                 {
-                    Line = line,
+                    Input = line,
                     MatchSource = "UnmatchedReviewRequired",
                     Confidence = 0.0,
                     ConfidencePercent = 0,
                     ProductId = null,
-                    ItemType = "Local",
+                    ItemType = fallbackType,
                     SourceReference = null,
-                    Remarks = unmatchedRemarks
+                    ExpectedUnitPrice = 0m,
+                    Remarks = MissingItemRemarkTag,
+                    IsMissingFromCatalog = true
                 });
             }
 
-            bool hasImported = createItems.Any(i => i.ItemType == "Imported");
-            bool hasLocal = createItems.Any(i => i.ItemType == "Local");
-            string quoteMode = hasImported && hasLocal ? "Imported,Local" : (hasImported ? "Imported" : "Local");
+            return plan;
+        }
 
+        private static void AddCatalogProductMatch(
+            MatchingPlan plan,
+            ZenQuoteLineInput line,
+            CatalogProductCandidate prod,
+            double rawScore,
+            int qty,
+            string unit,
+            QuotationPricingDefaults pricing,
+            Dictionary<int, ItemType> historicalProductTypeMap)
+        {
+            plan.CatalogMatchedCount++;
+            double clampedConf = Math.Round(Math.Min(0.99, rawScore), 2);
+            int confPct = (int)Math.Round(Math.Min(0.99, rawScore) * 100);
+
+            string itemType = ClassifyCatalogProductType(prod, line.RequestedItemType, line.Description, historicalProductTypeMap);
+            decimal basePrice = ResolveCatalogBasePrice(prod, itemType);
+            decimal expectedSelling = ComputeCustomQuoteSellingPrice(
+                basePrice,
+                itemType,
+                pricing.ExchangeRate,
+                pricing.CostFactorPct,
+                pricing.ImportationPct,
+                pricing.TransportationPct,
+                pricing.ProfitPct,
+                pricing.LocalTransportationPct,
+                pricing.LocalProfitPct);
+
+            // Auto-fill the exact same formatted product name as clicking a product in QuotationFormPage.tsx!
+            string formattedName = FormatCatalogProductQuoteName(prod.Name, prod.Brand, prod.ItemCode);
+            string sourceRef = !string.IsNullOrWhiteSpace(prod.ItemCode)
+                ? prod.ItemCode!
+                : $"PRD-{prod.Id}";
+
+            plan.CreateItems.Add(new CreateQuotationItemDto
+            {
+                ProductId = prod.Id,
+                Quantity = qty,
+                ItemType = itemType,
+                ServiceName = formattedName,
+                ReferenceNumber = line.ReferenceNumber,
+                Unit = unit,
+                OverridePrice = basePrice,
+                FinalPriceOverride = null, // QuotationService computes identical Local / Imported breakdown & final price
+                Remarks = null
+            });
+
+            plan.LineDecisions.Add(new LineMatchDecision
+            {
+                Input = line,
+                MatchedDescription = formattedName,
+                MatchSource = "ProductCatalog",
+                Confidence = clampedConf,
+                ConfidencePercent = confPct,
+                ProductId = prod.Id,
+                ItemType = itemType,
+                SourceReference = sourceRef,
+                ExpectedUnitPrice = expectedSelling,
+                Remarks = null,
+                IsMissingFromCatalog = false
+            });
+        }
+
+        private static string ClassifyCatalogProductType(
+            CatalogProductCandidate prod,
+            string? requestedItemType,
+            string? lineDescription,
+            Dictionary<int, ItemType> historicalProductTypeMap)
+        {
+            if (!string.IsNullOrWhiteSpace(requestedItemType))
+            {
+                if (requestedItemType.Contains("import", StringComparison.OrdinalIgnoreCase))
+                    return "Imported";
+                if (requestedItemType.Contains("local", StringComparison.OrdinalIgnoreCase))
+                    return "Local";
+            }
+
+            if (prod.Type == ProductType.Imported)
+                return "Imported";
+
+            if (historicalProductTypeMap.TryGetValue(prod.Id, out var histType))
+                return histType == ItemType.Imported ? "Imported" : "Local";
+
+            if (prod.PriceAED.HasValue && prod.PriceAED.Value > 0)
+                return "Imported";
+
+            if (IsImportedBrandOrCategory(prod.Brand, prod.CategoryName, prod.Description))
+                return "Imported";
+
+            if (!string.IsNullOrWhiteSpace(lineDescription) &&
+                lineDescription.Contains("imported", StringComparison.OrdinalIgnoreCase) &&
+                !lineDescription.Contains("local", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Imported";
+            }
+
+            return "Local";
+        }
+
+        private static decimal ResolveCatalogBasePrice(CatalogProductCandidate prod, string itemType)
+        {
+            if (string.Equals(itemType, "Imported", StringComparison.OrdinalIgnoreCase))
+            {
+                if (prod.Price > 0) return prod.Price;
+                if (prod.PriceAED.HasValue && prod.PriceAED.Value > 0) return prod.PriceAED.Value;
+                return prod.CostPrice;
+            }
+
+            return prod.Price > 0 ? prod.Price : prod.CostPrice;
+        }
+
+        private static string ResolveFallbackItemType(string? requestedType, string? description)
+        {
+            if (!string.IsNullOrWhiteSpace(requestedType) &&
+                requestedType.Contains("import", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Imported";
+            }
+
+            if (!string.IsNullOrWhiteSpace(description) &&
+                description.Contains("imported", StringComparison.OrdinalIgnoreCase) &&
+                !description.Contains("local", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Imported";
+            }
+
+            return "Local";
+        }
+
+        private async Task<BoqToQuoteResultDto> MatchAndCreateDraftQuoteInternalAsync(
+            int tenantId,
+            IReadOnlyList<ZenQuoteLineInput> inputLines,
+            BoqQuoteCreationOptions options,
+            CancellationToken ct)
+        {
+            var validLines = (inputLines ?? Array.Empty<ZenQuoteLineInput>())
+                .Where(l => !string.IsNullOrWhiteSpace(l.Description) && l.Quantity > 0)
+                .ToList();
+
+            if (validLines.Count == 0)
+                throw new ArgumentException("No valid quotation items with positive quantities were found.");
+
+            var customer = await ResolveCustomerAsync(tenantId, options.CustomerId, options.CustomerName, ct);
+            var customerDisplayName = !string.IsNullOrWhiteSpace(customer.CompanyName)
+                ? customer.CompanyName!.Trim()
+                : customer.Name.Trim();
+
+            int? validSiteId = null;
+            if (options.SiteId.HasValue && options.SiteId.Value > 0)
+            {
+                bool siteExists = await _db.Sites.AsNoTracking()
+                    .AnyAsync(s => s.Id == options.SiteId.Value && s.TenantId == tenantId && !s.IsDeleted, ct);
+                if (siteExists) validSiteId = options.SiteId.Value;
+            }
+
+            var pricing = await LoadQuotationPricingDefaultsAsync(tenantId, options.GstPercentage, ct);
+            var plan = await BuildMatchingPlanAsync(tenantId, validLines, customer.Id, pricing, ct);
+
+            bool hasImported = plan.CreateItems.Any(i => i.ItemType == "Imported");
+            bool hasLocal = plan.CreateItems.Any(i => i.ItemType == "Local");
+            string quoteMode = hasImported && hasLocal
+                ? "Imported,Local"
+                : (hasImported ? "Imported" : "Local");
+
+            // Match Custom Quote Generation (QuotationFormPage.tsx) defaults 100%:
+            // Currency, ExchangeRate (300 for PKR), GSTPercentage (18% for PK), CostFactor 60%, Import 13.75%, Transport 2%, Profit 15%, LocalTransport 2%, LocalProfit 15%
             var createDto = new CreateQuotationDto
             {
                 CustomerId = customer.Id,
                 SiteId = validSiteId,
-                Currency = currency,
-                ExchangeRate = 1.0m,
-                GSTPercentage = gstPercent,
+                Currency = pricing.Currency,
+                ExchangeRate = pricing.ExchangeRate,
+                GlobalCommissionPct = 0m,
+                GSTPercentage = pricing.GstPercentage,
+                IncomeTaxPercentage = 0m,
+                ProvincialTaxType = string.Empty,
+                ProvincialTaxPercentage = 0m,
+                Adjustment = 0m,
                 QuoteMode = quoteMode,
+                SupplyColumnMode = "Both",
+                CostFactorPct = pricing.CostFactorPct,
+                ImportationPct = pricing.ImportationPct,
+                TransportationPct = pricing.TransportationPct,
+                ProfitPct = pricing.ProfitPct,
+                LocalTransportationPct = pricing.LocalTransportationPct,
+                LocalProfitPct = pricing.LocalProfitPct,
                 ProjectCode = string.IsNullOrWhiteSpace(options.ProjectCode) ? "FPS" : options.ProjectCode.Trim(),
                 QuoteHeadline = string.IsNullOrWhiteSpace(options.QuoteHeadline)
-                    ? $"BOQ Draft Quotation — {customerDisplayName}"
+                    ? string.Empty // QuotationService auto-generates "Supply (Local)", "Supply (Imported)", or "Supply (Imported + Local)" identically to Custom Quote!
                     : options.QuoteHeadline.Trim(),
                 BoqReferenceNumber = options.BoqReferenceNumber,
-                Items = createItems
+                Items = plan.CreateItems
             };
 
             var createdQuote = await _quotationService.CreateQuoteAsync(createDto);
 
-            var responseItems = new List<BoqMatchedItemDto>(lineDecisions.Count);
-            for (int i = 0; i < lineDecisions.Count; i++)
+            var responseItems = new List<BoqMatchedItemDto>(plan.LineDecisions.Count);
+            for (int i = 0; i < plan.LineDecisions.Count; i++)
             {
-                var dec = lineDecisions[i];
+                var dec = plan.LineDecisions[i];
                 var createdItem = i < createdQuote.Items.Count ? createdQuote.Items[i] : null;
-                decimal unitPrice = createdItem?.UnitPrice ?? 0m;
-                decimal lineTotal = createdItem?.LineTotal ?? (unitPrice * dec.Line.Quantity);
+                decimal unitPrice = createdItem?.UnitPrice ?? dec.ExpectedUnitPrice;
+                decimal lineTotal = createdItem?.LineTotal ?? (unitPrice * Math.Max(1, dec.Input.Quantity));
 
                 responseItems.Add(new BoqMatchedItemDto
                 {
                     LineNumber = i + 1,
-                    ReferenceNumber = dec.Line.ReferenceNumber,
-                    Description = dec.Line.Description,
-                    BoqDescription = dec.Line.Description,
+                    ReferenceNumber = dec.Input.ReferenceNumber,
+                    Description = dec.Input.Description,
+                    BoqDescription = dec.Input.Description,
                     MatchedDescription = dec.MatchedDescription,
-                    Unit = string.IsNullOrWhiteSpace(dec.Line.Unit) ? "Nos" : dec.Line.Unit,
-                    Quantity = dec.Line.Quantity,
+                    Unit = string.IsNullOrWhiteSpace(dec.Input.Unit) ? "Nos" : dec.Input.Unit,
+                    Quantity = Math.Max(1, dec.Input.Quantity),
                     UnitPrice = unitPrice,
                     LineTotal = lineTotal,
                     MatchSource = dec.MatchSource,
@@ -658,7 +1132,8 @@ namespace FieldZenPro.Infrastructure.AI
                     ProductId = dec.ProductId,
                     ItemType = dec.ItemType,
                     SourceReference = dec.SourceReference,
-                    Remarks = dec.Remarks
+                    Remarks = dec.Remarks,
+                    IsMissingFromCatalog = dec.IsMissingFromCatalog
                 });
             }
 
@@ -670,15 +1145,46 @@ namespace FieldZenPro.Infrastructure.AI
                 CustomerName = customerDisplayName,
                 EditPath = $"/quotations/edit/{createdQuote.Id}",
                 TotalLines = responseItems.Count,
-                HistoricalMatchedCount = historicalMatchedCount,
-                CatalogMatchedCount = catalogMatchedCount,
-                UnmatchedCount = unmatchedCount,
+                HistoricalMatchedCount = plan.HistoricalMatchedCount,
+                CatalogMatchedCount = plan.CatalogMatchedCount,
+                UnmatchedCount = plan.UnmatchedCount,
+                UnmatchedItems = plan.UnmatchedItems,
+                GstPercentage = createdQuote.GSTPercentage,
+                ExchangeRate = pricing.ExchangeRate,
                 SubTotal = createdQuote.SubTotal,
                 GstAmount = createdQuote.GSTAmount,
                 GrandTotal = createdQuote.GrandTotal,
                 Currency = createdQuote.Currency,
                 Items = responseItems
             };
+        }
+
+        private async Task<int?> TryFindExistingCustomerIdAsync(
+            int tenantId,
+            int? customerId,
+            string? customerName,
+            CancellationToken ct)
+        {
+            if (customerId.HasValue && customerId.Value > 0)
+            {
+                bool exists = await _db.Customers.AsNoTracking()
+                    .AnyAsync(c => c.Id == customerId.Value && c.TenantId == tenantId && !c.IsDeleted, ct);
+                if (exists) return customerId.Value;
+            }
+
+            if (!string.IsNullOrWhiteSpace(customerName))
+            {
+                var lower = customerName.Trim().ToLowerInvariant();
+                var match = await _db.Customers.AsNoTracking()
+                    .Where(c => c.TenantId == tenantId && !c.IsDeleted &&
+                                ((c.CompanyName != null && c.CompanyName.ToLower() == lower) ||
+                                 (c.Name != null && c.Name.ToLower() == lower)))
+                    .Select(c => (int?)c.Id)
+                    .FirstOrDefaultAsync(ct);
+                if (match.HasValue) return match.Value;
+            }
+
+            return null;
         }
 
         private async Task<Customer> ResolveCustomerAsync(int tenantId, int? customerId, string? customerName, CancellationToken ct)
@@ -728,8 +1234,8 @@ namespace FieldZenPro.Infrastructure.AI
             var fallback = new Customer
             {
                 TenantId = tenantId,
-                CompanyName = "Draft BOQ Client",
-                Name = "Draft BOQ Client",
+                CompanyName = "Walk-In / Draft Client",
+                Name = "Walk-In / Draft Client",
                 IsProspect = true,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -755,7 +1261,7 @@ namespace FieldZenPro.Infrastructure.AI
                            await _permissions.HasCapabilityAsync(Capabilities.CeoOverride);
 
             if (!allowed)
-                throw new UnauthorizedAccessException("You do not have permission to generate quotations from BOQs.");
+                throw new UnauthorizedAccessException("You do not have permission to generate quotations.");
 
             return tenantId;
         }
@@ -869,13 +1375,11 @@ namespace FieldZenPro.Infrastructure.AI
 
             var lower = raw.ToLowerInvariant();
 
-            // Extract model/part numbers containing digits (e.g. "63-1052", "fk102", "fsp-851")
             foreach (Match m in Regex.Matches(lower, @"\b([a-z0-9]+(?:[-/][a-z0-9]+)*)\b"))
             {
                 var tok = m.Groups[1].Value;
                 if (tok.Length >= 4 && tok.Any(char.IsDigit) && (tok.Any(char.IsLetter) || tok.Contains('-')))
                 {
-                    // Skip common voltage/frequency tokens so "220v" doesn't act as a unique part number
                     if (!Regex.IsMatch(tok, @"^\d+(v|vac|vdc|hz|mm|cm|kg|mtr|ft|amp|a|w|kw)$"))
                     {
                         models.Add(tok);
@@ -941,6 +1445,30 @@ namespace FieldZenPro.Infrastructure.AI
         private static string? NullIfEmpty(string? s) =>
             string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
+        private sealed class QuotationPricingDefaults
+        {
+            public string Currency { get; init; } = "PKR";
+            public string CountryCode { get; init; } = "PK";
+            public decimal ExchangeRate { get; init; } = 300m;
+            public decimal GstPercentage { get; init; } = 18m;
+            public decimal CostFactorPct { get; init; } = 60m;
+            public decimal ImportationPct { get; init; } = 13.75m;
+            public decimal TransportationPct { get; init; } = 2m;
+            public decimal ProfitPct { get; init; } = 15m;
+            public decimal LocalTransportationPct { get; init; } = 2m;
+            public decimal LocalProfitPct { get; init; } = 15m;
+        }
+
+        private sealed class MatchingPlan
+        {
+            public List<CreateQuotationItemDto> CreateItems { get; } = new();
+            public List<LineMatchDecision> LineDecisions { get; } = new();
+            public List<string> UnmatchedItems { get; } = new();
+            public int HistoricalMatchedCount { get; set; }
+            public int CatalogMatchedCount { get; set; }
+            public int UnmatchedCount { get; set; }
+        }
+
         private sealed class HistoricalItemCandidate
         {
             public string QuoteNumber { get; set; } = string.Empty;
@@ -948,6 +1476,7 @@ namespace FieldZenPro.Infrastructure.AI
             public QuotationStatus Status { get; set; }
             public DateTime CreatedAt { get; set; }
             public string Description { get; set; } = string.Empty;
+            public string? ServiceName { get; set; }
             public decimal UnitPrice { get; set; }
             public decimal OriginalPrice { get; set; }
             public int? ProductId { get; set; }
@@ -961,17 +1490,21 @@ namespace FieldZenPro.Infrastructure.AI
             public int Id { get; set; }
             public string Name { get; set; } = string.Empty;
             public string? ItemCode { get; set; }
+            public string? SupplierItemCode { get; set; }
             public string? Brand { get; set; }
+            public string? CategoryName { get; set; }
             public string? Description { get; set; }
             public decimal Price { get; set; }
+            public decimal CostPrice { get; set; }
             public decimal? PriceAED { get; set; }
+            public ProductType Type { get; set; }
             public TokenizedText PrimaryTokens { get; set; } = new();
             public TokenizedText FullTokens { get; set; } = new();
         }
 
         private sealed class LineMatchDecision
         {
-            public BoqExtractedLine Line { get; set; } = new();
+            public ZenQuoteLineInput Input { get; set; } = new();
             public string? MatchedDescription { get; set; }
             public string MatchSource { get; set; } = "UnmatchedReviewRequired";
             public double Confidence { get; set; }
@@ -979,7 +1512,9 @@ namespace FieldZenPro.Infrastructure.AI
             public int? ProductId { get; set; }
             public string ItemType { get; set; } = "Local";
             public string? SourceReference { get; set; }
+            public decimal ExpectedUnitPrice { get; set; }
             public string? Remarks { get; set; }
+            public bool IsMissingFromCatalog { get; set; }
         }
     }
 }
