@@ -83,6 +83,31 @@ namespace FieldZenPro.Infrastructure.AI
                 });
                 AppendProposalSummary(reply, toolRes);
             }
+            else if (ContainsAny(lower, "create sales lead", "create lead", "new sales lead", "new lead", "propose sales lead", "propose lead", "log lead"))
+            {
+                string customerName = ExtractQuotedText(prompt)
+                                      ?? ExtractAfterPhrase(prompt, "create sales lead for", "create lead for", "create sales lead", "create lead", "new sales lead", "new lead")
+                                      ?? "New Prospect Co";
+                var toolRes = await CallToolAsync("propose_create_sales_lead", new
+                {
+                    customerName,
+                    city = defaultCity,
+                    notes = "Initial client requirement logged via Zen AI"
+                });
+                AppendProposalSummary(reply, toolRes);
+            }
+            else if (ContainsAny(lower, "schedule meeting", "schedule visit", "add meeting", "book meeting", "calendar reminder"))
+            {
+                string siteOrClient = ExtractQuotedText(prompt)
+                                      ?? ExtractAfterPhrase(prompt, "schedule meeting with", "schedule meeting for", "schedule meeting", "schedule visit")
+                                      ?? "Client Follow-up Meeting";
+                var toolRes = await CallToolAsync("propose_schedule_sales_meeting", new
+                {
+                    siteOrClientName = siteOrClient,
+                    meetingDate = DateTime.UtcNow.AddDays(1).ToString("O")
+                });
+                AppendProposalSummary(reply, toolRes);
+            }
             else if (ContainsAny(lower, "create customer", "add client", "add customer", "new customer", "propose customer", "propose a new client", "new client", "propose client"))
             {
                 string companyName = ExtractQuotedText(prompt)
@@ -249,6 +274,44 @@ namespace FieldZenPro.Infrastructure.AI
                     matchedAnyRead = true;
                     var leadRes = await CallToolAsync("query_sales_leads_and_boqs", new { query = "", status = "", limit = 15 });
                     FormatSalesLeadsSection(reply, leadRes);
+                }
+
+                if (ContainsAny(lower, "site visit", "site visits", "visit note", "meeting note", "calendar", "upcoming meeting", "my meeting", "my meetings", "sales dashboard", "my dashboard", "sales pipeline", "my pipeline"))
+                {
+                    matchedAnyRead = true;
+                    var spRes = await CallToolAsync("query_sales_portal_visits_and_calendar", new { query = "", limit = 15 });
+                    FormatSalesPortalSection(reply, spRes, tenantCurrency);
+                }
+
+                if (ContainsAny(lower, "arf return", "arf returns", "pending upload", "pending expense upload", "unsettled arf", "missing receipt", "expense auditor"))
+                {
+                    matchedAnyRead = true;
+                    var setRes = await CallToolAsync("query_arf_returns_and_expense_settlement", new { query = "", limit = 15 });
+                    FormatArfReturnsAndSettlementSection(reply, setRes, tenantCurrency);
+                }
+
+                if (ContainsAny(lower, "leave", "application form", "application forms", "travel form", "vehicle travel", "mileage", "odometer"))
+                {
+                    if (!ContainsAny(lower, "employee directory", "payslip", "payslips", "payroll", "hrm voucher", "hrm vouchers"))
+                    {
+                        matchedAnyRead = true;
+                        var sfRes = await CallToolAsync("query_staff_forms_and_vehicle_travel", new { query = "", limit = 15 });
+                        FormatStaffFormsSection(reply, sfRes);
+                    }
+                }
+
+                if (ContainsAny(lower, "vendor", "vendors", "store log", "daily store"))
+                {
+                    matchedAnyRead = true;
+                    var rcRes = await CallToolAsync("query_role_projects_contracts_and_store_logs", new { query = "", limit = 12 });
+                    FormatRoleProjectsAndStoreSection(reply, rcRes, tenantCurrency);
+                }
+
+                if (ContainsAny(lower, "what module", "assigned module", "my module", "my modules", "what access", "what can i ask", "what can i do"))
+                {
+                    matchedAnyRead = true;
+                    var ovRes = await CallToolAsync("get_company_overview", new { });
+                    FormatAssignedModulesSection(reply, ovRes);
                 }
 
                 if (ContainsAny(lower, "quote", "quotation", "quotations", "price", "pricing"))
@@ -674,8 +737,146 @@ namespace FieldZenPro.Infrastructure.AI
             if (res.TryGetProperty("counts", out var counts) && counts.ValueKind == JsonValueKind.Object)
             {
                 sb.AppendLine($"- **Customers:** {GetInt(counts, "customers")} | **Sites:** {GetInt(counts, "sites")} | **Catalog Products:** {GetInt(counts, "products")}");
-                sb.AppendLine($"- **Quotations:** {GetInt(counts, "quotations")} | **Pending ARFs:** {GetInt(counts, "pendingArfs")} | **Pending Expenses:** {GetInt(counts, "pendingExpenses")} | **Open Work Orders:** {GetInt(counts, "openWorkOrders")}");
+                sb.AppendLine($"- **Quotations:** {GetInt(counts, "quotations")} | **Sales Leads:** {GetInt(counts, "salesLeads")} | **Site Visits:** {GetInt(counts, "siteVisits")} | **Upcoming Meetings:** {GetInt(counts, "upcomingMeetings")}");
+                sb.AppendLine($"- **Pending ARFs:** {GetInt(counts, "pendingArfs")} | **ARF Returns:** {GetInt(counts, "arfReturns")} | **Pending Expenses:** {GetInt(counts, "pendingExpenses")} | **Open Work Orders:** {GetInt(counts, "openWorkOrders")}");
+                sb.AppendLine($"- **Application Forms:** {GetInt(counts, "applicationForms")} | **Vehicle Travel Forms:** {GetInt(counts, "vehicleTravelForms")}");
             }
+            if (res.TryGetProperty("assignedModules", out var mods) && mods.ValueKind == JsonValueKind.Array && mods.GetArrayLength() > 0)
+            {
+                var modNames = mods.EnumerateArray().Select(x => x.GetString()).Where(x => !string.IsNullOrWhiteSpace(x));
+                sb.AppendLine($"- **Assigned Portal Modules:** {string.Join(", ", modNames)}");
+            }
+        }
+
+        private static void FormatAssignedModulesSection(StringBuilder sb, JsonElement res)
+        {
+            sb.AppendLine($"Active Role Scope: {GetStr(res, "roleScope")}");
+            if (res.TryGetProperty("assignedModules", out var mods) && mods.ValueKind == JsonValueKind.Array && mods.GetArrayLength() > 0)
+            {
+                sb.AppendLine("Assigned Portal Modules you can query or manage here:");
+                foreach (var m in mods.EnumerateArray())
+                {
+                    var txt = m.GetString();
+                    if (!string.IsNullOrWhiteSpace(txt))
+                        sb.AppendLine($"• {txt}");
+                }
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatSalesPortalSection(StringBuilder sb, JsonElement res, string currency)
+        {
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine(err.GetString());
+                sb.AppendLine();
+                return;
+            }
+
+            if (res.TryGetProperty("salesDashboardMetrics", out var m) && m.ValueKind == JsonValueKind.Object)
+            {
+                sb.AppendLine($"Sales Portal Summary: {GetInt(m, "totalLeads")} lead(s) ({GetInt(m, "newLeads")} New, {GetInt(m, "inProgressLeads")} In Progress, {GetInt(m, "closedLeads")} Closed), {GetInt(m, "boqOrDrawingsUploadedLeads")} BOQ/drawing submittal(s), {GetInt(m, "totalSiteVisitsLogged")} site visit(s), {GetInt(m, "upcomingMeetingsCount")} upcoming calendar meeting(s), Pipeline: {currency} {GetDec(m, "quotedPipelineValue"):N2} (Approved: {currency} {GetDec(m, "approvedQuotationsValue"):N2}).");
+            }
+
+            if (res.TryGetProperty("siteVisits", out var visits) && visits.ValueKind == JsonValueKind.Array && visits.GetArrayLength() > 0)
+            {
+                sb.AppendLine("Recent Site Visits:");
+                foreach (var v in visits.EnumerateArray())
+                {
+                    sb.AppendLine($"• Visit #{GetInt(v, "visitNumber")} ({GetStr(v, "date")}) — {GetStr(v, "customerName")} ({GetStr(v, "leadNumber")}): {GetStr(v, "meetingNotes")}");
+                }
+            }
+
+            if (res.TryGetProperty("upcomingCalendarMeetings", out var cal) && cal.ValueKind == JsonValueKind.Array && cal.GetArrayLength() > 0)
+            {
+                sb.AppendLine("Upcoming Calendar Meetings:");
+                foreach (var cm in cal.EnumerateArray())
+                {
+                    sb.AppendLine($"• {GetStr(cm, "meetingDate")} — {GetStr(cm, "siteOrClientName")}");
+                }
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatArfReturnsAndSettlementSection(StringBuilder sb, JsonElement res, string currency)
+        {
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine(err.GetString());
+                sb.AppendLine();
+                return;
+            }
+
+            sb.AppendLine($"ARF Returns & Pending Expense Uploads ({GetInt(res, "unsettledArfsCount")} unsettled ARF(s), Total Unsettled: {currency} {GetDec(res, "totalUnsettledBalance"):N2}, Total Returned: {currency} {GetDec(res, "totalReturnedAmount"):N2}):");
+            if (res.TryGetProperty("pendingExpenseUploads", out var pend) && pend.ValueKind == JsonValueKind.Array && pend.GetArrayLength() > 0)
+            {
+                foreach (var p in pend.EnumerateArray())
+                {
+                    sb.AppendLine($"• {GetStr(p, "arfNumber")} ({GetStr(p, "employeeName")}) — Unsettled: {currency} {GetDec(p, "unsettledBalanceNeedingReceipts"):N2} ({GetStr(p, "purpose")})");
+                }
+            }
+            if (res.TryGetProperty("arfReturns", out var rets) && rets.ValueKind == JsonValueKind.Array && rets.GetArrayLength() > 0)
+            {
+                foreach (var r in rets.EnumerateArray())
+                {
+                    sb.AppendLine($"• Return on {GetStr(r, "arfNumber")} ({GetStr(r, "returnDate")}): {currency} {GetDec(r, "returnAmount"):N2} — {GetStr(r, "details")}");
+                }
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatStaffFormsSection(StringBuilder sb, JsonElement res)
+        {
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine(err.GetString());
+                sb.AppendLine();
+                return;
+            }
+
+            sb.AppendLine($"Staff Application & Vehicle Travel Forms ({GetInt(res, "applicationFormsCount")} application(s), {GetInt(res, "vehicleTravelFormsCount")} vehicle trip(s), {GetDec(res, "totalKmLogged"):N1} km):");
+            if (res.TryGetProperty("applicationForms", out var apps) && apps.ValueKind == JsonValueKind.Array && apps.GetArrayLength() > 0)
+            {
+                foreach (var a in apps.EnumerateArray())
+                {
+                    sb.AppendLine($"• Application ({GetStr(a, "applicationDate")}): {GetStr(a, "subject")} — {GetStr(a, "applicantName")} ({GetStr(a, "status")})");
+                }
+            }
+            if (res.TryGetProperty("vehicleTravelForms", out var trs) && trs.ValueKind == JsonValueKind.Array && trs.GetArrayLength() > 0)
+            {
+                foreach (var v in trs.EnumerateArray())
+                {
+                    sb.AppendLine($"• Vehicle Trip ({GetStr(v, "date")}): {GetStr(v, "vehicleName")} [{GetStr(v, "registrationNumber")}] — {GetDec(v, "kmTraveled"):N1} km ({GetStr(v, "status")})");
+                }
+            }
+            sb.AppendLine();
+        }
+
+        private static void FormatRoleProjectsAndStoreSection(StringBuilder sb, JsonElement res, string currency)
+        {
+            if (res.TryGetProperty("error", out var err))
+            {
+                sb.AppendLine(err.GetString());
+                sb.AppendLine();
+                return;
+            }
+
+            if (res.TryGetProperty("contracts", out var contracts) && contracts.ValueKind == JsonValueKind.Array && contracts.GetArrayLength() > 0)
+            {
+                foreach (var c in contracts.EnumerateArray())
+                    sb.AppendLine($"• Contract: {GetStr(c, "title")} — {currency} {GetDec(c, "contractValue"):N2}");
+            }
+            if (res.TryGetProperty("procurementVendors", out var vendors) && vendors.ValueKind == JsonValueKind.Array && vendors.GetArrayLength() > 0)
+            {
+                foreach (var v in vendors.EnumerateArray())
+                    sb.AppendLine($"• Vendor: {GetStr(v, "name")} ({GetStr(v, "contact")})");
+            }
+            if (res.TryGetProperty("storeDailyToolLogs", out var logs) && logs.ValueKind == JsonValueKind.Array && logs.GetArrayLength() > 0)
+            {
+                foreach (var l in logs.EnumerateArray())
+                    sb.AppendLine($"• Store Log ({GetStr(l, "date")}): {GetStr(l, "siteName")} ({GetInt(l, "toolsCount")} tools)");
+            }
+            sb.AppendLine();
         }
 
         private static void FormatCeoWorkerPerformanceSection(StringBuilder sb, JsonElement res)

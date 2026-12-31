@@ -77,6 +77,10 @@ function formatActionLabel(actionType?: string): string {
     switch ((actionType || "").toUpperCase()) {
         case "CREATE_CUSTOMER":
             return "New Client";
+        case "CREATE_SALES_LEAD":
+            return "New Sales Lead";
+        case "SCHEDULE_SALES_MEETING":
+            return "Calendar Meeting";
         case "CREATE_QUOTATION_DRAFT":
         case "CREATE_DRAFT_QUOTATION":
             return "Draft Quotation";
@@ -253,24 +257,24 @@ const ZenCopilotDrawer: React.FC = () => {
         if (isSalesman && !isEstimationOrEngineer) {
             return [
                 {
-                    tag: "My Pipeline",
-                    label: "My sales leads & quotations",
-                    prompt: "Show my sales leads and quotation pipeline",
+                    tag: "Sales Portal",
+                    label: "My leads, site visits & calendar",
+                    prompt: "Summarize my sales dashboard, recent site visits, and upcoming calendar meetings",
                 },
                 {
-                    tag: "Pricebook",
-                    label: "Check catalog items & unit prices",
-                    prompt: "Search product catalog items and unit prices",
+                    tag: "Quotations & Rates",
+                    label: "My quotations & catalog prices",
+                    prompt: "Show my quotation pipeline and check catalog item prices",
                 },
                 {
-                    tag: "Expenses",
-                    label: "My pending ARFs & expenses",
-                    prompt: "Summarize my pending ARFs and expenses",
+                    tag: "ARFs & Forms",
+                    label: "My ARFs, returns, expenses & travel",
+                    prompt: "Summarize my ARFs, pending expense receipt uploads, and vehicle travel forms",
                 },
                 {
                     tag: "Quick Create",
-                    label: `Create a new client in ${sampleCity}`,
-                    prompt: `Propose a new client record for ${sampleCity}`,
+                    label: `Log a new sales lead in ${sampleCity}`,
+                    prompt: `Create a new sales lead for a prospect in ${sampleCity}`,
                 },
             ];
         }
@@ -829,6 +833,7 @@ const ZenCopilotDrawer: React.FC = () => {
             const res = await zenAiService.chat({
                 conversationId: activeConversationId,
                 message: text,
+                currentPath: typeof window !== "undefined" ? window.location.pathname : undefined,
             });
 
             setActiveConversationId(res.conversationId);

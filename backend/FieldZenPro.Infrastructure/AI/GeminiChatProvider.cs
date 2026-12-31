@@ -27,55 +27,135 @@ namespace FieldZenPro.Infrastructure.AI
         public bool IsConfigured => _options.IsConfigured;
 
         private static bool IsTransientOrModelFallbackStatus(int statusCode) =>
-            statusCode == 404 || statusCode == 429 || statusCode == 500 || statusCode == 502 || statusCode == 503 || statusCode == 504;
+            statusCode == 400 || statusCode == 404 || statusCode == 429 || statusCode == 500 || statusCode == 502 || statusCode == 503 || statusCode == 504;
 
-        private async Task<string> SendGenerateContentWithFallbackAsync(
+        private static List<object> StripThoughtSignaturesForCrossModelFallback(IReadOnlyList<object> rawContents)
+        {
+            var cleaned = new List<object>(rawContents.Count);
+            foreach (var item in rawContents)
+            {
+                if (item is not JsonElement je || je.ValueKind != JsonValueKind.Object)
+                {
+                    cleaned.Add(item);
+                    continue;
+                }
+
+                var role = je.TryGetProperty("role", out var rEl) ? (rEl.GetString() ?? "user") : "user";
+                if (!je.TryGetProperty("parts", out var partsEl) || partsEl.ValueKind != JsonValueKind.Array)
+                {
+                    cleaned.Add(item);
+                    continue;
+                }
+
+                var cleanParts = new List<object>();
+                foreach (var p in partsEl.EnumerateArray())
+                {
+                    if (p.TryGetProperty("thought", out var thEl) && thEl.ValueKind == JsonValueKind.True)
+                        continue;
+
+                    if (p.TryGetProperty("functionCall", out var fcEl))
+                    {
+                        var fnName = fcEl.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? "" : "";
+                        JsonElement argsObj = fcEl.TryGetProperty("args", out var aEl)
+                            ? JsonSerializer.Deserialize<JsonElement>(aEl.GetRawText())
+                            : JsonSerializer.Deserialize<JsonElement>("{}");
+                        if (!string.IsNullOrWhiteSpace(fnName))
+                        {
+                            cleanParts.Add(new { functionCall = new { name = fnName, args = argsObj } });
+                        }
+                    }
+                    else if (p.TryGetProperty("text", out var tEl))
+                    {
+                        var txt = tEl.GetString();
+                        if (!string.IsNullOrEmpty(txt))
+                            cleanParts.Add(new { text = txt });
+                    }
+                }
+
+                if (cleanParts.Count > 0)
+                {
+                    cleaned.Add(new { role, parts = cleanParts });
+                }
+            }
+            return cleaned;
+        }
+
+        private async Task<(string ResponseBody, string WinningModel)> SendGenerateContentWithFallbackAsync(
             HttpClient client,
             IReadOnlyList<string> candidateModels,
-            Func<string, object> buildPayload,
+            string? pinnedModel,
+            Func<string, bool, object> buildPayload,
             string operationLabel,
             CancellationToken ct)
         {
-            var models = candidateModels.Count > 0 ? candidateModels : new[] { ModelName };
+            var orderedModels = new List<string>();
+            if (!string.IsNullOrWhiteSpace(pinnedModel))
+                orderedModels.Add(pinnedModel);
+            foreach (var m in (candidateModels.Count > 0 ? candidateModels : new[] { ModelName }))
+            {
+                if (!string.IsNullOrWhiteSpace(m) && !orderedModels.Any(x => string.Equals(x, m, StringComparison.OrdinalIgnoreCase)))
+                    orderedModels.Add(m);
+            }
+
             Exception? lastException = null;
             int lastStatus = 0;
+            string lastErrorDetail = string.Empty;
 
-            for (int i = 0; i < models.Count; i++)
+            for (int i = 0; i < orderedModels.Count; i++)
             {
-                var candidate = models[i];
-                bool hasNext = i < models.Count - 1;
+                var candidate = orderedModels[i];
+                bool hasNext = i < orderedModels.Count - 1;
+                bool switchedFromPinned = !string.IsNullOrWhiteSpace(pinnedModel) &&
+                                          !string.Equals(candidate, pinnedModel, StringComparison.OrdinalIgnoreCase);
                 var url = $"{_options.ResolvedBaseUrl}/models/{Uri.EscapeDataString(candidate)}:generateContent?key={Uri.EscapeDataString(_options.ApiKey)}";
-                var reqJson = JsonSerializer.Serialize(buildPayload(candidate));
 
-                try
+                // Allow up to 2 attempts on the same model when hitting burst 429 / 503 during multi-turn tool calls
+                int maxAttemptsForCandidate = i == 0 ? 2 : 1;
+                for (int attempt = 0; attempt < maxAttemptsForCandidate; attempt++)
                 {
-                    using var httpReq = new HttpRequestMessage(HttpMethod.Post, url)
+                    var reqJson = JsonSerializer.Serialize(buildPayload(candidate, switchedFromPinned));
+                    try
                     {
-                        Content = new StringContent(reqJson, Encoding.UTF8, "application/json")
-                    };
+                        using var httpReq = new HttpRequestMessage(HttpMethod.Post, url)
+                        {
+                            Content = new StringContent(reqJson, Encoding.UTF8, "application/json")
+                        };
 
-                    using var resp = await client.SendAsync(httpReq, ct);
-                    var respBody = await resp.Content.ReadAsStringAsync(ct);
-                    if (resp.IsSuccessStatusCode)
-                    {
-                        return respBody;
+                        using var resp = await client.SendAsync(httpReq, ct);
+                        var respBody = await resp.Content.ReadAsStringAsync(ct);
+                        if (resp.IsSuccessStatusCode)
+                        {
+                            return (respBody, candidate);
+                        }
+
+                        lastStatus = (int)resp.StatusCode;
+                        lastErrorDetail = respBody.Length > 240 ? respBody.Substring(0, 240) : respBody;
+
+                        if ((lastStatus == 429 || lastStatus == 503) && attempt + 1 < maxAttemptsForCandidate)
+                        {
+                            await Task.Delay(1100, ct);
+                            continue;
+                        }
+
+                        if (hasNext && IsTransientOrModelFallbackStatus(lastStatus))
+                        {
+                            if (lastStatus == 429)
+                                await Task.Delay(650, ct);
+                            break;
+                        }
+
+                        throw new InvalidOperationException($"Gemini {operationLabel} failed ({lastStatus}).");
                     }
-
-                    lastStatus = (int)resp.StatusCode;
-                    if (hasNext && IsTransientOrModelFallbackStatus(lastStatus))
+                    catch (OperationCanceledException ex) when (!ct.IsCancellationRequested && hasNext)
                     {
-                        continue;
+                        lastException = ex;
+                        break;
                     }
-
-                    throw new InvalidOperationException($"Gemini {operationLabel} failed ({lastStatus}).");
-                }
-                catch (OperationCanceledException ex) when (!ct.IsCancellationRequested && hasNext)
-                {
-                    lastException = ex;
-                }
-                catch (HttpRequestException ex) when (hasNext)
-                {
-                    lastException = ex;
+                    catch (HttpRequestException ex) when (hasNext)
+                    {
+                        lastException = ex;
+                        break;
+                    }
                 }
             }
 
@@ -97,15 +177,32 @@ namespace FieldZenPro.Infrastructure.AI
             var client = _httpClientFactory.CreateClient(AiOptions.HttpClientName);
             var candidateModels = _options.GetGeminiChatModelFallbacks();
 
-            var contents = new List<object>();
+            // Coalesce consecutive same-role messages & ensure history starts with "user" so Gemini never returns 400 on retried turns!
+            var normalizedTurns = new List<(string Role, StringBuilder Text)>();
             foreach (var msg in history)
             {
                 if (string.IsNullOrWhiteSpace(msg.Content)) continue;
                 var geminiRole = string.Equals(msg.Role, "assistant", StringComparison.OrdinalIgnoreCase) ? "model" : "user";
+                if (normalizedTurns.Count == 0 && geminiRole == "model")
+                    continue; // Gemini requires first content entry to be "user"
+
+                if (normalizedTurns.Count > 0 && normalizedTurns[^1].Role == geminiRole)
+                {
+                    normalizedTurns[^1].Text.Append("\n\n").Append(msg.Content.Trim());
+                }
+                else
+                {
+                    normalizedTurns.Add((geminiRole, new StringBuilder(msg.Content.Trim())));
+                }
+            }
+
+            var contents = new List<object>();
+            foreach (var turnEntry in normalizedTurns)
+            {
                 contents.Add(new
                 {
-                    role = geminiRole,
-                    parts = new object[] { new { text = msg.Content } }
+                    role = turnEntry.Role,
+                    parts = new object[] { new { text = turnEntry.Text.ToString() } }
                 });
             }
 
@@ -120,33 +217,44 @@ namespace FieldZenPro.Infrastructure.AI
 
             var toolDecls = toolExecutor.GetGeminiToolDeclarations();
             var result = new AiChatCompletionResult();
+            string? pinnedModel = null;
 
             for (int turn = 0; turn <= MaxToolTurns; turn++)
             {
-                var requestObj = new Dictionary<string, object>
-                {
-                    ["system_instruction"] = new
-                    {
-                        parts = new[] { new { text = systemInstruction } }
-                    },
-                    ["contents"] = contents,
-                    ["generationConfig"] = new { temperature = 0.2 }
-                };
-
-                if (toolDecls.Count > 0 && turn < MaxToolTurns)
-                {
-                    requestObj["tools"] = new[]
-                    {
-                        new { functionDeclarations = toolDecls }
-                    };
-                }
-
-                var respBody = await SendGenerateContentWithFallbackAsync(
+                var (respBody, winningModel) = await SendGenerateContentWithFallbackAsync(
                     client,
                     candidateModels,
-                    _ => requestObj,
+                    pinnedModel,
+                    (_, stripCrossModelSignatures) =>
+                    {
+                        var effectiveContents = stripCrossModelSignatures
+                            ? StripThoughtSignaturesForCrossModelFallback(contents)
+                            : contents;
+
+                        var requestObj = new Dictionary<string, object>
+                        {
+                            ["system_instruction"] = new
+                            {
+                                parts = new[] { new { text = systemInstruction } }
+                            },
+                            ["contents"] = effectiveContents,
+                            ["generationConfig"] = new { temperature = 0.2 }
+                        };
+
+                        if (toolDecls.Count > 0 && turn < MaxToolTurns)
+                        {
+                            requestObj["tools"] = new[]
+                            {
+                                new { functionDeclarations = toolDecls }
+                            };
+                        }
+
+                        return requestObj;
+                    },
                     "API request",
                     ct);
+
+                pinnedModel ??= winningModel;
 
                 using var doc = JsonDocument.Parse(respBody);
                 var root = doc.RootElement;
@@ -190,6 +298,9 @@ namespace FieldZenPro.Infrastructure.AI
                     }
                     else if (part.TryGetProperty("text", out var txtEl))
                     {
+                        if (part.TryGetProperty("thought", out var thEl) && thEl.ValueKind == JsonValueKind.True)
+                            continue;
+
                         var t = txtEl.GetString();
                         if (!string.IsNullOrEmpty(t))
                         {
@@ -213,7 +324,20 @@ namespace FieldZenPro.Infrastructure.AI
                 var responseParts = new List<object>();
                 foreach (var (fnName, argsJson) in functionCalls)
                 {
-                    var toolResultJson = await toolExecutor.ExecuteToolAsync(fnName, argsJson, ct);
+                    string toolResultJson;
+                    try
+                    {
+                        toolResultJson = await toolExecutor.ExecuteToolAsync(fnName, argsJson, ct);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        toolResultJson = JsonSerializer.Serialize(new
+                        {
+                            error = "Tool execution encountered a partial database issue.",
+                            partial = true
+                        });
+                    }
+
                     result.ToolCalls.Add(new AiToolCallRecord
                     {
                         Name = fnName,
@@ -275,10 +399,11 @@ namespace FieldZenPro.Infrastructure.AI
             var base64Data = Convert.ToBase64String(bytes);
             var resolvedMime = string.IsNullOrWhiteSpace(mimeType) ? "application/octet-stream" : mimeType;
 
-            var respBody = await SendGenerateContentWithFallbackAsync(
+            var (respBody, _) = await SendGenerateContentWithFallbackAsync(
                 client,
                 candidateModels,
-                model =>
+                null,
+                (model, _) =>
                 {
                     object genConfig = model.StartsWith("gemini-4-", StringComparison.OrdinalIgnoreCase)
                         ? new

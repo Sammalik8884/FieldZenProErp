@@ -42,6 +42,7 @@ namespace FieldZenPro.Application.DTOs.AI
         public bool AiEnabled { get; set; } = true;
         public bool IsCeo { get; set; }
         public string RoleScope { get; set; } = string.Empty;
+        public List<string> AssignedModules { get; set; } = new();
         public bool BoqSpreadsheetReady { get; set; } = true;
         public bool BoqMediaReady { get; set; }
         public string CompanyName { get; set; } = string.Empty;
@@ -163,6 +164,7 @@ namespace FieldZenPro.Application.DTOs.AI
         public int? ConversationId { get; set; }
         public string Message { get; set; } = string.Empty;
         public string? Prompt { get; set; }
+        public string? CurrentPath { get; set; }
     }
 
     public class AiChatResponseDto
@@ -190,6 +192,7 @@ namespace FieldZenPro.Application.DTOs.AI
         public string Description { get; set; } = string.Empty;
         public string Unit { get; set; } = "Nos";
         public int Quantity { get; set; } = 1;
+        public string? SectionItemTypeHint { get; set; }
     }
 
     public class BoqMatchedItemDto

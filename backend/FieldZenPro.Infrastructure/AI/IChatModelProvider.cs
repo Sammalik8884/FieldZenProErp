@@ -22,6 +22,8 @@ namespace FieldZenPro.Infrastructure.AI
         IReadOnlyList<int> CreatedProposalIds { get; }
         Task WarmRoleContextAsync(CancellationToken ct = default);
         string GetRoleScopeDescription();
+        IReadOnlyList<string> GetAssignedModules();
+        string GetRolePlaybookPrompt(string? currentPath = null);
         IReadOnlyList<object> GetGeminiToolDeclarations();
         IReadOnlyList<object> GetOpenAiToolDefinitions();
         Task<string> ExecuteToolAsync(string toolName, string? argumentsJson, CancellationToken ct = default);

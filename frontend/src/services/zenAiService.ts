@@ -10,6 +10,7 @@ export interface ZenAiStatusDto {
     aiEnabled?: boolean;
     isCeo?: boolean;
     roleScope?: string;
+    assignedModules?: string[];
     monthlyQuota: number;
     usedThisMonth: number;
     remainingThisMonth: number;
@@ -106,6 +107,7 @@ export interface ZenConversationDetailDto {
 export interface ZenChatRequestDto {
     conversationId?: number | null;
     message: string;
+    currentPath?: string;
 }
 
 export interface ZenChatResponseDto {

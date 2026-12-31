@@ -21,8 +21,31 @@ namespace FieldZenPro.Infrastructure.AI
 
         private static readonly HashSet<string> IgnoredSummaryRows = new(StringComparer.OrdinalIgnoreCase)
         {
-            "total", "sub total", "subtotal", "sub-total", "grand total", "gst", "tax", "net total", "amount"
+            "total", "sub total", "subtotal", "sub-total", "grand total", "gst", "tax", "net total", "amount",
+            "total amount", "net payable", "total payable", "sales tax", "income tax", "provincial tax",
+            "withholding tax", "wht", "discount", "adjustment", "rounding", "terms & conditions",
+            "terms and conditions", "payment terms", "validity", "delivery", "note", "notes", "remarks"
         };
+
+        public static string? TryDetectSectionHeaderHint(string? rawText)
+        {
+            if (string.IsNullOrWhiteSpace(rawText)) return null;
+            var t = rawText.Trim().Trim(':', '-', '*', '#', ' ').ToLowerInvariant();
+            if (t.Length < 4 || t.Length > 90) return null;
+
+            if (Regex.IsMatch(t, @"^(?:section\s+[a-z0-9]+\s*[:\-–]\s*)?(?:imported\s+services?|services?\s*\(\s*imported\s*\))$"))
+                return "ImportedService";
+            if (Regex.IsMatch(t, @"^(?:section\s+[a-z0-9]+\s*[:\-–]\s*)?(?:local\s+services?|services?\s*\(\s*local\s*\))$"))
+                return "LocalService";
+            if (Regex.IsMatch(t, @"^(?:section\s+[a-z0-9]+\s*[:\-–]\s*)?(?:services?|installation\s*(?:,|&|and)\s*commissioning(?:\s+services?)?|testing\s*(?:,|&|and)\s*commissioning)$"))
+                return "Service";
+            if (Regex.IsMatch(t, @"^(?:section\s+[a-z0-9]+\s*[:\-–]\s*)?(?:supply\s+of\s+imported\s+items?|imported\s+items?|imported\s+supply|supply\s*\(\s*imported\s*\))$"))
+                return "Imported";
+            if (Regex.IsMatch(t, @"^(?:section\s+[a-z0-9]+\s*[:\-–]\s*)?(?:supply\s+of\s+local\s+items?|local\s+items?|local\s+supply|supply\s*\(\s*local\s*\))$"))
+                return "Local";
+
+            return null;
+        }
 
         public static bool IsKnownUnit(string? candidate)
         {
@@ -176,11 +199,19 @@ namespace FieldZenPro.Infrastructure.AI
             }
 
             int startRow = headerDelimiter.HasValue ? 1 : 0;
+            string? currentSectionHint = null;
             for (int i = startRow; i < rawLines.Count; i++)
             {
                 var line = rawLines[i];
                 if (string.IsNullOrWhiteSpace(line)) continue;
                 if (Regex.IsMatch(line, @"^[-=|+_\s]+$")) continue; // markdown table divider
+
+                var directSection = TryDetectSectionHeaderHint(line);
+                if (directSection != null)
+                {
+                    currentSectionHint = directSection;
+                    continue;
+                }
 
                 if (headerDelimiter.HasValue && headerDescIdx.HasValue && headerQtyIdx.HasValue)
                 {
@@ -188,6 +219,12 @@ namespace FieldZenPro.Infrastructure.AI
                     if (cols.Count > Math.Max(headerDescIdx.Value, headerQtyIdx.Value))
                     {
                         var desc = cols[headerDescIdx.Value].Trim();
+                        var colSection = TryDetectSectionHeaderHint(desc);
+                        if (colSection != null && (!TryParseQuantityToken(cols[headerQtyIdx.Value], out int secQ, out _) || secQ <= 0))
+                        {
+                            currentSectionHint = colSection;
+                            continue;
+                        }
                         if (string.IsNullOrWhiteSpace(desc) || IsSummaryRow(desc)) continue;
 
                         if (TryParseQuantityToken(cols[headerQtyIdx.Value], out int qty, out string? inlineUnit) && qty > 0)
@@ -204,7 +241,8 @@ namespace FieldZenPro.Infrastructure.AI
                                 ReferenceNumber = refNo,
                                 Description = desc,
                                 Unit = unit,
-                                Quantity = qty
+                                Quantity = qty,
+                                SectionItemTypeHint = currentSectionHint
                             });
                             continue;
                         }
@@ -216,16 +254,43 @@ namespace FieldZenPro.Infrastructure.AI
                 if (rowDelim.HasValue)
                 {
                     var cols = SplitDelimitedLine(line, rowDelim.Value);
+                    if (cols.Count >= 1)
+                    {
+                        var nonEmptyCols = cols.Select(c => c.Trim()).Where(c => !string.IsNullOrEmpty(c)).ToList();
+                        if (nonEmptyCols.Count == 1)
+                        {
+                            var secOnly = TryDetectSectionHeaderHint(nonEmptyCols[0]);
+                            if (secOnly != null)
+                            {
+                                currentSectionHint = secOnly;
+                                continue;
+                            }
+                        }
+                    }
                     if (cols.Count >= 2 && TryExtractFromColumns(cols, out var extracted))
                     {
+                        extracted.SectionItemTypeHint = currentSectionHint;
                         results.Add(extracted);
                         continue;
                     }
+
+                    // Never allow delimited table headers or summary/tax rows (e.g. "| Sub Total | | | | 380,700.00") to fall through into free-form parsing
+                    var nonEmptyTrimmed = cols.Select(c => c.Trim()).Where(c => !string.IsNullOrEmpty(c)).ToList();
+                    if (nonEmptyTrimmed.Count >= 2 && TryDetectHeaderColumns(nonEmptyTrimmed, out _, out _, out _, out _))
+                        continue;
+
+                    var letterCells = nonEmptyTrimmed.Where(c => c.Any(char.IsLetter) && !IsKnownUnit(c)).ToList();
+                    if (letterCells.Count > 0 && letterCells.All(IsSummaryRow))
+                        continue;
+
+                    if (rowDelim.Value == '|' || rowDelim.Value == '\t')
+                        continue;
                 }
 
                 // Free-form line parsing
                 if (TryParseFreeformBoqLine(line, out var freeform))
                 {
+                    freeform.SectionItemTypeHint = currentSectionHint;
                     results.Add(freeform);
                 }
             }
@@ -315,14 +380,15 @@ namespace FieldZenPro.Infrastructure.AI
                     continue;
                 }
 
-                if (qtyIdx < 0 && Regex.IsMatch(h, @"\b(qty|quantity|qnty|boq\s*qty|req\.?\s*qty)\b"))
+                if (qtyIdx < 0 && Regex.IsMatch(h, @"\b(qty|quantity|qnty|boq\s*qty|req\.?\s*qty)\b")
+                    && !h.Contains("unit qty") && !h.Contains("rate") && !h.Contains("price") && !h.Contains("amount"))
                 {
                     qtyIdx = i;
                     continue;
                 }
 
-                if (descIdx < 0 && Regex.IsMatch(h, @"\b(description|particulars|specification|specifications|item|items|scope|material|equipment)\b")
-                    && !h.Contains("no") && !h.Contains("code") && !h.Contains("rate") && !h.Contains("price") && !h.Contains("amount"))
+                if (descIdx < 0 && Regex.IsMatch(h, @"\b(description|particulars|specification|specifications|item|items|scope|material|equipment|service\s*name)\b")
+                    && !h.Contains("no") && !h.Contains("code") && !h.Contains("rate") && !h.Contains("price") && !h.Contains("amount") && !h.Contains("total"))
                 {
                     descIdx = i;
                 }
@@ -333,8 +399,30 @@ namespace FieldZenPro.Infrastructure.AI
 
         public static bool IsSummaryRow(string description)
         {
+            if (string.IsNullOrWhiteSpace(description)) return true;
             var norm = description.Trim().TrimEnd(':').ToLowerInvariant();
-            return IgnoredSummaryRows.Contains(norm);
+            if (IgnoredSummaryRows.Contains(norm)) return true;
+
+            if (TryDetectSectionHeaderHint(norm) != null)
+                return true;
+
+            if (Regex.IsMatch(norm, @"^(?:sub[\s\-]*total|grand\s+total|total\s+(?:amount|price|cost|pkr|usd|aed|excl|incl|supply|supplies|services?|imported|local)|net\s+(?:total|amount|payable)|amount\s+in\s+words)\b"))
+                return true;
+
+            if (Regex.IsMatch(norm, @"^(?:\d+(?:\.\d+)?%\s*)?(?:gst|sales\s+tax|vat|income\s+tax|provincial\s+(?:sales\s+)?tax|pra|srb|kpra|bra|withholding\s+tax|wht)\b(?:\s*@?\s*\d+(?:\.\d+)?%?)?$"))
+                return true;
+
+            return false;
+        }
+
+        private static bool TryParseDecimalCell(string? raw, out decimal val)
+        {
+            val = 0m;
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            var cleaned = Regex.Replace(raw.Trim(), @"^(?:PKR|USD|AED|SAR|EUR|GBP|Rs\.?|\$)\s*", "", RegexOptions.IgnoreCase)
+                .Replace(",", "")
+                .Trim();
+            return decimal.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out val);
         }
 
         private static bool TryExtractFromColumns(IReadOnlyList<string> cols, out BoqExtractedLine line)
@@ -366,17 +454,71 @@ namespace FieldZenPro.Infrastructure.AI
                 }
             }
 
-            // Search from right-to-left for quantity column (avoiding leading serial/ref column at index 0 when >= 3 cols)
             int minQtyCol = trimmed.Count >= 3 ? 1 : 0;
-            for (int i = trimmed.Count - 1; i >= minQtyCol; i--)
+
+            // Smart Quotation/BOQ table disambiguation when Rate & Amount columns exist (e.g. "1 | Smoke Detector | Nos | 10 | 23,535 | 235,350"):
+            // 1) Check if 3 trailing numeric columns satisfy Qty * Rate ≈ Amount -> first of the triple is Qty!
+            if (trimmed.Count >= 5)
             {
-                if (i == unitCol) continue;
-                if (TryParseQuantityToken(trimmed[i], out int q, out string? inlineUnit) && q > 0)
+                var numericCols = new List<(int Index, decimal Value)>();
+                for (int i = minQtyCol; i < trimmed.Count; i++)
                 {
-                    qtyCol = i;
-                    parsedQty = q;
-                    unitColVal ??= inlineUnit;
-                    break;
+                    if (i == unitCol) continue;
+                    if (TryParseDecimalCell(trimmed[i], out decimal dVal) && dVal >= 0m)
+                        numericCols.Add((i, dVal));
+                }
+
+                if (numericCols.Count >= 3)
+                {
+                    for (int k = 0; k <= numericCols.Count - 3; k++)
+                    {
+                        var cQty = numericCols[k];
+                        var cRate = numericCols[k + 1];
+                        var cAmt = numericCols[k + 2];
+                        if (cQty.Value > 0m && cQty.Value <= 100000m && decimal.Truncate(cQty.Value) == cQty.Value)
+                        {
+                            decimal expectedAmt = cQty.Value * cRate.Value;
+                            if (Math.Abs(expectedAmt - cAmt.Value) <= Math.Max(2m, expectedAmt * 0.01m))
+                            {
+                                qtyCol = cQty.Index;
+                                parsedQty = (int)cQty.Value;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2) If explicit Unit column was found and Qty not yet resolved, prefer column immediately adjacent to Unit!
+            if (qtyCol < 0 && unitCol >= 0)
+            {
+                if (unitCol + 1 < trimmed.Count && TryParseQuantityToken(trimmed[unitCol + 1], out int qAfter, out string? uAfter) && qAfter > 0)
+                {
+                    qtyCol = unitCol + 1;
+                    parsedQty = qAfter;
+                    unitColVal ??= uAfter;
+                }
+                else if (unitCol - 1 >= minQtyCol && TryParseQuantityToken(trimmed[unitCol - 1], out int qBefore, out string? uBefore) && qBefore > 0)
+                {
+                    qtyCol = unitCol - 1;
+                    parsedQty = qBefore;
+                    unitColVal ??= uBefore;
+                }
+            }
+
+            // 3) Fallback: search from right-to-left for quantity column (avoiding leading serial/ref column at index 0 when >= 3 cols)
+            if (qtyCol < 0)
+            {
+                for (int i = trimmed.Count - 1; i >= minQtyCol; i--)
+                {
+                    if (i == unitCol) continue;
+                    if (TryParseQuantityToken(trimmed[i], out int q, out string? inlineUnit) && q > 0)
+                    {
+                        qtyCol = i;
+                        parsedQty = q;
+                        unitColVal ??= inlineUnit;
+                        break;
+                    }
                 }
             }
 
@@ -427,7 +569,7 @@ namespace FieldZenPro.Infrastructure.AI
         private static bool TryParseFreeformBoqLine(string rawLine, out BoqExtractedLine result)
         {
             result = new BoqExtractedLine();
-            var line = rawLine.Trim().TrimStart('-', '*', '•').Trim();
+            var line = rawLine.Trim().Trim('|', '-', '*', '•').Trim();
             if (line.Length < 3 || !line.Any(char.IsLetter)) return false;
             if (line.EndsWith(':') && !line.Any(char.IsDigit)) return false;
 

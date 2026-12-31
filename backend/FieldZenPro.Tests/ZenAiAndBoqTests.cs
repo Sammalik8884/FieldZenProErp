@@ -1352,4 +1352,772 @@ public class ZenAiAndBoqTests
             Assert.DoesNotContain("JV-HRM-2026-12", denyHrBody.Str("reply"));
         }
     }
+
+    [Fact]
+    public async Task Salesman_portal_has_full_intelligent_access_to_assigned_modules_and_legacy_zero_quota_tenant_3_style_auto_heals()
+    {
+        var tenantId = await _f.CreateTenantAsync("Tenant 3 Legacy Resilience & Salesman Portal Co");
+        var ceoEmail = FzpFactory.UniqueEmail("t3.ceo");
+        var salesEmail = FzpFactory.UniqueEmail("t3.sales");
+        var otherSalesEmail = FzpFactory.UniqueEmail("t3.othersales");
+
+        await _f.CreateUserAsync(tenantId, ceoEmail, role: "CEO", fullName: "Tenant 3 CEO");
+        var salesId = await _f.CreateUserAsync(tenantId, salesEmail, role: "Salesman", fullName: "Salesman Huzefa");
+        var otherSalesId = await _f.CreateUserAsync(tenantId, otherSalesEmail, role: "Salesman", fullName: "Salesman Rival");
+
+        using (var scope = _f.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+            // Simulate legacy Tenant 3 row where AiMonthlyQuota was 0 prior to explicit governance save
+            var tenant = await db.Tenants.FirstAsync(t => t.Id == tenantId);
+            tenant.AiMonthlyQuota = 0;
+
+            var custOwn = new Customer { TenantId = tenantId, Name = "Packages Industrial", CompanyName = "Packages Industrial" };
+            var custRival = new Customer { TenantId = tenantId, Name = "Rival Secret Mill", CompanyName = "Rival Secret Mill" };
+            db.Customers.AddRange(custOwn, custRival);
+            await db.SaveChangesAsync();
+
+            var siteOwn = new Site { TenantId = tenantId, CustomerId = custOwn.Id, Name = "Packages Boiler Plant", City = "Lahore", Address = "Walton Rd" };
+            var siteRival = new Site { TenantId = tenantId, CustomerId = custRival.Id, Name = "Rival Site", City = "Karachi", Address = "SITE Area" };
+            db.Sites.AddRange(siteOwn, siteRival);
+            await db.SaveChangesAsync();
+
+            var leadOwn = new SalesLead
+            {
+                TenantId = tenantId,
+                LeadNumber = "LD-SALES-901",
+                CustomerId = custOwn.Id,
+                SiteId = siteOwn.Id,
+                SalesmanUserId = salesId,
+                Status = LeadStatus.InProgress,
+                BOQFileUrl = "https://blob.test/packages-boq.xlsx",
+                Notes = "Client requested addressable fire alarm quote"
+            };
+            var leadRival = new SalesLead
+            {
+                TenantId = tenantId,
+                LeadNumber = "LD-RIVAL-999",
+                CustomerId = custRival.Id,
+                SiteId = siteRival.Id,
+                SalesmanUserId = otherSalesId,
+                Status = LeadStatus.New,
+                Notes = "Confidential rival lead"
+            };
+            db.SalesLeads.AddRange(leadOwn, leadRival);
+            await db.SaveChangesAsync();
+
+            db.SiteVisits.Add(new SiteVisit
+            {
+                TenantId = tenantId,
+                SalesLeadId = leadOwn.Id,
+                VisitNumber = 1,
+                StartTime = DateTime.UtcNow.AddHours(-3),
+                EndTime = DateTime.UtcNow.AddHours(-2),
+                StartLatitude = 31.47,
+                StartLongitude = 74.35,
+                MeetingNotes = "Walked pump room with chief engineer Tariq"
+            });
+
+            db.SalesMeetingReminders.AddRange(
+                new SalesMeetingReminder
+                {
+                    TenantId = tenantId,
+                    SalesmanUserId = salesId,
+                    SiteName = "Packages Boiler Technical Follow-Up",
+                    MeetingDate = DateTime.UtcNow.AddDays(2),
+                    IsTimeIncluded = true
+                },
+                new SalesMeetingReminder
+                {
+                    TenantId = tenantId,
+                    SalesmanUserId = otherSalesId,
+                    SiteName = "Rival Private Meeting",
+                    MeetingDate = DateTime.UtcNow.AddDays(2),
+                    IsTimeIncluded = true
+                });
+
+            var releasedArf = new AmountRequestForm
+            {
+                TenantId = tenantId,
+                ArfNumber = "ARF-SALES-501",
+                EmployeeName = "Salesman Huzefa",
+                EmployeeEmail = salesEmail,
+                AdvanceRequested = 20000m,
+                AccountsReleasedAmount = 20000m,
+                PurposeOfAdvance = "Lahore client visit fuel & toll",
+                Status = "Released"
+            };
+            db.AmountRequestForms.Add(releasedArf);
+            await db.SaveChangesAsync();
+
+            db.ArfReturns.Add(new ArfReturn
+            {
+                TenantId = tenantId,
+                AmountRequestFormId = releasedArf.Id,
+                ReturnAmount = 4000m,
+                ReturnedByEmail = salesEmail,
+                Details = "Unused cash returned to accounts"
+            });
+
+            db.ApplicationForms.Add(new FieldZenPro.Domain.Entities.HR.ApplicationForm
+            {
+                TenantId = tenantId,
+                ApplicantName = "Salesman Huzefa",
+                Designation = "Sales Engineer",
+                ApplicationDate = DateTime.UtcNow,
+                PhoneNumber = "03001234567",
+                EmployeeType = "Permanent",
+                Subject = "2-Day Casual Leave Request",
+                Description = "Family event",
+                Status = "Pending",
+                CreatedByUserId = salesId
+            });
+
+            db.VehicleTravelForms.Add(new FieldZenPro.Domain.Entities.HR.VehicleTravelForm
+            {
+                TenantId = tenantId,
+                EmployeeName = "Salesman Huzefa",
+                EmployeeId = "EMP-S1",
+                Contact = "03001234567",
+                VehicleName = "Suzuki Cultus",
+                RegistrationNumber = "LEB-4455",
+                StartReading = 41200,
+                EndReading = 41285,
+                CurrentDate = DateTime.UtcNow,
+                CreatedByUserId = salesId,
+                Status = "Approved"
+            });
+
+            await db.SaveChangesAsync();
+        }
+
+        using var client = _f.CreateClient();
+        var ceoToken = await LoginAsync(client, ceoEmail);
+        var salesToken = await LoginAsync(client, salesEmail);
+
+        // 1. Legacy 0-quota tenant auto-heals to 5,000 so CEO commands work without error!
+        var (ceoStatusResp, ceoStatusBody) = await _f.GetJsonAsync(client, "/api/ai/status", ceoToken);
+        Assert.Equal(HttpStatusCode.OK, ceoStatusResp.StatusCode);
+        Assert.Equal(5000, ceoStatusBody.GetProperty("monthlyQuota").GetInt32());
+        Assert.True(ceoStatusBody.GetProperty("assignedModules").GetArrayLength() >= 10);
+
+        var (ceoChatResp, _) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Give me our executive company overview",
+            currentPath = "/dashboard"
+        }, ceoToken);
+        Assert.Equal(HttpStatusCode.OK, ceoChatResp.StatusCode);
+
+        // 2. Salesman queries Sales Dashboard, Site Visits & Calendar -> sees full live portal details & ZERO rival leakage!
+        var (spResp, spBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Summarize my sales dashboard, site visits, and upcoming calendar meetings",
+            currentPath = "/sales/my-dashboard"
+        }, salesToken);
+        Assert.Equal(HttpStatusCode.OK, spResp.StatusCode);
+        var spReply = spBody.Str("reply");
+        Assert.Contains("Walked pump room with chief engineer Tariq", spReply);
+        Assert.Contains("Packages Boiler Technical Follow-Up", spReply);
+        Assert.DoesNotContain("Rival Private Meeting", spReply);
+        Assert.DoesNotContain("LD-RIVAL-999", spReply);
+
+        // 3. Salesman queries ARF Returns & Pending Expense Uploads -> sees exact unsettled balance (20,000 - 4,000 = 16,000)!
+        var (arfSetResp, arfSetBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Check my ARF returns and pending expense uploads",
+            currentPath = "/expenses/pending-arf"
+        }, salesToken);
+        Assert.Equal(HttpStatusCode.OK, arfSetResp.StatusCode);
+        var arfSetReply = arfSetBody.Str("reply");
+        Assert.Contains("ARF-SALES-501", arfSetReply);
+        Assert.Contains("16,000.00", arfSetReply);
+        Assert.Contains("Unused cash returned to accounts", arfSetReply);
+
+        // 4. Salesman queries Application Forms & Vehicle Travel Forms -> sees own leave & 85 km vehicle trip!
+        var (formsResp, formsBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "Show my leave application forms and vehicle travel forms",
+            currentPath = "/vehicle-travel-forms"
+        }, salesToken);
+        Assert.Equal(HttpStatusCode.OK, formsResp.StatusCode);
+        var formsReply = formsBody.Str("reply");
+        Assert.Contains("2-Day Casual Leave Request", formsReply);
+        Assert.Contains("LEB-4455", formsReply);
+        Assert.Contains("85.0 km", formsReply);
+
+        // 5. Salesman creates a new Sales Lead and schedules a Calendar Meeting via Zen AI confirmation!
+        var (newLeadResp, newLeadBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "create sales lead \"Nishat Textile Mills\""
+        }, salesToken);
+        Assert.Equal(HttpStatusCode.OK, newLeadResp.StatusCode);
+        int leadPropId = newLeadBody.GetProperty("actionProposal").GetProperty("id").GetInt32();
+        var (confirmLeadResp, confirmLeadBody) = await _f.PostJsonAsync(client, $"/api/ai/actions/{leadPropId}/confirm", new { }, salesToken);
+        Assert.Equal(HttpStatusCode.OK, confirmLeadResp.StatusCode);
+        Assert.Equal("Confirmed", confirmLeadBody.Str("status"));
+
+        var (meetResp, meetBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+        {
+            message = "schedule meeting \"Nishat Pump Room Survey\""
+        }, salesToken);
+        Assert.Equal(HttpStatusCode.OK, meetResp.StatusCode);
+        int meetPropId = meetBody.GetProperty("actionProposal").GetProperty("id").GetInt32();
+        var (confirmMeetResp, confirmMeetBody) = await _f.PostJsonAsync(client, $"/api/ai/actions/{meetPropId}/confirm", new { }, salesToken);
+        Assert.Equal(HttpStatusCode.OK, confirmMeetResp.StatusCode);
+        Assert.Equal("Confirmed", confirmMeetBody.Str("status"));
+    }
+
+    public static IEnumerable<object[]> TwentyExistingQuotationParityScenarios()
+    {
+        for (int s = 1; s <= 20; s++)
+            yield return new object[] { s };
+    }
+
+    private static decimal SimulateFrontendEditorReloadImportedPrice(
+        decimal savedUnitPrice,
+        decimal savedOriginalPrice,
+        decimal quoteExchangeRate,
+        string? calcBreakdownJson)
+    {
+        if (savedOriginalPrice <= 0m)
+            return savedUnitPrice;
+
+        decimal fx = quoteExchangeRate > 0m ? quoteExchangeRate : 300m;
+        decimal cf = 60m, imp = 13.75m, tr = 2m, pr = 15m;
+        if (!string.IsNullOrWhiteSpace(calcBreakdownJson))
+        {
+            using var doc = JsonDocument.Parse(calcBreakdownJson);
+            var root = doc.RootElement;
+            if (root.TryGetProperty("exchangeRate", out var fxEl) && fxEl.TryGetDecimal(out var dFx) && dFx > 0m) fx = dFx;
+            if (root.TryGetProperty("costFactorPct", out var cfEl) && cfEl.TryGetDecimal(out var dCf)) cf = dCf;
+            if (root.TryGetProperty("importationPct", out var imEl) && imEl.TryGetDecimal(out var dIm)) imp = dIm;
+            if (root.TryGetProperty("transportationPct", out var trEl) && trEl.TryGetDecimal(out var dTr)) tr = dTr;
+            if (root.TryGetProperty("profitPct", out var prEl) && prEl.TryGetDecimal(out var dPr)) pr = dPr;
+        }
+
+        decimal costPkr = savedOriginalPrice * fx;
+        decimal neg = costPkr * (cf / 100m);
+        return neg + (neg * (imp / 100m)) + (neg * (tr / 100m)) + (neg * (pr / 100m));
+    }
+
+    [Theory]
+    [MemberData(nameof(TwentyExistingQuotationParityScenarios))]
+    public async Task Zen_quote_generator_reproduces_existing_quotation_across_20_cross_check_experiments_with_zero_drift(int scenarioId)
+    {
+        var tenantId = await _f.CreateTenantAsync($"BOQ Parity Scenario {scenarioId} Co");
+        var ceoEmail = FzpFactory.UniqueEmail($"parity{scenarioId}");
+        await _f.CreateUserAsync(tenantId, ceoEmail, role: "CEO", fullName: $"Parity CEO {scenarioId}");
+
+        int custMainId, custOtherId;
+        int pSmokeId, pHeatId, pMcpId, pPanelId, pPipeId, pCableId, pValveId, pExtId;
+
+        using (var scope = _f.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var custMain = new Customer { TenantId = tenantId, Name = $"Target Client {scenarioId}", CompanyName = $"Target Client {scenarioId}" };
+            var custOther = new Customer { TenantId = tenantId, Name = $"Other Client {scenarioId}", CompanyName = $"Other Client {scenarioId}" };
+            db.Customers.AddRange(custMain, custOther);
+            await db.SaveChangesAsync();
+            custMainId = custMain.Id;
+            custOtherId = custOther.Id;
+
+            var catImp = new Category { TenantId = tenantId, Name = "Imported Fire Detection" };
+            var catLoc = new Category { TenantId = tenantId, Name = "Local Piping & Cabling" };
+            db.Categories.AddRange(catImp, catLoc);
+            await db.SaveChangesAsync();
+
+            var pSmoke = new Product { TenantId = tenantId, CategoryId = catImp.Id, Name = "Photoelectric Smoke Detector", ItemCode = "63-1052", Brand = "FIKE", Price = 100m, Type = ProductType.Imported };
+            var pHeat = new Product { TenantId = tenantId, CategoryId = catImp.Id, Name = "Rate of Rise Heat Detector", ItemCode = "60-1039", Brand = "FIKE", Price = 92m, Type = ProductType.Imported };
+            var pMcp = new Product { TenantId = tenantId, CategoryId = catImp.Id, Name = "Addressable Manual Call Point", ItemCode = "20-1064", Brand = "FIKE", Price = 115m, Type = ProductType.Imported };
+            var pPanel = new Product { TenantId = tenantId, CategoryId = catImp.Id, Name = "Cheetah Xi Fire Control Panel", ItemCode = "10-068", Brand = "FIKE", Price = 1850m, Type = ProductType.Imported };
+            var pPipe = new Product { TenantId = tenantId, CategoryId = catLoc.Id, Name = "MS Seamless Pipe 50mm Sch40", ItemCode = "MSP-50", Brand = "IIL", Price = 4200m, Type = ProductType.Local };
+            var pCable = new Product { TenantId = tenantId, CategoryId = catLoc.Id, Name = "Fire Resistant Cable 2x1.5mm", ItemCode = "FRC-215", Brand = "Pakistan Cables", Price = 38000m, Type = ProductType.Local };
+            var pValve = new Product { TenantId = tenantId, CategoryId = catLoc.Id, Name = "UL/FM OS&Y Gate Valve 4 Inch", ItemCode = "GV-100", Brand = "Local Foundry", Price = 65000m, Type = ProductType.Local };
+            var pExt = new Product { TenantId = tenantId, CategoryId = catLoc.Id, Name = "DCP Fire Extinguisher 6KG", ItemCode = "DCP-06", Brand = "SafetyFirst", Price = 7500m, Type = ProductType.Local };
+
+            db.Products.AddRange(pSmoke, pHeat, pMcp, pPanel, pPipe, pCable, pValve, pExt);
+            await db.SaveChangesAsync();
+
+            pSmokeId = pSmoke.Id;
+            pHeatId = pHeat.Id;
+            pMcpId = pMcp.Id;
+            pPanelId = pPanel.Id;
+            pPipeId = pPipe.Id;
+            pCableId = pCable.Id;
+            pValveId = pValve.Id;
+            pExtId = pExt.Id;
+        }
+
+        using var client = _f.CreateClient();
+        var token = await LoginAsync(client, ceoEmail);
+
+        // Build Scenario-Specific Source Quotation via the real Custom Quotation API (/api/Quotation)
+        object sourceQuotePayload;
+        string inputMode = "xlsx"; // "xlsx", "text", "chat"
+        string customBoqText = string.Empty;
+        byte[]? customXlsxBytes = null;
+
+        switch (scenarioId)
+        {
+            case 1: // Pure Local Supply
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pPipeId, quantity = 15, itemType = "Local", unit = "Meters", serviceName = "MS Seamless Pipe 50mm Sch40 (Model No: MSP-50) Brand: IIL (by MY TECH)" },
+                        new { productId = pCableId, quantity = 4, itemType = "Local", unit = "Rolls", serviceName = "Fire Resistant Cable 2x1.5mm (Model No: FRC-215) Brand: Pakistan Cables (by MY TECH)" },
+                        new { productId = pExtId, quantity = 10, itemType = "Local", unit = "Nos", serviceName = "DCP Fire Extinguisher 6KG (Model No: DCP-06) Brand: SafetyFirst (by MY TECH)" }
+                    }
+                };
+                break;
+
+            case 2: // Pure Imported Supply (FX 300)
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Imported",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pPanelId, quantity = 1, itemType = "Imported", unit = "Nos", serviceName = "Cheetah Xi Fire Control Panel (Part No: 10-068) Brand: FIKE (by MY TECH)" },
+                        new { productId = pSmokeId, quantity = 24, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)" },
+                        new { productId = pMcpId, quantity = 6, itemType = "Imported", unit = "Nos", serviceName = "Addressable Manual Call Point (Part No: 20-1064) Brand: FIKE (by MY TECH)" }
+                    }
+                };
+                break;
+
+            case 3: // Mixed Imported + Local Supply
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Imported,Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pSmokeId, quantity = 18, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)" },
+                        new { productId = pHeatId, quantity = 8, itemType = "Imported", unit = "Nos", serviceName = "Rate of Rise Heat Detector (Part No: 60-1039) Brand: FIKE (by MY TECH)" },
+                        new { productId = pCableId, quantity = 5, itemType = "Local", unit = "Rolls", serviceName = "Fire Resistant Cable 2x1.5mm (Model No: FRC-215) Brand: Pakistan Cables (by MY TECH)" },
+                        new { productId = pPipeId, quantity = 30, itemType = "Local", unit = "Meters", serviceName = "MS Seamless Pipe 50mm Sch40 (Model No: MSP-50) Brand: IIL (by MY TECH)" }
+                    }
+                };
+                break;
+
+            case 4: // Custom FX 278.50 + Custom CostFactor 55% / Import 15% / Transport 3% / Profit 20%
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 278.50m, gstPercentage = 18m, quoteMode = "Imported",
+                    costFactorPct = 55m, importationPct = 15m, transportationPct = 3m, profitPct = 20m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pPanelId, quantity = 2, itemType = "Imported", unit = "Sets", serviceName = "Cheetah Xi Fire Control Panel (Part No: 10-068) Brand: FIKE (by MY TECH)" },
+                        new { productId = pSmokeId, quantity = 35, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)" }
+                    }
+                };
+                break;
+
+            case 5: // Custom Local Transport 4.5% & Local Profit 18.5% via Pipe BOQ
+                inputMode = "text";
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 4.5m, localProfitPct = 18.5m,
+                    items = new object[]
+                    {
+                        new { productId = pValveId, quantity = 3, itemType = "Local", unit = "Nos", serviceName = "UL/FM OS&Y Gate Valve 4 Inch (Model No: GV-100) Brand: Local Foundry (by MY TECH)" },
+                        new { productId = pPipeId, quantity = 50, itemType = "Local", unit = "Meters", serviceName = "MS Seamless Pipe 50mm Sch40 (Model No: MSP-50) Brand: IIL (by MY TECH)" }
+                    }
+                };
+                break;
+
+            case 6: // Standalone Services + Punjab 16% Provincial Tax (0% GST on services!)
+                inputMode = "text";
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, provincialTaxType = "Punjab", provincialTaxPercentage = 16m, quoteMode = "Services",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { quantity = 1, itemType = "Service", unit = "Lot", serviceName = "Annual Fire Alarm Loop Testing & Calibration", servicePrice = 85000m },
+                        new { quantity = 4, itemType = "Service", unit = "Nos", serviceName = "Quarterly Hydrant Pump Flow Test Visit", servicePrice = 25000m }
+                    }
+                };
+                customBoqText = "Services\n1 | Annual Fire Alarm Loop Testing & Calibration | Lot | 1\n2 | Quarterly Hydrant Pump Flow Test Visit | Nos | 4";
+                break;
+
+            case 7: // Mixed Imported Supply (18% GST) + ImportedService (Sindh 13% Provincial Tax)
+                inputMode = "text";
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, provincialTaxType = "Sindh", provincialTaxPercentage = 13m, quoteMode = "Imported,Services",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pPanelId, quantity = 1, itemType = "Imported", unit = "Nos", serviceName = "Cheetah Xi Fire Control Panel (Part No: 10-068) Brand: FIKE (by MY TECH)" },
+                        new { productId = pSmokeId, quantity = 20, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)" },
+                        new { quantity = 1, itemType = "ImportedService", unit = "Lot", serviceName = "Panel Programming & Cause-Effect Commissioning", servicePrice = 95000m }
+                    }
+                };
+                customBoqText =
+                    "Imported Supply\n" +
+                    "1 | Cheetah Xi Fire Control Panel (Part No: 10-068) Brand: FIKE (by MY TECH) | Nos | 1\n" +
+                    "2 | Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH) | Nos | 20\n" +
+                    "Imported Services\n" +
+                    "3 | Panel Programming & Cause-Effect Commissioning | Lot | 1";
+                break;
+
+            case 8: // Mixed Local Supply (18% GST) + LocalService (ICT 16% Provincial Tax)
+                inputMode = "text";
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, provincialTaxType = "ICT", provincialTaxPercentage = 16m, quoteMode = "Local,Services",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pPipeId, quantity = 40, itemType = "Local", unit = "Meters", serviceName = "MS Seamless Pipe 50mm Sch40 (Model No: MSP-50) Brand: IIL (by MY TECH)" },
+                        new { quantity = 40, itemType = "LocalService", unit = "Meters", serviceName = "Pipe Welding, Painting & Hydro-Testing Labor", servicePrice = 950m }
+                    }
+                };
+                customBoqText =
+                    "Local Supply\n" +
+                    "1 | MS Seamless Pipe 50mm Sch40 (Model No: MSP-50) Brand: IIL (by MY TECH) | Meters | 40\n" +
+                    "Local Services\n" +
+                    "2 | Pipe Welding, Painting & Hydro-Testing Labor | Meters | 40";
+                break;
+
+            case 9: // Full 4-Section Turnkey Quotation (Imported + Local + ImportedService + LocalService) in Excel with Section Banners!
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 290m, gstPercentage = 18m, provincialTaxType = "KPK", provincialTaxPercentage = 15m, quoteMode = "Imported,Local,Services",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pSmokeId, quantity = 12, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)" },
+                        new { productId = pCableId, quantity = 2, itemType = "Local", unit = "Rolls", serviceName = "Fire Resistant Cable 2x1.5mm (Model No: FRC-215) Brand: Pakistan Cables (by MY TECH)" },
+                        new { quantity = 12, itemType = "ImportedService", unit = "Nos", serviceName = "Addressable Detector Addressing & Loop Test", servicePrice = 1400m },
+                        new { quantity = 2, itemType = "LocalService", unit = "Rolls", serviceName = "Conduit & Fire Cable Pulling Charges", servicePrice = 8500m }
+                    }
+                };
+                {
+                    using var wb = new XLWorkbook();
+                    var ws = wb.Worksheets.Add("Turnkey BOQ");
+                    ws.Cell(1, 1).Value = "Sr. No"; ws.Cell(1, 2).Value = "Item Description"; ws.Cell(1, 3).Value = "Unit"; ws.Cell(1, 4).Value = "Qty";
+                    ws.Cell(2, 2).Value = "Imported Supply";
+                    ws.Cell(3, 1).Value = "1.1"; ws.Cell(3, 2).Value = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)"; ws.Cell(3, 3).Value = "Nos"; ws.Cell(3, 4).Value = 12;
+                    ws.Cell(4, 2).Value = "Local Supply";
+                    ws.Cell(5, 1).Value = "2.1"; ws.Cell(5, 2).Value = "Fire Resistant Cable 2x1.5mm (Model No: FRC-215) Brand: Pakistan Cables (by MY TECH)"; ws.Cell(5, 3).Value = "Rolls"; ws.Cell(5, 4).Value = 2;
+                    ws.Cell(6, 2).Value = "Imported Services";
+                    ws.Cell(7, 1).Value = "3.1"; ws.Cell(7, 2).Value = "Addressable Detector Addressing & Loop Test"; ws.Cell(7, 3).Value = "Nos"; ws.Cell(7, 4).Value = 12;
+                    ws.Cell(8, 2).Value = "Local Services";
+                    ws.Cell(9, 1).Value = "4.1"; ws.Cell(9, 2).Value = "Conduit & Fire Cable Pulling Charges"; ws.Cell(9, 3).Value = "Rolls"; ws.Cell(9, 4).Value = 2;
+                    using var ms = new MemoryStream();
+                    wb.SaveAs(ms);
+                    customXlsxBytes = ms.ToArray();
+                }
+                break;
+
+            case 10: // Quotation with Income Tax (4.5%) + GST (18%)
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, incomeTaxPercentage = 4.5m, quoteMode = "Imported,Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pSmokeId, quantity = 10, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)" },
+                        new { productId = pExtId, quantity = 8, itemType = "Local", unit = "Nos", serviceName = "DCP Fire Extinguisher 6KG (Model No: DCP-06) Brand: SafetyFirst (by MY TECH)" }
+                    }
+                };
+                break;
+
+            case 11: // Excel Exported Quotation Table WITH Rate, Amount, Sub-Total, GST @ 18% & Grand Total rows!
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Imported,Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pSmokeId, quantity = 10, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)" },
+                        new { productId = pExtId, quantity = 5, itemType = "Local", unit = "Nos", serviceName = "DCP Fire Extinguisher 6KG (Model No: DCP-06) Brand: SafetyFirst (by MY TECH)" }
+                    }
+                };
+                {
+                    using var wb = new XLWorkbook();
+                    var ws = wb.Worksheets.Add("Quotation Export");
+                    ws.Cell(1, 1).Value = "Sr. No"; ws.Cell(1, 2).Value = "Description"; ws.Cell(1, 3).Value = "Unit"; ws.Cell(1, 4).Value = "Qty"; ws.Cell(1, 5).Value = "Unit Rate"; ws.Cell(1, 6).Value = "Amount";
+                    ws.Cell(2, 1).Value = "1"; ws.Cell(2, 2).Value = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)"; ws.Cell(2, 3).Value = "Nos"; ws.Cell(2, 4).Value = 10; ws.Cell(2, 5).Value = 23535; ws.Cell(2, 6).Value = 235350;
+                    ws.Cell(3, 1).Value = "2"; ws.Cell(3, 2).Value = "DCP Fire Extinguisher 6KG (Model No: DCP-06) Brand: SafetyFirst (by MY TECH)"; ws.Cell(3, 3).Value = "Nos"; ws.Cell(3, 4).Value = 5; ws.Cell(3, 5).Value = 8775; ws.Cell(3, 6).Value = 43875;
+                    ws.Cell(4, 2).Value = "Sub Total"; ws.Cell(4, 6).Value = 279225;
+                    ws.Cell(5, 2).Value = "GST @ 18%"; ws.Cell(5, 6).Value = 50260.5;
+                    ws.Cell(6, 2).Value = "Grand Total"; ws.Cell(6, 6).Value = 329485.5;
+                    using var ms = new MemoryStream();
+                    wb.SaveAs(ms);
+                    customXlsxBytes = ms.ToArray();
+                }
+                break;
+
+            case 12: // Headerless Pasted Quotation Table with Rate & Amount columns ("1 | Desc | Nos | 12 | 23,535.00 | 282,420.00")
+                inputMode = "text";
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Imported,Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pSmokeId, quantity = 12, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)" },
+                        new { productId = pPipeId, quantity = 20, itemType = "Local", unit = "Meters", serviceName = "MS Seamless Pipe 50mm Sch40 (Model No: MSP-50) Brand: IIL (by MY TECH)" }
+                    }
+                };
+                customBoqText =
+                    "1 | Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH) | Nos | 12 | 23,535.00 | 282,420.00\n" +
+                    "2 | MS Seamless Pipe 50mm Sch40 (Model No: MSP-50) Brand: IIL (by MY TECH) | Meters | 20 | 4,914.00 | 98,280.00\n" +
+                    "| Sub Total | | | | 380,700.00\n" +
+                    "| 18% GST | | | | 68,526.00\n" +
+                    "| Grand Total | | | | 449,226.00";
+                break;
+
+            case 13: // 4 Distinct FIKE Items All Sharing "Brand: FIKE (by MY TECH)" Boilerplate (Smoke vs Heat vs MCP vs Panel)
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Imported",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pPanelId, quantity = 1, itemType = "Imported", unit = "Nos", serviceName = "Cheetah Xi Fire Control Panel (Part No: 10-068) Brand: FIKE (by MY TECH)" },
+                        new { productId = pSmokeId, quantity = 30, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)" },
+                        new { productId = pHeatId, quantity = 14, itemType = "Imported", unit = "Nos", serviceName = "Rate of Rise Heat Detector (Part No: 60-1039) Brand: FIKE (by MY TECH)" },
+                        new { productId = pMcpId, quantity = 9, itemType = "Imported", unit = "Nos", serviceName = "Addressable Manual Call Point (Part No: 20-1064) Brand: FIKE (by MY TECH)" }
+                    }
+                };
+                break;
+
+            case 14: // Manual FinalPriceOverride Imported Items (including OriginalPrice == 0 custom Imported item!)
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Imported",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pSmokeId, quantity = 15, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)", finalPriceOverride = 21500m },
+                        new { quantity = 2, itemType = "Imported", unit = "Sets", serviceName = "Custom Aspirating VESDA LaserPlus Scanner Unit", finalPriceOverride = 485000m }
+                    }
+                };
+                break;
+
+            case 15: // Fractional USD List Prices ($33.33, $17.85) x Large Quantities at FX 284.75 (Zero intermediate rounding drift!)
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 284.75m, gstPercentage = 18m, quoteMode = "Imported",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { quantity = 25, itemType = "Imported", unit = "Nos", serviceName = "Intelligent Detector Base 6-Inch (Part No: 63-1054)", overridePrice = 33.33m },
+                        new { quantity = 40, itemType = "Imported", unit = "Nos", serviceName = "Remote LED Indicator Module (Part No: 02-3868)", overridePrice = 17.85m }
+                    }
+                };
+                break;
+
+            case 16: // Custom Engineering Units (Rolls, Meters, Sets, Lot, Rft, Pair)
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pCableId, quantity = 3, itemType = "Local", unit = "Rolls", serviceName = "Fire Resistant Cable 2x1.5mm (Model No: FRC-215) Brand: Pakistan Cables (by MY TECH)" },
+                        new { productId = pPipeId, quantity = 120, itemType = "Local", unit = "Rft", serviceName = "MS Seamless Pipe 50mm Sch40 (Model No: MSP-50) Brand: IIL (by MY TECH)" },
+                        new { quantity = 2, itemType = "Local", unit = "Sets", serviceName = "Breeching Inlet Twin Hydrant Cabinet Assembly", overridePrice = 45000m },
+                        new { quantity = 6, itemType = "Local", unit = "Pair", serviceName = "Fireman Coupling Brass Adapter 2.5 Inch", overridePrice = 6800m }
+                    }
+                };
+                break;
+
+            case 17: // Same-Customer Negotiated Approved Quote Beats Other Customer's Higher Quote
+                // First seed Other Customer's quote with different rates
+                await _f.PostJsonAsync(client, "/api/Quotation", new
+                {
+                    customerId = custOtherId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pValveId, quantity = 4, itemType = "Local", unit = "Nos", serviceName = "UL/FM OS&Y Gate Valve 4 Inch (Model No: GV-100) Brand: Local Foundry (by MY TECH)", finalPriceOverride = 99000m }
+                    }
+                }, token);
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pValveId, quantity = 4, itemType = "Local", unit = "Nos", serviceName = "UL/FM OS&Y Gate Valve 4 Inch (Model No: GV-100) Brand: Local Foundry (by MY TECH)", finalPriceOverride = 74500m }
+                    }
+                };
+                break;
+
+            case 18: // Latest Revision Quote Overrides Older Draft Quote for Same Customer
+                await _f.PostJsonAsync(client, "/api/Quotation", new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pExtId, quantity = 12, itemType = "Local", unit = "Nos", serviceName = "DCP Fire Extinguisher 6KG (Model No: DCP-06) Brand: SafetyFirst (by MY TECH)", finalPriceOverride = 8100m }
+                    }
+                }, token);
+                await Task.Delay(25);
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pExtId, quantity = 12, itemType = "Local", unit = "Nos", serviceName = "DCP Fire Extinguisher 6KG (Model No: DCP-06) Brand: SafetyFirst (by MY TECH)", finalPriceOverride = 9250m }
+                    }
+                };
+                break;
+
+            case 19: // Large 8-Item Multi-Discipline Industrial Fire & Hydrant Tender BOQ
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Imported,Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pPanelId, quantity = 1, itemType = "Imported", unit = "Nos", serviceName = "Cheetah Xi Fire Control Panel (Part No: 10-068) Brand: FIKE (by MY TECH)" },
+                        new { productId = pSmokeId, quantity = 45, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)" },
+                        new { productId = pHeatId, quantity = 16, itemType = "Imported", unit = "Nos", serviceName = "Rate of Rise Heat Detector (Part No: 60-1039) Brand: FIKE (by MY TECH)" },
+                        new { productId = pMcpId, quantity = 12, itemType = "Imported", unit = "Nos", serviceName = "Addressable Manual Call Point (Part No: 20-1064) Brand: FIKE (by MY TECH)" },
+                        new { productId = pPipeId, quantity = 80, itemType = "Local", unit = "Meters", serviceName = "MS Seamless Pipe 50mm Sch40 (Model No: MSP-50) Brand: IIL (by MY TECH)" },
+                        new { productId = pCableId, quantity = 10, itemType = "Local", unit = "Rolls", serviceName = "Fire Resistant Cable 2x1.5mm (Model No: FRC-215) Brand: Pakistan Cables (by MY TECH)" },
+                        new { productId = pValveId, quantity = 4, itemType = "Local", unit = "Nos", serviceName = "UL/FM OS&Y Gate Valve 4 Inch (Model No: GV-100) Brand: Local Foundry (by MY TECH)" },
+                        new { productId = pExtId, quantity = 20, itemType = "Local", unit = "Nos", serviceName = "DCP Fire Extinguisher 6KG (Model No: DCP-06) Brand: SafetyFirst (by MY TECH)" }
+                    }
+                };
+                break;
+
+            default: // Case 20: Conversational Chat propose_create_draft_quotation -> Confirm Round-Trip!
+                inputMode = "chat";
+                sourceQuotePayload = new
+                {
+                    customerId = custMainId, currency = "PKR", exchangeRate = 300m, gstPercentage = 18m, quoteMode = "Imported,Local",
+                    costFactorPct = 60m, importationPct = 13.75m, transportationPct = 2m, profitPct = 15m, localTransportationPct = 2m, localProfitPct = 15m,
+                    items = new object[]
+                    {
+                        new { productId = pSmokeId, quantity = 8, itemType = "Imported", unit = "Nos", serviceName = "Photoelectric Smoke Detector (Part No: 63-1052) Brand: FIKE (by MY TECH)" },
+                        new { productId = pExtId, quantity = 6, itemType = "Local", unit = "Nos", serviceName = "DCP Fire Extinguisher 6KG (Model No: DCP-06) Brand: SafetyFirst (by MY TECH)" }
+                    }
+                };
+                break;
+        }
+
+        // 1. Create the already-present quotation via /api/Quotation
+        var (createSrcResp, createSrcBody) = await _f.PostJsonAsync(client, "/api/Quotation", sourceQuotePayload, token);
+        Assert.True(createSrcResp.StatusCode == HttpStatusCode.OK || createSrcResp.StatusCode == HttpStatusCode.Created,
+            $"Scenario {scenarioId} source creation failed: {createSrcResp.StatusCode}");
+        int srcQuoteId = createSrcBody.GetProperty("id").GetInt32();
+
+        // Mark Scenario 17 & 18 source quote Approved so latest/approved priority is exercised realistically
+        if (scenarioId == 17 || scenarioId == 18)
+        {
+            using var scope = _f.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var qEntity = await db.Quotations.IgnoreQueryFilters().FirstAsync(q => q.Id == srcQuoteId);
+            qEntity.Status = QuotationStatus.Approved;
+            await db.SaveChangesAsync();
+        }
+
+        var (getSrcResp, srcQuote) = await _f.GetJsonAsync(client, $"/api/Quotation/{srcQuoteId}", token);
+        Assert.Equal(HttpStatusCode.OK, getSrcResp.StatusCode);
+        var srcItems = srcQuote.GetProperty("items").EnumerateArray().ToList();
+
+        // 2. Build the BOQ from the existing quotation and generate a new quotation via Zen AI!
+        int aiQuoteId;
+        if (inputMode == "chat")
+        {
+            var chatLines = string.Join("\n", srcItems.Select((it, idx) =>
+                $"{idx + 1} | {it.Str("description")} | {it.Str("unit")} | {it.GetProperty("quantity").GetInt32()}"));
+            var (chatResp, chatBody) = await _f.PostJsonAsync(client, "/api/ai/chat", new
+            {
+                message = $"Create quotation:\n{chatLines}"
+            }, token);
+            Assert.Equal(HttpStatusCode.OK, chatResp.StatusCode);
+            int propId = chatBody.GetProperty("actionProposal").GetProperty("id").GetInt32();
+            var (confResp, confBody) = await _f.PostJsonAsync(client, $"/api/ai/actions/{propId}/confirm", new { }, token);
+            Assert.Equal(HttpStatusCode.OK, confResp.StatusCode);
+            aiQuoteId = confBody.GetProperty("result").GetProperty("id").GetInt32();
+        }
+        else if (inputMode == "text")
+        {
+            var boqTextToSend = !string.IsNullOrWhiteSpace(customBoqText)
+                ? customBoqText
+                : string.Join("\n", srcItems.Select((it, idx) =>
+                    $"{idx + 1} | {it.Str("description")} | {it.Str("unit")} | {it.GetProperty("quantity").GetInt32()}"));
+
+            var (boqResp, boqBody) = await _f.PostJsonAsync(client, "/api/ai/boq-text-to-quote", new
+            {
+                customerId = custMainId,
+                boqText = boqTextToSend
+            }, token);
+            Assert.Equal(HttpStatusCode.OK, boqResp.StatusCode);
+            aiQuoteId = boqBody.GetProperty("quotationId").GetInt32();
+        }
+        else
+        {
+            var xlsxBytes = customXlsxBytes ?? BuildTestBoqWorkbook(
+                srcItems.Select((it, idx) => (
+                    $"{idx + 1}",
+                    it.Str("description"),
+                    string.IsNullOrWhiteSpace(it.Str("unit")) ? "Nos" : it.Str("unit"),
+                    it.GetProperty("quantity").GetInt32())).ToArray());
+
+            using var form = new MultipartFormDataContent();
+            var fileContent = new ByteArrayContent(xlsxBytes);
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            form.Add(fileContent, "file", $"scenario-{scenarioId}-boq.xlsx");
+            form.Add(new StringContent(custMainId.ToString()), "customerId");
+
+            using var req = new HttpRequestMessage(HttpMethod.Post, "/api/ai/boq-to-quote") { Content = form };
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var uploadResp = await client.SendAsync(req);
+            Assert.Equal(HttpStatusCode.OK, uploadResp.StatusCode);
+            var uploadJson = JsonDocument.Parse(await uploadResp.Content.ReadAsStringAsync()).RootElement;
+            aiQuoteId = uploadJson.GetProperty("quotationId").GetInt32();
+        }
+
+        // 3. Fetch Zen AI-generated quotation & cross-check EVERY item, tax, total, and UI editor reload price against source quotation!
+        var (getAiResp, aiQuote) = await _f.GetJsonAsync(client, $"/api/Quotation/{aiQuoteId}", token);
+        Assert.Equal(HttpStatusCode.OK, getAiResp.StatusCode);
+        var aiItems = aiQuote.GetProperty("items").EnumerateArray().ToList();
+
+        Assert.Equal(srcItems.Count, aiItems.Count);
+        Assert.Equal(srcQuote.GetProperty("subTotal").GetDecimal(), aiQuote.GetProperty("subTotal").GetDecimal(), 2);
+        Assert.Equal(srcQuote.GetProperty("gstAmount").GetDecimal(), aiQuote.GetProperty("gstAmount").GetDecimal(), 2);
+        Assert.Equal(srcQuote.GetProperty("incomeTaxAmount").GetDecimal(), aiQuote.GetProperty("incomeTaxAmount").GetDecimal(), 2);
+        Assert.Equal(srcQuote.GetProperty("provincialTaxAmount").GetDecimal(), aiQuote.GetProperty("provincialTaxAmount").GetDecimal(), 2);
+        Assert.Equal(srcQuote.GetProperty("grandTotal").GetDecimal(), aiQuote.GetProperty("grandTotal").GetDecimal(), 2);
+
+        decimal aiExchangeRate = aiQuote.TryGetProperty("exchangeRate", out var fxProp) && fxProp.ValueKind == JsonValueKind.Number
+            ? fxProp.GetDecimal()
+            : 300m;
+        for (int idx = 0; idx < srcItems.Count; idx++)
+        {
+            var sIt = srcItems[idx];
+            var aIt = aiItems[idx];
+
+            Assert.Equal(sIt.Str("itemType"), aIt.Str("itemType"));
+            Assert.Equal(sIt.GetProperty("quantity").GetInt32(), aIt.GetProperty("quantity").GetInt32());
+            Assert.Equal(sIt.GetProperty("unitPrice").GetDecimal(), aIt.GetProperty("unitPrice").GetDecimal(), 2);
+            Assert.Equal(sIt.GetProperty("lineTotal").GetDecimal(), aIt.GetProperty("lineTotal").GetDecimal(), 2);
+
+            if (aIt.Str("itemType") == "Imported")
+            {
+                decimal reloadedUiUnitPrice = SimulateFrontendEditorReloadImportedPrice(
+                    aIt.GetProperty("unitPrice").GetDecimal(),
+                    aIt.GetProperty("originalPrice").GetDecimal(),
+                    aiExchangeRate,
+                    aIt.TryGetProperty("calculationBreakdown", out var cb) && cb.ValueKind == JsonValueKind.String ? cb.GetString() : null);
+
+                Assert.Equal(sIt.GetProperty("unitPrice").GetDecimal(), reloadedUiUnitPrice, 2);
+            }
+        }
+    }
 }
