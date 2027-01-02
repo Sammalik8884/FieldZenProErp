@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, Share, Alert } from "react-native";
 import { COLORS } from "../theme/colors";
 import { useErpMobile } from "../context/ErpMobileContext";
@@ -6,36 +6,86 @@ import { fmtErpMoney } from "../api/erpMobileApi";
 
 export const QuotationsInvoicesScreen: React.FC = () => {
   const {
+    clients,
     quotations,
     invoices,
     currency,
     companyName,
+    createClientRecord,
     approveQuotation,
     createQuickQuotation,
     markInvoicePaid,
+    setActiveTab,
   } = useErpMobile();
 
   const [sub, setSub] = useState<"quotes" | "invoices">("quotes");
   const [showNewQuote, setShowNewQuote] = useState(false);
   const [quoteType, setQuoteType] = useState<"BOQ Commercial" | "Supply Quotation">("BOQ Commercial");
-  const [clientName, setClientName] = useState("");
+
+  // Searchable Client Picker + Quick-Create Client state
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(clients[0]?.id ?? null);
+  const [clientName, setClientName] = useState(clients[0]?.name ?? "");
+  const [clientSearch, setClientSearch] = useState("");
+  const [showClientPicker, setShowClientPicker] = useState(false);
+  const [showCreateClient, setShowCreateClient] = useState(false);
+  const [newClientName, setNewClientName] = useState("");
+  const [newClientPhone, setNewClientPhone] = useState("");
+  const [newClientCity, setNewClientCity] = useState("");
+
   const [headline, setHeadline] = useState("");
   const [quoteAmt, setQuoteAmt] = useState("");
   const [payingInvId, setPayingInvId] = useState<number | null>(null);
+
+  const filteredClients = useMemo(() => {
+    const q = clientSearch.trim().toLowerCase();
+    if (!q) return clients.slice(0, 8);
+    return clients
+      .filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          c.city.toLowerCase().includes(q) ||
+          c.phone.toLowerCase().includes(q)
+      )
+      .slice(0, 8);
+  }, [clients, clientSearch]);
 
   const quotePipeline = quotations.reduce((s, q) => s + q.grandTotal, 0);
   const approvedQuoteSum = quotations.filter((q) => /approved|converted/i.test(q.status)).reduce((s, q) => s + q.grandTotal, 0);
   const collectedTotal = invoices.filter((i) => i.status === "Paid").reduce((s, i) => s + i.totalAmount, 0);
   const openReceivables = invoices.filter((i) => i.status !== "Paid").reduce((s, i) => s + (i.totalAmount - i.amountPaid), 0);
 
-  const handleAddQuote = async () => {
-    const amt = parseFloat(quoteAmt);
-    if (!clientName.trim() || !headline.trim() || !(amt > 0)) {
-      Alert.alert("Missing Details", "Enter client name, scope headline, and total value.");
+  const handleQuickCreateClient = async () => {
+    if (!newClientName.trim()) {
+      Alert.alert("Company Name Needed", "Enter the new client or company name.");
       return;
     }
-    await createQuickQuotation({ customerName: clientName, headline, amount: amt, quoteType });
-    setClientName("");
+    const created = await createClientRecord({
+      name: newClientName,
+      phone: newClientPhone,
+      city: newClientCity,
+    });
+    setSelectedClientId(created.id);
+    setClientName(created.name);
+    setNewClientName("");
+    setNewClientPhone("");
+    setNewClientCity("");
+    setShowCreateClient(false);
+    setShowClientPicker(false);
+  };
+
+  const handleAddQuote = async () => {
+    const amt = parseFloat(quoteAmt);
+    const resolvedName = clientName.trim();
+    if (!resolvedName || !headline.trim() || !(amt > 0)) {
+      Alert.alert("Missing Details", "Select or create a client, enter a scope headline, and enter the total value.");
+      return;
+    }
+    let cid = selectedClientId ?? undefined;
+    if (!cid) {
+      const created = await createClientRecord({ name: resolvedName });
+      cid = created.id;
+    }
+    await createQuickQuotation({ customerId: cid, customerName: resolvedName, headline, amount: amt, quoteType });
     setHeadline("");
     setQuoteAmt("");
     setShowNewQuote(false);
@@ -74,9 +124,17 @@ export const QuotationsInvoicesScreen: React.FC = () => {
               <Text style={styles.kicker}>COMMERCIAL &amp; SUPPLY ESTIMATION</Text>
               <Text style={styles.title}>BOQ &amp; Supply Quotes</Text>
             </View>
-            <TouchableOpacity style={styles.orangeBtn} onPress={() => setShowNewQuote((v) => !v)}>
-              <Text style={styles.orangeBtnTxt}>{showNewQuote ? "Close" : "+ New Quote"}</Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              <TouchableOpacity
+                style={styles.boqAiBtn}
+                onPress={() => setActiveTab("copilot")}
+              >
+                <Text style={styles.boqAiBtnTxt}>Zen BOQ AI</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.orangeBtn} onPress={() => setShowNewQuote((v) => !v)}>
+                <Text style={styles.orangeBtnTxt}>{showNewQuote ? "Close" : "+ New Quote"}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           {showNewQuote && (
@@ -97,12 +155,143 @@ export const QuotationsInvoicesScreen: React.FC = () => {
                   </TouchableOpacity>
                 ))}
               </View>
-              <Text style={styles.lbl}>Client / Company Name</Text>
-              <TextInput style={styles.input} value={clientName} onChangeText={setClientName} placeholder="e.g. Meridian Industrial Park" placeholderTextColor={COLORS.inkMuted} />
-              <Text style={styles.lbl}>Project or Material Supply Headline</Text>
-              <TextInput style={styles.input} value={headline} onChangeText={setHeadline} placeholder="e.g. Fire Detection & Pump Controls" placeholderTextColor={COLORS.inkMuted} />
-              <Text style={styles.lbl}>Total Quoted Amount ({currency})</Text>
-              <TextInput style={styles.input} value={quoteAmt} onChangeText={setQuoteAmt} keyboardType="decimal-pad" placeholder="e.g. 42500" placeholderTextColor={COLORS.inkMuted} />
+
+              <View style={styles.clientHeaderRow}>
+                <Text style={styles.lbl}>1. Client / Company</Text>
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setShowClientPicker((v) => !v);
+                      setShowCreateClient(false);
+                    }}
+                  >
+                    <Text style={styles.linkTxt}>{showClientPicker ? "Hide Search" : "Search Clients"}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setShowCreateClient((v) => !v);
+                      setShowClientPicker(false);
+                    }}
+                  >
+                    <Text style={[styles.linkTxt, { color: COLORS.orangeText }]}>
+                      {showCreateClient ? "Cancel New" : "+ New Company"}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {clientName ? (
+                <TouchableOpacity
+                  style={styles.selectedClientPill}
+                  onPress={() => setShowClientPicker((v) => !v)}
+                >
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.selectedClientTag}>SELECTED CLIENT</Text>
+                    <Text style={styles.selectedClientName} numberOfLines={1}>{clientName}</Text>
+                  </View>
+                  <Text style={styles.linkTxt}>Change</Text>
+                </TouchableOpacity>
+              ) : (
+                <TextInput
+                  style={styles.input}
+                  value={clientName}
+                  onChangeText={(txt) => {
+                    setClientName(txt);
+                    setSelectedClientId(null);
+                  }}
+                  placeholder="Tap Search Clients or type company name..."
+                  placeholderTextColor={COLORS.inkMuted}
+                />
+              )}
+
+              {showClientPicker && (
+                <View style={styles.pickerBox}>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: COLORS.white, marginBottom: 8 }]}
+                    value={clientSearch}
+                    onChangeText={setClientSearch}
+                    placeholder="Search company by name, city, or phone..."
+                    placeholderTextColor={COLORS.inkMuted}
+                  />
+                  {filteredClients.length === 0 ? (
+                    <Text style={styles.metaTxt}>
+                      No matching client found. Tap + New Company above to create "{clientSearch || "new client"}" right here.
+                    </Text>
+                  ) : (
+                    filteredClients.map((c) => {
+                      const active = c.id === selectedClientId;
+                      return (
+                        <TouchableOpacity
+                          key={c.id}
+                          style={[styles.clientRow, active && styles.clientRowActive]}
+                          onPress={() => {
+                            setSelectedClientId(c.id);
+                            setClientName(c.name);
+                            setShowClientPicker(false);
+                          }}
+                        >
+                          <Text style={styles.clientRowName}>{c.name}</Text>
+                          {(c.city || c.phone) ? (
+                            <Text style={styles.clientRowSub}>
+                              {[c.city, c.phone].filter(Boolean).join(" · ")}
+                            </Text>
+                          ) : null}
+                        </TouchableOpacity>
+                      );
+                    })
+                  )}
+                </View>
+              )}
+
+              {showCreateClient && (
+                <View style={styles.pickerBox}>
+                  <Text style={styles.subFormTitle}>Quick-Create Client Company</Text>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: COLORS.white, marginBottom: 7 }]}
+                    value={newClientName}
+                    onChangeText={setNewClientName}
+                    placeholder="Company name (e.g. Indus MEP Contractors)"
+                    placeholderTextColor={COLORS.inkMuted}
+                  />
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    <TextInput
+                      style={[styles.input, { flex: 1, backgroundColor: COLORS.white }]}
+                      value={newClientPhone}
+                      onChangeText={setNewClientPhone}
+                      placeholder="Phone (optional)"
+                      placeholderTextColor={COLORS.inkMuted}
+                    />
+                    <TextInput
+                      style={[styles.input, { flex: 1, backgroundColor: COLORS.white }]}
+                      value={newClientCity}
+                      onChangeText={setNewClientCity}
+                      placeholder="City (optional)"
+                      placeholderTextColor={COLORS.inkMuted}
+                    />
+                  </View>
+                  <TouchableOpacity style={styles.createClientBtn} onPress={handleQuickCreateClient}>
+                    <Text style={styles.createClientBtnTxt}>Save &amp; Select Company</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              <Text style={styles.lbl}>2. Project or Material Supply Headline</Text>
+              <TextInput
+                style={styles.input}
+                value={headline}
+                onChangeText={setHeadline}
+                placeholder="e.g. Fire Detection & Pump Controls"
+                placeholderTextColor={COLORS.inkMuted}
+              />
+              <Text style={styles.lbl}>3. Total Quoted Amount ({currency})</Text>
+              <TextInput
+                style={styles.input}
+                value={quoteAmt}
+                onChangeText={setQuoteAmt}
+                keyboardType="decimal-pad"
+                placeholder="e.g. 42500"
+                placeholderTextColor={COLORS.inkMuted}
+              />
               <TouchableOpacity style={styles.primaryBtn} onPress={handleAddQuote}>
                 <Text style={styles.primaryTxt}>Save Quotation</Text>
               </TouchableOpacity>
@@ -245,6 +434,8 @@ const styles = StyleSheet.create({
   headCard: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: COLORS.white, borderRadius: 16, padding: 14, borderWidth: 1.5, borderColor: COLORS.border, marginBottom: 10 },
   kicker: { fontSize: 10, fontWeight: "900", color: COLORS.orangeText, letterSpacing: 0.6 },
   title: { fontSize: 20, fontWeight: "800", color: COLORS.ink },
+  boqAiBtn: { backgroundColor: COLORS.navySoft, borderWidth: 1.5, borderColor: COLORS.navyBorder, paddingHorizontal: 11, height: 42, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  boqAiBtnTxt: { color: COLORS.navy, fontSize: 12.5, fontWeight: "800" },
   orangeBtn: { backgroundColor: COLORS.orange, paddingHorizontal: 14, height: 42, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   orangeBtnTxt: { color: "#FFFFFF", fontSize: 13.5, fontWeight: "800" },
   card: { backgroundColor: COLORS.white, borderRadius: 16, padding: 14, borderWidth: 1.5, borderColor: COLORS.border, marginBottom: 10 },
@@ -261,6 +452,52 @@ const styles = StyleSheet.create({
   actTxt: { fontSize: 13.5, fontWeight: "800", color: COLORS.ink },
   methodBox: { marginTop: 8, padding: 10, borderRadius: 12, backgroundColor: COLORS.slate50, borderWidth: 1, borderColor: COLORS.border },
   formTitle: { fontSize: 17, fontWeight: "800", color: COLORS.ink, marginBottom: 6 },
+  subFormTitle: { fontSize: 14, fontWeight: "800", color: COLORS.navy, marginBottom: 7 },
+  clientHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8, marginBottom: 4 },
+  linkTxt: { fontSize: 12.5, fontWeight: "800", color: COLORS.navy },
+  selectedClientPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 11,
+    borderRadius: 12,
+    backgroundColor: COLORS.greenSoft,
+    borderWidth: 1.5,
+    borderColor: COLORS.greenBorder,
+    marginBottom: 6,
+  },
+  selectedClientTag: { fontSize: 10, fontWeight: "900", color: COLORS.green, letterSpacing: 0.4 },
+  selectedClientName: { fontSize: 15, fontWeight: "800", color: COLORS.ink, marginTop: 1 },
+  pickerBox: {
+    marginTop: 4,
+    marginBottom: 8,
+    padding: 11,
+    borderRadius: 12,
+    backgroundColor: COLORS.slate50,
+    borderWidth: 1.5,
+    borderColor: COLORS.navyBorder,
+  },
+  clientRow: {
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 6,
+  },
+  clientRowActive: { backgroundColor: COLORS.navySoft, borderColor: COLORS.navyBorder },
+  clientRowName: { fontSize: 14.5, fontWeight: "800", color: COLORS.ink },
+  clientRowSub: { fontSize: 12, fontWeight: "600", color: COLORS.inkMuted, marginTop: 2 },
+  createClientBtn: {
+    marginTop: 8,
+    minHeight: 42,
+    borderRadius: 10,
+    backgroundColor: COLORS.green,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  createClientBtnTxt: { color: "#FFFFFF", fontSize: 13.5, fontWeight: "800" },
   lbl: { fontSize: 12, fontWeight: "800", color: COLORS.inkMuted, marginTop: 6, marginBottom: 5 },
   input: { borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11, fontSize: 15, color: COLORS.ink, backgroundColor: COLORS.slate50 },
   primaryBtn: { backgroundColor: COLORS.navy, minHeight: 50, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 14 },

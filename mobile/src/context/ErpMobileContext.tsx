@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from "r
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   erpMobileApi,
+  ErpClient,
   ErpQuotation,
   ErpArfRequest,
   ErpCheque,
@@ -32,6 +33,7 @@ interface ErpOfflineAction {
 }
 
 interface ErpWorkspaceSnapshot {
+  clients: ErpClient[];
   quotations: ErpQuotation[];
   arfRequests: ErpArfRequest[];
   cheques: ErpCheque[];
@@ -55,6 +57,7 @@ interface ErpMobileContextValue {
   currency: string;
   activeTab: ErpMobileTab;
   setActiveTab: (t: ErpMobileTab) => void;
+  clients: ErpClient[];
   quotations: ErpQuotation[];
   arfRequests: ErpArfRequest[];
   cheques: ErpCheque[];
@@ -69,8 +72,9 @@ interface ErpMobileContextValue {
   signInStepTwo: (tempToken: string, tenantId: number) => Promise<void>;
   signOut: () => Promise<void>;
   refreshData: () => Promise<void>;
+  createClientRecord: (input: { name: string; phone?: string; email?: string; city?: string }) => Promise<ErpClient>;
   approveQuotation: (id: number) => Promise<void>;
-  createQuickQuotation: (input: { customerName: string; headline: string; amount: number; quoteType?: "BOQ Commercial" | "Supply Quotation" }) => Promise<void>;
+  createQuickQuotation: (input: { customerId?: number; customerName: string; headline: string; amount: number; quoteType?: "BOQ Commercial" | "Supply Quotation" }) => Promise<void>;
   approveAndReleaseArf: (id: number) => Promise<void>;
   createArfRequest: (input: { projectSite: string; purpose: string; amount: number }) => Promise<void>;
   createCheque: (input: { chequeNumber: string; bankName: string; accountName: string; initialAmount: number }) => Promise<void>;
@@ -96,6 +100,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [currency, setCurrency] = useState("USD");
   const [activeTab, setActiveTab] = useState<ErpMobileTab>("overview");
 
+  const [clients, setClients] = useState<ErpClient[]>([]);
   const [quotations, setQuotations] = useState<ErpQuotation[]>([]);
   const [arfRequests, setArfRequests] = useState<ErpArfRequest[]>([]);
   const [cheques, setCheques] = useState<ErpCheque[]>([]);
@@ -112,6 +117,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   useEffect(() => {
     if (!hydratedRef.current || !isAuthenticated || isDemo) return;
     const snap: ErpWorkspaceSnapshot = {
+      clients,
       quotations,
       arfRequests,
       cheques,
@@ -123,7 +129,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       workOrders,
     };
     AsyncStorage.setItem(CACHE_KEY, JSON.stringify(snap)).catch(() => {});
-  }, [isAuthenticated, isDemo, quotations, arfRequests, cheques, invoices, stockItems, procurements, employees, auditLogs, workOrders]);
+  }, [isAuthenticated, isDemo, clients, quotations, arfRequests, cheques, invoices, stockItems, procurements, employees, auditLogs, workOrders]);
 
   useEffect(() => {
     (async () => {
@@ -153,6 +159,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (rawCache) {
           try {
             const cached: Partial<ErpWorkspaceSnapshot> = JSON.parse(rawCache);
+            if (cached.clients) setClients(cached.clients);
             if (cached.quotations) setQuotations(cached.quotations);
             if (cached.arfRequests) setArfRequests(cached.arfRequests);
             if (cached.cheques) setCheques(cached.cheques);
@@ -242,8 +249,9 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const loadCloudData = async () => {
-    const [settings, quotesRaw, arfsRaw, chequesRaw, invsRaw, prodsRaw, procRaw, empRaw, auditRes, wosRaw] = await Promise.all([
+    const [settings, custsRaw, quotesRaw, arfsRaw, chequesRaw, invsRaw, prodsRaw, procRaw, empRaw, auditRes, wosRaw] = await Promise.all([
       erpMobileApi.request<any>("/CompanySettings").catch(() => null),
+      erpMobileApi.request<any[]>("/Customers").catch(() => []),
       erpMobileApi.request<any[]>("/Quotation").catch(() => []),
       erpMobileApi.request<any[]>("/AmountRequestForms").catch(() => []),
       erpMobileApi.request<any[]>("/cheques").catch(() => []),
@@ -262,6 +270,18 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         curr = settings.currency;
         setCurrency(curr);
       }
+    }
+
+    if (Array.isArray(custsRaw)) {
+      setClients(
+        custsRaw.slice(0, 150).map((c: any) => ({
+          id: Number(c.id),
+          name: c.companyName || c.name || "Commercial Client",
+          phone: c.phone || c.mobile || "",
+          email: c.email || "",
+          city: c.city || c.address || "",
+        }))
+      );
     }
 
     if (Array.isArray(quotesRaw)) {
@@ -433,6 +453,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const seeded = buildSeedErpWorkspace();
     setCompanyName(seeded.companyName);
     setCurrency("USD");
+    setClients(seeded.clients);
     setQuotations(seeded.quotations);
     setArfRequests(seeded.arfRequests);
     setCheques(seeded.cheques);
@@ -482,6 +503,55 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setIsAuthenticated(false);
   };
 
+  const createClientRecord = async (input: { name: string; phone?: string; email?: string; city?: string }): Promise<ErpClient> => {
+    const cleanName = input.name.trim();
+    const existing = clients.find((c) => c.name.toLowerCase() === cleanName.toLowerCase());
+    if (existing) return existing;
+
+    const localId = clients.reduce((m, c) => Math.max(m, c.id), 20) + 1;
+    const created: ErpClient = {
+      id: localId,
+      name: cleanName,
+      phone: (input.phone || "").trim(),
+      email: (input.email || "").trim(),
+      city: (input.city || "").trim(),
+    };
+
+    if (!isDemo && !isOfflineMode) {
+      try {
+        const res = await erpMobileApi.request<{ id?: number }>("/Customers", "POST", {
+          name: created.name,
+          companyName: created.name,
+          phone: created.phone,
+          email: created.email,
+          address: created.city,
+          city: created.city,
+        });
+        if (res?.id) created.id = Number(res.id);
+      } catch {
+        await enqueueOfflineAction("/Customers", "POST", {
+          name: created.name,
+          companyName: created.name,
+          phone: created.phone,
+          email: created.email,
+          address: created.city,
+        });
+      }
+    } else if (isOfflineMode) {
+      await enqueueOfflineAction("/Customers", "POST", {
+        name: created.name,
+        companyName: created.name,
+        phone: created.phone,
+        email: created.email,
+        address: created.city,
+      });
+    }
+
+    setClients((prev) => [created, ...prev]);
+    appendUserAudit("Created", "Clients", `Added client company ${created.name}`);
+    return created;
+  };
+
   const approveQuotation = async (id: number) => {
     const target = quotations.find((q) => q.id === id);
     setQuotations((prev) => prev.map((q) => (q.id === id ? { ...q, status: "Approved" } : q)));
@@ -491,6 +561,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const createQuickQuotation = async (input: {
+    customerId?: number;
     customerName: string;
     headline: string;
     amount: number;
@@ -512,6 +583,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setQuotations((prev) => [item, ...prev]);
     appendUserAudit("Created", item.quoteType || "Quotation", `Created ${item.quoteNumber} for ${item.customerName} (${fmtErpMoney(item.grandTotal, currency)})`);
     await runOrQueue("/Quotation", "POST", {
+      ...(input.customerId ? { customerId: input.customerId } : {}),
       customerName: item.customerName,
       quoteHeadline: item.headline,
       notes: item.headline,
@@ -704,6 +776,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         currency,
         activeTab,
         setActiveTab,
+        clients,
         quotations,
         arfRequests,
         cheques,
@@ -718,6 +791,7 @@ export const ErpMobileProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         signInStepTwo,
         signOut,
         refreshData: loadCloudData,
+        createClientRecord,
         approveQuotation,
         createQuickQuotation,
         approveAndReleaseArf,

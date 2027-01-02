@@ -4,6 +4,61 @@ export const ERP_API_BASE_URL = "https://mytecherp-backend-prod-900.azurewebsite
 export const ERP_WEB_PORTAL_URL = "https://erp.fieldzenpro.com";
 export const ERP_HRM_PORTAL_URL = "https://hrm.fieldzenpro.com";
 
+export interface ErpClient {
+  id: number;
+  name: string;
+  phone: string;
+  email: string;
+  city: string;
+}
+
+export interface ErpZenToolTrace {
+  name: string;
+  summary: string;
+}
+
+export interface ErpZenProposal {
+  id: number;
+  actionType: string;
+  summary: string;
+  status: "Pending" | "Confirmed" | "Cancelled" | "Failed";
+  result?: {
+    id?: number | string;
+    number?: string;
+    title?: string;
+    unmatchedCount?: number;
+    unmatchedItems?: string[];
+  } | null;
+}
+
+export interface ErpBoqQuoteLine {
+  lineNumber: number;
+  boqDescription: string;
+  matchedDescription?: string | null;
+  unit?: string | null;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  matchSource: string;
+  isMissingFromCatalog?: boolean;
+}
+
+export interface ErpBoqQuoteResult {
+  quotationId: number;
+  quoteNumber: string;
+  customerName: string;
+  totalLines: number;
+  historicalMatchedCount: number;
+  catalogMatchedCount: number;
+  unmatchedCount: number;
+  unmatchedItems?: string[];
+  subTotal: number;
+  gstAmount: number;
+  grandTotal: number;
+  currency: string;
+  items: ErpBoqQuoteLine[];
+}
+
 export interface ErpQuotation {
   id: number;
   quoteNumber: string;
@@ -216,6 +271,30 @@ export function buildSeedErpWorkspace() {
   const now = new Date();
   const nowIso = now.toISOString();
   const minsAgo = (m: number) => new Date(now.getTime() - m * 60000).toISOString();
+
+  const clients: ErpClient[] = [
+    {
+      id: 1,
+      name: "Meridian Industrial Park",
+      phone: "+1 (214) 555-0148",
+      email: "procurement@meridianpark.example.com",
+      city: "Dallas",
+    },
+    {
+      id: 2,
+      name: "Harbor Cold Chain Logistics",
+      phone: "+1 (214) 555-0192",
+      email: "ops@harborcoldchain.example.com",
+      city: "Houston",
+    },
+    {
+      id: 3,
+      name: "Apex Commercial Towers",
+      phone: "+1 (214) 555-0115",
+      email: "tenders@apextowers.example.com",
+      city: "Austin",
+    },
+  ];
 
   const quotations: ErpQuotation[] = [
     {
@@ -477,6 +556,7 @@ export function buildSeedErpWorkspace() {
 
   return {
     companyName: "FzpERP Live Workspace",
+    clients,
     quotations,
     arfRequests,
     cheques,
@@ -525,5 +605,30 @@ export const erpMobileApi = {
 
   async forgotPassword(email: string) {
     return this.request<any>("/Auth/forgot-password", "POST", { email });
+  },
+
+  async getZenAiStatus() {
+    return this.request<any>("/ai/status", "GET");
+  },
+
+  async zenAiChat(payload: { conversationId?: number | null; message: string; currentPath?: string }) {
+    return this.request<any>("/ai/chat", "POST", payload);
+  },
+
+  async confirmZenAiAction(actionId: number) {
+    return this.request<ErpZenProposal>(`/ai/actions/${actionId}/confirm`, "POST");
+  },
+
+  async cancelZenAiAction(actionId: number) {
+    return this.request<{ id: number; status: "Cancelled" }>(`/ai/actions/${actionId}/cancel`, "POST");
+  },
+
+  async boqTextToQuote(payload: {
+    boqText: string;
+    customerId?: number | null;
+    customerName?: string;
+    quoteHeadline?: string;
+  }) {
+    return this.request<ErpBoqQuoteResult>("/ai/boq-text-to-quote", "POST", payload);
   },
 };
